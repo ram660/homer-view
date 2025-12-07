@@ -861,7 +861,7 @@ IMPORTANT: Be conservative with confidence scores. If uncertain, indicate it and
         return f"""Generate an interactive HTML/CSS/JavaScript component for a {project_type} material calculator.
 
 PROJECT DIMENSIONS:
-- Area: {dimensions.total_area_sqm:.2f} m²
+- Area: {dimensions.total_area_sqm:.2f} sqm
 - Length: {dimensions.room_length_m or 'unknown'}m
 - Width: {dimensions.room_width_m or 'unknown'}m
 
