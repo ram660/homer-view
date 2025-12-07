@@ -237,7 +237,94 @@ IMPORTANT: Be conservative with confidence scores. If uncertain, indicate it and
                 timestamp=time.time()
             )
             
-            # Phase 1.5: Generate Before/After Transformation with Mode Classification
+            # NEW: Phase 1.6 - Smart Multi-Image Classification & Caching
+            cache_info = None
+            image_classification = None
+            
+            if len(project_images) > 1:
+                yield StreamingThinkingUpdate(
+                    phase="analyzing",
+                    message=f"Optimizing {len(project_images)} images for generation...",
+                    reasoning="Classifying image quality and creating context cache for material consistency and cost reduction",
+                    progress=0.155,
+                    timestamp=time.time()
+                )
+                
+                # Classify images by quality and purpose
+                image_classification = image_classifier.classify_images(
+                    image_contexts,
+                    max_references=14  # Gemini 3 Pro Image limit
+                )
+                
+                logger.info(
+                    f"📊 Image classification: primary={image_classification['primary_idx']}, "
+                    f"references={len(image_classification['reference_indices'])}, "
+                    f"gridding_needed={image_classification['needs_gridding']}"
+                )
+                
+                # Prepare reference images for caching
+                reference_images = []
+                
+                if image_classification['needs_gridding']:
+                    # Create grids for large image sets
+                    yield StreamingThinkingUpdate(
+                        phase="analyzing",
+                        message=f"Creating {len(image_classification['grid_groups'])} reference grids...",
+                        reasoning="Combining images into grids to stay within API limits while preserving all views",
+                        progress=0.16,
+                        timestamp=time.time()
+                    )
+                    
+                    for group_indices in image_classification['grid_groups']:
+                        group_images = [project_images[i] for i in group_indices]
+                        grid = create_image_grid(group_images, grid_size=(2, 2), add_labels=True)
+                        reference_images.append(grid)
+                    
+                    logger.info(f"Created {len(reference_images)} grids from {image_classification['total_images']} images")
+                else:
+                    # Use individual reference images
+                    reference_images = [
+                        project_images[i] 
+                        for i in image_classification['reference_indices']
+                    ]
+                
+                # Create context cache
+                if reference_images:
+                    try:
+                        cache_info = context_cache_manager.cache_user_references(
+                            session_id=session.id,
+                            images=reference_images,
+                            materials=[],  # Could extract from dimensions/context
+                            metadata={
+                                'project_type': project_type,
+                                'num_original_images': len(project_images),
+                                'gridded': image_classification['needs_gridding']
+                            }
+                        )
+                        
+                        # Calculate cost savings
+                        stats = context_cache_manager.get_cache_stats(session.id)
+                        savings = stats.get('estimated_cost_savings', {})
+                        
+                        logger.info(
+                            f"💰 Cache created: {len(reference_images)} refs, "
+                            f"{savings.get('reduction_percent', 0)}% cost reduction expected"
+                        )
+                        
+                        yield StreamingThinkingUpdate(
+                            phase="analyzing",
+                            message=f"Context cached: {savings.get('reduction_percent', 90)}% cost reduction enabled",
+                            reasoning=f"Cached {len(reference_images)} reference images for consistent materials across all transformations",
+                            progress=0.165,
+                            timestamp=time.time(),
+                            data={'cache_savings_percent': savings.get('reduction_percent', 90)}
+                        )
+                        
+                    except Exception as cache_error:
+                        logger.warning(f"Context caching failed (non-critical): {cache_error}")
+                        cache_info = None
+            
+            # Phase 1.7: Generate Before/After Transformation with Mode Classification
             yield StreamingThinkingUpdate(
                 phase="transformation",
                 message="Classifying project type and generating visualization...",
@@ -278,13 +365,20 @@ IMPORTANT: Be conservative with confidence scores. If uncertain, indicate it and
                 if materials_list:
                     generation_context["materials"] = materials_list
                 
-                # Use advanced prompt engine with mode classification
+                # Determine which image to use as primary
+                primary_image_idx = image_classification['primary_idx'] if image_classification else 0
+                primary_image = project_images[primary_image_idx]
+                
+                logger.info(f"Using image {primary_image_idx} as primary for transformation")
+                
+                # Use advanced prompt engine with mode classification + context caching
                 transformation_result = await image_generation_service.generate_with_mode(
                     description=transformation_prompt,
-                    input_image_bytes=project_images[0],
-                    session_id=session.id if session else None,
+                    input_image_bytes=primary_image,
+                    session_id=session.id,
                     context=generation_context,
                     mode=detected_mode,  # Use classified mode
+                    cache_id=cache_info.cache_id if cache_info else None,  # Use cached refs!
                     use_grounding=True,
                     resolution="2048x2048"
                 )
