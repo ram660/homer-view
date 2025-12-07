@@ -9,7 +9,22 @@ from PIL import Image
 import io
 import base64
 import google.generativeai as genai
+from google.cloud import storage
+import uuid
+import datetime
 from config import settings
+
+# Advanced Prompt Engine
+from services.prompt_engine import (
+    prompt_classifier,
+    DIYAssemblyPrompter,
+    RenovationPrompter,
+    TechnicalRepairPrompter,
+    LandscapingPrompter
+)
+from services.context_cache_manager import context_cache_manager
+from services.search_grounding_service import search_grounding_service
+from models.prompt_models import PromptMode, GuideMetadata, SafetyLabel
 
 logger = logging.getLogger(__name__)
 
@@ -34,7 +49,54 @@ class ImageGenerationService:
             settings.gemini_image_model_fast
         )
         
-        logger.info("Image Generation Service initialized (Nano Banana Pro + Nano Banana)")
+        # Initialize mode-specific prompters
+        self.prompters = {
+            PromptMode.DIY_ASSEMBLY: DIYAssemblyPrompter(),
+            PromptMode.RENOVATION: RenovationPrompter(),
+            PromptMode.TECHNICAL_REPAIR: TechnicalRepairPrompter(),
+            PromptMode.LANDSCAPING: LandscapingPrompter()
+        }
+        
+        logger.info("Image Generation Service initialized (Nano Banana Pro + Advanced Prompt Engine)")
+
+        self.storage_client = None
+        self.bucket = None
+        if settings.gcp_bucket_name:
+            try:
+                self.storage_client = storage.Client(project=settings.gcp_project_id)
+                self.bucket = self.storage_client.bucket(settings.gcp_bucket_name)
+                logger.info(f"GCS Storage initialized: {settings.gcp_bucket_name}")
+            except Exception as e:
+                logger.warning(f"Failed to initialize GCS client: {e}")
+
+    async def upload_to_gcs(self, image_bytes: bytes, destination_blob_name: str, content_type: str = "image/png") -> Optional[str]:
+        """Uploads image bytes to the bucket."""
+        if not self.storage_client or not self.bucket:
+            return None
+            
+        try:
+            blob = self.bucket.blob(destination_blob_name)
+            blob.upload_from_string(image_bytes, content_type=content_type)
+            # Make public or generate signed URL? For now, assume bucket is public or we use authenticated access.
+            # But usually we want a public URL for the frontend if it's a public app.
+            # Let's return the public URL.
+            return blob.public_url
+        except Exception as e:
+            logger.error(f"Failed to upload to GCS: {e}")
+            return None
+
+    async def save_image(self, image_bytes: bytes, prefix: str = "generated") -> Dict[str, str]:
+        """Save image to GCS or local storage"""
+        filename = f"{prefix}_{uuid.uuid4()}.png"
+        
+        # Try GCS first
+        gcs_url = await self.upload_to_gcs(image_bytes, f"generated_images/{filename}")
+        if gcs_url:
+            return {"url": gcs_url, "filename": filename, "storage": "gcs"}
+            
+        # Fallback to local (if needed, but for Cloud Run we prefer GCS)
+        # For now, just return None if GCS fails, or maybe we don't save locally in Cloud Run (ephemeral)
+        return {"url": None, "filename": filename, "storage": "failed"}
     
     async def generate_room_transformation(
         self,
@@ -87,6 +149,7 @@ class ImageGenerationService:
             # Extract generated images and metadata
             results = {
                 'generated_images': [],
+                'image_urls': [],
                 'thought_summary': None,
                 'grounding_citations': []
             }
@@ -96,6 +159,11 @@ class ImageGenerationService:
                     # Image generated
                     image_data = part.inline_data.data
                     results['generated_images'].append(image_data)
+                    
+                    # Save image
+                    save_result = await self.save_image(image_data, prefix="transformation")
+                    if save_result.get("url"):
+                        results['image_urls'].append(save_result["url"])
                 elif hasattr(part, 'text') and part.text:
                     results['thought_summary'] = part.text
             
@@ -161,6 +229,176 @@ Output: 1024x1024 image"""
         except Exception as e:
             logger.error(f"Error in variation generation: {str(e)}")
             raise
+    
+    async def generate_with_mode(
+        self,
+        description: str,
+        input_image_bytes: Optional[bytes] = None,
+        session_id: Optional[str] = None,
+        context: Optional[Dict[str, Any]] = None,
+        mode: Optional[PromptMode] = None,
+        cache_id: Optional[str] = None,
+        use_grounding: bool = True,
+        resolution: str = "2048x2048"
+    ) -> Dict[str, Any]:
+        """
+        Generate images using advanced prompt engine with mode classification.
+        
+        Args:
+            description: User's request/transformation description
+            input_image_bytes: Optional input image
+            session_id: Session for context caching
+            context: Additional context (dimensions, materials, etc.)
+            mode: Optional override for prompt mode
+            cache_id: Optional cached context reference
+            use_grounding: Enable search grounding
+            resolution: Output resolution
+            
+        Returns:
+            Dict with generated images, metadata, and guide info
+        """
+        try:
+            # 1. Classify prompt mode (if not provided)
+            if mode is None:
+                images_list = [input_image_bytes] if input_image_bytes else None
+                mode, confidence = prompt_classifier.classify(
+                    description,
+                    images=images_list,
+                    context=context
+                )
+                logger.info(f"Classified as {mode.value} mode (confidence: {confidence:.0%})")
+            else:
+                confidence = 1.0
+            
+            # 2. Get appropriate prompter
+            prompter = self.prompters[mode]
+            
+            # 3. Build prompt template
+            if mode == PromptMode.DIY_ASSEMBLY:
+                template = prompter.build_prompt(
+                    description=description,
+                    context=context
+                )
+            elif mode == PromptMode.RENOVATION:
+                template = prompter.build_prompt(
+                    description=description,
+                    context=context,
+                    preserve_elements=context.get("preserve") if context else None,
+                    change_elements=context.get("change") if context else None
+                )
+            elif mode == PromptMode.TECHNICAL_REPAIR:
+                category = context.get("category", "general") if context else "general"
+                template = prompter.build_prompt(
+                    description=description,
+                    context=context,
+                    category=category,
+                    use_search_grounding=use_grounding
+                )
+            elif mode == PromptMode.LANDSCAPING:
+                template = prompter.build_prompt(
+                    description=description,
+                    context=context,
+                    season=context.get("season") if context else None,
+                    usda_zone=context.get("usda_zone") if context else None,
+                    use_search_grounding=use_grounding
+                )
+            
+            # 4. Add safety labels if applicable
+            safety_labels = None
+            if mode in [PromptMode.TECHNICAL_REPAIR, PromptMode.DIY_ASSEMBLY]:
+                instructions = [description]
+                if context and "instructions" in context:
+                    instructions.extend(context["instructions"])
+                
+                category = context.get("category", "general") if context else "general"
+                safety_labels = prompter.build_safety_labels(instructions, category)
+                logger.info(f"Generated {len(safety_labels)} safety labels")
+            
+            # 5. Compile full prompt
+            full_prompt = prompter.compile_full_prompt(
+                template,
+                safety_labels=safety_labels,
+                cache_id=cache_id
+            )
+            
+            logger.info(f"Generated prompt ({len(full_prompt)} chars): {full_prompt[:100]}...")
+            
+            # 6. Prepare content for Gemini
+            content_parts = [full_prompt]
+            if input_image_bytes:
+                input_image = Image.open(io.BytesIO(input_image_bytes))
+                content_parts.append(input_image)
+            
+            # 7. Generate with appropriate model
+            use_pro_model = mode in [PromptMode.TECHNICAL_REPAIR, PromptMode.RENOVATION]
+            model = self.model_pro if use_pro_model else self.model_fast
+            
+            response = model.generate_content(content_parts)
+            
+            # 8. Extract results
+            results = {
+                'generated_images': [],
+                'image_urls': [],
+                'mode': mode.value,
+                'confidence': confidence,
+                'metadata': self._build_metadata(mode, safety_labels, context, prompter),
+                'thought_summary': None
+            }
+            
+            for part in response.parts:
+                if hasattr(part, 'inline_data') and part.inline_data:
+                    image_data = part.inline_data.data
+                    results['generated_images'].append(image_data)
+                    
+                    # Save image
+                    save_result = await self.save_image(image_data, prefix=mode.value)
+                    if save_result.get("url"):
+                        results['image_urls'].append(save_result["url"])
+                elif hasattr(part, 'text') and part.text:
+                    results['thought_summary'] = part.text
+            
+            logger.info(f"Generated {len(results['generated_images'])} images using {mode.value} mode")
+            return results
+            
+        except Exception as e:
+            logger.error(f"Error in generate_with_mode: {str(e)}")
+            raise
+    
+    def _build_metadata(
+        self,
+        mode: PromptMode,
+        safety_labels: Optional[List[SafetyLabel]],
+        context: Optional[Dict],
+        prompter: Any
+    ) -> Dict[str, Any]:
+        """Build guide metadata"""
+        
+        metadata = {
+            "prompt_mode": mode.value,
+            "safety_warnings": [],
+            "requires_human_review": False
+        }
+        
+        # Add safety warnings
+        if safety_labels:
+            metadata["safety_warnings"] = [
+                f"{label.signal_word}: {label.hazard_description}"
+                for label in safety_labels
+            ]
+        
+        # Check if requires human review
+        if mode == PromptMode.TECHNICAL_REPAIR:
+            category = context.get("category", "general") if context else "general"
+            metadata["requires_human_review"] = prompter.requires_human_review(category)
+        
+        # Add context hints
+        if context:
+            if "tools_depicted" in context:
+                metadata["tools_depicted"] = context["tools_depicted"]
+            if "parts_list" in context:
+                metadata["parts_list"] = context["parts_list"]
+        
+        return metadata
     
     def _build_transformation_prompt(
         self,
