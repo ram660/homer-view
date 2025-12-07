@@ -231,7 +231,7 @@ IMPORTANT: Be conservative with confidence scores. If uncertain, indicate it and
             yield StreamingSectionComplete(
                 phase="analyzing",
                 section="dimensions",
-                message=f"Dimensions extracted: {dimensions.total_area_sqm:.1f}m² project area",
+                message=f"Dimensions extracted: {dimensions.total_area_sqm:.1f} sqm project area",
                 data={"dimensions": dimensions.dict(), "image_contexts": [ic.dict() for ic in image_contexts]},
                 progress=0.15,
                 timestamp=time.time()
@@ -1014,7 +1014,7 @@ cursor: pointer;
 EXTRACTED DIMENSIONS (Confidence: {dimensions.measurements_confidence:.0%}):
 - Room Size: {dimensions.room_length_m or '?'}m × {dimensions.room_width_m or '?'}m
 - Height: {dimensions.ceiling_height_m or '?'}m
-- Total Area: {dimensions.total_area_sqm or '?'}m²
+- Total Area: {dimensions.total_area_sqm or '?'} sqm
 - Measurement Method: {dimensions.measurement_method or 'visual estimation'}
 - Reference Objects: {', '.join(dimensions.reference_objects) if dimensions.reference_objects else 'none detected'}
 {f"- Notes: {dimensions.notes}" if dimensions.notes else ""}
@@ -1218,7 +1218,7 @@ COMPLETE JSON STRUCTURE:
 5. **Codes**: Electrical/plumbing/structural steps cite specific codes
 6. **Honesty**: skill_level_required reflects true difficulty
 7. **Safety**: Warnings BEFORE the step that needs them
-8. **Quantities**: Based on {dimensions.total_area_sqm}m² + 10% waste
+8. **Quantities**: Based on {dimensions.total_area_sqm} sqm + 10% waste
 9. **Local**: BC building codes, Vancouver pricing, Canadian suppliers
 10. **Actionable**: Homeowner can follow without confusion
 
