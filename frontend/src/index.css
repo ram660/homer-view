@@ -1,0 +1,73 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Print Styles for PDF Generation */
+@media print {
+  body {
+    background: white;
+    color: black;
+  }
+  
+  .download-pdf-btn,
+  .download-btn,
+  .section-header button,
+  .expand-icon,
+  .image-generating,
+  .product-links {
+    display: none !important;
+  }
+
+  .diy-guide-display {
+    padding: 0;
+    width: 100%;
+    max-width: none;
+  }
+
+  .guide-header {
+    background: none !important;
+    color: black !important;
+    border-bottom: 2px solid #333;
+    padding: 0 !important;
+    margin-bottom: 2rem;
+  }
+
+  .guide-title {
+    color: black !important;
+    font-size: 24pt;
+  }
+
+  .step-card {
+    break-inside: avoid;
+    border: 1px solid #ddd;
+    margin-bottom: 1rem;
+  }
+
+  .visual-guide-gallery {
+    break-before: page;
+  }
+
+  /* Ensure images are printed */
+  img {
+    max-width: 100% !important;
+    print-color-adjust: exact;
+  }
+}
+
+/* PDF Generation State */
+body.generating-pdf .download-pdf-btn,
+body.generating-pdf .download-btn {
+  display: none !important;
+}
+
+@layer base {
+  body {
+    @apply bg-gray-50 text-gray-900 antialiased;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}

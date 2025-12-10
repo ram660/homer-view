@@ -6,19 +6,24 @@ import { TransformationControls } from '../components/transformation/Transformat
 import { ProductGrid } from '../components/products/ProductGrid';
 import { Button } from '../components/shared/Button';
 import { LoadingState } from '../components/shared/LoadingState';
+import { ImageAnalysisDisplay } from '../components/diy/ImageAnalysisDisplay';
 import { transformRoom, generateVariations, analyzeTransformationCosts } from '../services/api';
 import type { TransformationCostAnalysis } from '../types';
+import type { TransformationData } from './DIYGuidePage';
+import type { ProjectDimensions, ImageContext } from '../hooks/useDIYStreaming';
 
 interface TransformationPageProps {
   originalImage: string;
   imageFile: File;
   onBack: () => void;
+  onGetDIYGuide?: (data: TransformationData) => void;
 }
 
 export const TransformationPage: React.FC<TransformationPageProps> = ({
   originalImage,
   imageFile,
   onBack,
+  onGetDIYGuide,
 }) => {
   const [isTransforming, setIsTransforming] = useState(false);
   const [isGeneratingVariations, setIsGeneratingVariations] = useState(false);
@@ -103,6 +108,43 @@ export const TransformationPage: React.FC<TransformationPageProps> = ({
   const currentAfterImage = selectedVariation !== null && variations[selectedVariation]
     ? variations[selectedVariation]
     : transformedImage;
+
+  // Handler to navigate to DIY Guide with transformation data
+  const handleGetDIYGuide = () => {
+    if (!transformedImage || !onGetDIYGuide) return;
+
+    // Detect project type from prompt
+    const detectProjectType = (prompt: string): string => {
+      const lower = prompt.toLowerCase();
+      if (lower.includes('kitchen')) return 'kitchen';
+      if (lower.includes('bathroom')) return 'bathroom';
+      if (lower.includes('bedroom')) return 'bedroom';
+      if (lower.includes('living')) return 'living_room';
+      if (lower.includes('dining')) return 'dining_room';
+      if (lower.includes('office')) return 'office';
+      if (lower.includes('basement')) return 'basement';
+      return 'other';
+    };
+
+    // Prepare transformation data
+    const transformationData: TransformationData = {
+      originalImage: originalImage,
+      transformedImage: currentAfterImage || transformedImage,
+      dimensions: costAnalysis?.dimensions,
+      materials: costAnalysis?.materials_needed?.map(m => ({
+        type: m.material,
+        name: m.material,
+        current: true
+      })),
+      colors: undefined, // TODO: Extract from analysis
+      style: transformStyle,
+      transformPrompt: transformPrompt,
+      complexity: costAnalysis ? 'medium' : undefined,
+      projectType: detectProjectType(transformPrompt)
+    };
+
+    onGetDIYGuide(transformationData);
+  };
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -231,7 +273,28 @@ export const TransformationPage: React.FC<TransformationPageProps> = ({
                   {costAnalysis && !isAnalyzingCosts && (
                     <div className="bg-white rounded-lg p-6 shadow-soft space-y-6">
                       <h2 className="text-2xl font-bold text-gray-900">Renovation Plan</h2>
-                      
+
+                      {/* Image Analysis - Dimensions & Spatial Analysis */}
+                      {costAnalysis.dimensions && (
+                        <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-lg p-6 border-2 border-blue-200">
+                          <div className="mb-4">
+                            <h3 className="text-xl font-semibold text-gray-900 mb-2 flex items-center gap-2">
+                              <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                              </svg>
+                              AI Visual Intelligence - Room Analysis
+                            </h3>
+                            <p className="text-sm text-gray-600">
+                              Our AI analyzed your space to provide accurate measurements and spatial understanding
+                            </p>
+                          </div>
+                          <ImageAnalysisDisplay
+                            dimensions={costAnalysis.dimensions as ProjectDimensions}
+                            imageContexts={[]}
+                          />
+                        </div>
+                      )}
+
                       {/* Cost Summary */}
                       <div className="bg-gradient-to-br from-primary-50 to-success-50 rounded-lg p-6">
                         <h3 className="text-lg font-semibold text-gray-900 mb-4">Cost Estimate</h3>
@@ -443,6 +506,104 @@ export const TransformationPage: React.FC<TransformationPageProps> = ({
                           </div>
                         </div>
                       )}
+                    </div>
+                  )}
+
+                  {/* Get DIY Guide CTA - Show after transformation is complete */}
+                  {transformedImage && onGetDIYGuide && (
+                    <div className="bg-gradient-to-br from-green-50 to-emerald-50 rounded-lg p-8 border-2 border-green-200 shadow-lg">
+                      <div className="flex items-start gap-6">
+                        <div className="flex-shrink-0">
+                          <div className="w-16 h-16 bg-gradient-to-br from-green-500 to-emerald-600 rounded-2xl flex items-center justify-center shadow-lg">
+                            <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                          </div>
+                        </div>
+                        <div className="flex-1">
+                          <h3 className="text-2xl font-bold text-gray-900 mb-2">
+                            💪 Ready to Build This Design Yourself?
+                          </h3>
+                          <p className="text-gray-700 text-base mb-4">
+                            Get a personalized, step-by-step DIY guide to transform your space exactly like this design!
+                          </p>
+
+                          <div className="grid grid-cols-2 gap-3 mb-6">
+                            <div className="flex items-start gap-2">
+                              <svg className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                              </svg>
+                              <span className="text-sm text-gray-700">Detailed step-by-step instructions</span>
+                            </div>
+                            <div className="flex items-start gap-2">
+                              <svg className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                              </svg>
+                              <span className="text-sm text-gray-700">Material list with quantities</span>
+                            </div>
+                            <div className="flex items-start gap-2">
+                              <svg className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                              </svg>
+                              <span className="text-sm text-gray-700">Tool recommendations</span>
+                            </div>
+                            <div className="flex items-start gap-2">
+                              <svg className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                              </svg>
+                              <span className="text-sm text-gray-700">Safety warnings & tips</span>
+                            </div>
+                            <div className="flex items-start gap-2">
+                              <svg className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                              </svg>
+                              <span className="text-sm text-gray-700">YouTube video tutorials</span>
+                            </div>
+                            <div className="flex items-start gap-2">
+                              <svg className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                              </svg>
+                              <span className="text-sm text-gray-700">Time estimates per step</span>
+                            </div>
+                          </div>
+
+                          <button
+                            onClick={handleGetDIYGuide}
+                            className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white px-8 py-4 rounded-xl font-semibold text-lg transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 inline-flex items-center justify-center gap-3"
+                          >
+                            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                            </svg>
+                            Get Your Personalized DIY Guide
+                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                            </svg>
+                          </button>
+
+                          <div className="mt-4 flex items-center justify-center gap-4 text-sm text-gray-600">
+                            <span className="flex items-center gap-1">
+                              <svg className="w-4 h-4 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                              </svg>
+                              AI-Powered
+                            </span>
+                            <span>•</span>
+                            <span className="flex items-center gap-1">
+                              <svg className="w-4 h-4 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                              </svg>
+                              Personalized for Your Space
+                            </span>
+                            <span>•</span>
+                            <span className="flex items-center gap-1">
+                              <svg className="w-4 h-4 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                              </svg>
+                              Free to Use
+                            </span>
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   )}
                 </>

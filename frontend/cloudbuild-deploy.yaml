@@ -1,0 +1,11 @@
+steps:
+  - name: "gcr.io/cloud-builders/docker"
+    args:
+      - "build"
+      - "--build-arg"
+      - "VITE_API_URL=https://homerview-backend-186820181035.us-central1.run.app"
+      - "-t"
+      - "gcr.io/gen-lang-client-0603801464/homerview-frontend"
+      - "."
+images:
+  - "gcr.io/gen-lang-client-0603801464/homerview-frontend"

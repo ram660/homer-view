@@ -1,0 +1,581 @@
+      newExpanded.delete(section);
+  const formatCurrency = (amount: number) => {
+    return `$${amount.toFixed(2)} CAD`;
+  };
+
+  return (
+    <div className="diy-guide-display">
+      {/* Header */}
+      <div className="guide-header">
+        <h1 className="guide-title">{guide.title}</h1>
+        <p className="guide-summary">{guide.summary}</p>
+        
+        <div className="guide-stats">
+          <div className="stat">
+            <span className="stat-icon">⏱️</span>
+            <div className="stat-content">
+              <div className="stat-value">{formatTime(guide.total_time_minutes)}</div>
+              <div className="stat-label">Estimated Time</div>
+            </div>
+          </div>
+          
+          <div className="stat">
+            <span className="stat-icon">📊</span>
+            <div className="stat-content">
+              <div className="stat-value">{guide.difficulty_level}/10</div>
+              <div className="stat-label">Difficulty</div>
+            </div>
+          </div>
+          
+          <div className="stat">
+            <span className="stat-icon">💰</span>
+            <div className="stat-content">
+              <div className="stat-value">{formatCurrency(guide.estimated_cost_diy)}</div>
+              <div className="stat-label">DIY Cost</div>
+            </div>
+          </div>
+          
+          <div className="stat">
+            <span className="stat-icon">👷</span>
+            <div className="stat-content">
+              <div className="stat-value">{formatCurrency(guide.estimated_cost_professional)}</div>
+              <div className="stat-label">Professional</div>
+            </div>
+          </div>
+        </div>
+
+        <div className="savings-badge">
+          💵 Save {formatCurrency(guide.estimated_cost_professional - guide.estimated_cost_diy)} by doing it yourself!
+        </div>
+      </div>
+
+      {/* Safety Overview */}
+      <div className="guide-section">
+        <button
+          className="section-header"
+          onClick={() => toggleSection('safety')}
+        >
+          <span className="section-title">⚠️ Safety First</span>
+          <span className={`expand-icon ${expandedSections.has('safety') ? 'expanded' : ''}`}>
+            ▼
+          </span>
+        </button>
+        
+        {expandedSections.has('safety') && (
+          <div className="section-content">
+            <div className="ppe-list">
+              <h4>Required Safety Equipment:</h4>
+              <div className="ppe-items">
+                {guide.required_ppe.map((item, index) => (
+                  <span key={index} className="ppe-badge">{item}</span>
+                ))}
+              </div>
+            </div>
+            
+            {guide.safety_overview.map((hazard, index) => (
+              <div key={index} className={`safety-card severity-${hazard.severity?.toLowerCase()}`}>
+                <div className="safety-header">
+                  <span className="safety-type">{hazard.type}</span>
+                  <span className="safety-severity">{hazard.severity}</span>
+                </div>
+                <p className="safety-description">{hazard.description}</p>
+                <ul className="precautions-list">
+                  {hazard.precautions.map((precaution: string, idx: number) => (
+                    <li key={idx}>{precaution}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Tools */}
+      <div className="guide-section">
+        <button
+          className="section-header"
+          onClick={() => toggleSection('tools')}
+        >
+          <span className="section-title">🔧 Tools Needed ({guide.tools.length})</span>
+          <span className={`expand-icon ${expandedSections.has('tools') ? 'expanded' : ''}`}>
+            ▼
+          </span>
+        </button>
+        
+        {expandedSections.has('tools') && (
+          <div className="section-content">
+            <div className="tools-grid">
+              {guide.tools.map((tool, index) => (
+                <div key={index} className={`tool-card ${tool.is_essential ? 'essential' : 'optional'}`}>
+                  <div className="tool-name">
+                    {tool.name}
+                    {tool.is_essential && <span className="essential-badge">Essential</span>}
+                  </div>
+                  <p className="tool-purpose">{tool.purpose}</p>
+                  {tool.rental_option && (
+                    <p className="tool-rental">💡 Can rent: {tool.rental_option}</p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Materials */}
+      <div className="guide-section">
+        <button
+          className="section-header"
+          onClick={() => toggleSection('materials')}
+        >
+          <span className="section-title">📦 Materials ({guide.materials.length})</span>
+          <span className={`expand-icon ${expandedSections.has('materials') ? 'expanded' : ''}`}>
+            ▼
+          </span>
+        </button>
+        
+        {expandedSections.has('materials') && (
+          <div className="section-content">
+            <div className="materials-list">
+              {guide.materials.map((material, index) => (
+                <div key={index} className="material-item">
+                  <div className="material-header">
+                    <span className="material-name">{material.item}</span>
+                    {material.estimated_cost && (
+                      <span className="material-cost">{formatCurrency(material.estimated_cost)}</span>
+                    )}
+                  </div>
+                  <div className="material-details">
+                    <span className="material-quantity">Quantity: {material.quantity}</span>
+                    <span className="material-purpose">{material.purpose}</span>
+                  </div>
+                  {material.supplier_links && material.supplier_links.length > 0 && (
+                    <div className="supplier-links">
+                      {material.supplier_links.map((supplier: any, idx: number) => (
+                        <a
+                          key={idx}
+                          href={supplier.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="supplier-link"
+                        >
+                          {supplier.name} →
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Steps */}
+      <div className="guide-section">
+        <button
+          className="section-header"
+          onClick={() => toggleSection('steps')}
+        >
+          <span className="section-title">📋 Step-by-Step Instructions ({guide.steps.length} steps)</span>
+          <span className={`expand-icon ${expandedSections.has('steps') ? 'expanded' : ''}`}>
+            ▼
+          </span>
+                </div>
+
+                <div className="step-section">
+                  <h5>💡 Why it matters:</h5>
+                  <p>{step.why_it_matters}</p>
+                </div>
+
+                {step.safety_warnings.length > 0 && (
+                  <div className="step-section warning">
+                    <h5>⚠️ Safety Warnings:</h5>
+                    <ul>
+                      {step.safety_warnings.map((warning, idx) => (
+                        <li key={idx}>{warning}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {step.pro_tips.length > 0 && (
+                  <div className="step-section tip">
+                    <h5>✨ Pro Tips:</h5>
+                    <ul>
+                      {step.pro_tips.map((tip, idx) => (
+                        <li key={idx}>{tip}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {step.common_mistakes.length > 0 && (
+                  <div className="step-section mistake">
+                    <h5>❌ Common Mistakes to Avoid:</h5>
+                    <ul>
+                      {step.common_mistakes.map((mistake, idx) => (
+                        <li key={idx}>{mistake}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Troubleshooting */}
+      {guide.troubleshooting.length > 0 && (
+        <div className="guide-section">
+          <button
+            className="section-header"
+            onClick={() => toggleSection('troubleshooting')}
+          >
+            <span className="section-title">🔧 Troubleshooting</span>
+            <span className={`expand-icon ${expandedSections.has('troubleshooting') ? 'expanded' : ''}`}>
+              ▼
+            </span>
+          </button>
+          
+          {expandedSections.has('troubleshooting') && (
+            <div className="section-content">
+              {guide.troubleshooting.map((item, index) => (
+                <div key={index} className="troubleshooting-item">
+                  <h5>Problem: {item.problem}</h5>
+                  <p><strong>Solution:</strong> {item.solution}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* References */}
+      {guide.references && guide.references.length > 0 && (
+        <div className="guide-section">
+          <button
+            className="section-header"
+            onClick={() => toggleSection('references')}
+          >
+            <span className="section-title">📚 References & Sources</span>
+            <span className={`expand-icon ${expandedSections.has('references') ? 'expanded' : ''}`}>
+              ▼
+            </span>
+          </button>
+          
+          {expandedSections.has('references') && (
+            <div className="section-content">
+              <div className="references-list">
+                {guide.references.map((ref, index) => (
+                  <a
+                    key={index}
+                    href={ref.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="reference-link"
+                  >
+                    🔗 {ref.title}
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      <style>{`
+        .diy-guide-display {
+          width: 100%;
+        }
+
+        .guide-header {
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          color: white;
+          padding: 2rem;
+          border-radius: 12px;
+          margin-bottom: 1.5rem;
+        }
+
+        .guide-title {
+          font-size: 2rem;
+          margin-bottom: 0.5rem;
+        }
+
+        .guide-summary {
+          font-size: 1.125rem;
+          opacity: 0.95;
+          margin-bottom: 1.5rem;
+        }
+
+        .guide-stats {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+          gap: 1rem;
+          margin-bottom: 1rem;
+        }
+
+        .stat {
+          background: rgba(255, 255, 255, 0.15);
+          padding: 1rem;
+          border-radius: 8px;
+          display: flex;
+          align-items: center;
+          gap: 0.75rem;
+        }
+
+        .stat-icon {
+          font-size: 1.5rem;
+        }
+
+        .stat-value {
+          font-size: 1.25rem;
+          font-weight: 700;
+        }
+
+        .stat-label {
+          font-size: 0.75rem;
+          opacity: 0.9;
+        }
+
+        .savings-badge {
+          background: rgba(72, 187, 120, 0.9);
+          padding: 0.75rem 1rem;
+          border-radius: 6px;
+          text-align: center;
+          font-weight: 600;
+        }
+
+        .guide-section {
+          background: white;
+          border-radius: 8px;
+          margin-bottom: 1rem;
+          overflow: hidden;
+          border: 1px solid #e2e8f0;
+        }
+
+        .section-header {
+          width: 100%;
+          padding: 1rem 1.5rem;
+          background: #f7fafc;
+          border: none;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          cursor: pointer;
+          transition: background 0.2s;
+        }
+
+        .section-header:hover {
+          background: #edf2f7;
+        }
+
+        .section-title {
+          font-size: 1.125rem;
+          font-weight: 600;
+          color: #2d3748;
+        }
+
+        .expand-icon {
+          transition: transform 0.3s;
+        }
+
+        .expand-icon.expanded {
+          transform: rotate(180deg);
+        }
+
+        .section-content {
+          padding: 1.5rem;
+        }
+
+        .ppe-list h4 {
+          margin-bottom: 0.75rem;
+          color: #2d3748;
+        }
+
+        .ppe-items {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 0.5rem;
+        }
+
+        .ppe-badge {
+          padding: 0.5rem 1rem;
+          background: #e6fffa;
+          color: #234e52;
+          border-radius: 20px;
+          font-size: 0.875rem;
+          font-weight: 500;
+        }
+
+        .safety-card {
+          margin-top: 1rem;
+          padding: 1rem;
+          border-radius: 8px;
+          border-left: 4px solid;
+        }
+
+        .safety-card.severity-low {
+          background: #f0fff4;
+          border-color: #68d391;
+        }
+
+        .safety-card.severity-medium {
+          background: #fffaf0;
+          border-color: #f6ad55;
+        }
+
+        .safety-card.severity-high,.safety-card.severity-critical {
+          background: #fff5f5;
+          border-color: #fc8181;
+        }
+
+        .safety-header {
+          display: flex;
+          justify-content: space-between;
+          margin-bottom: 0.5rem;
+        }
+
+        .safety-type {
+          font-weight: 600;
+          text-transform: capitalize;
+        }
+
+        .safety-severity {
+          font-size: 0.875rem;
+          font-weight: 600;
+          text-transform: uppercase;
+        }
+
+        .tools-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+          gap: 1rem;
+        }
+
+        .tool-card {
+          padding: 1rem;
+          border: 2px solid #e2e8f0;
+          border-radius: 8px;
+        }
+
+        .tool-card.essential {
+          border-color: #4299e1;
+          background: #ebf8ff;
+        }
+
+        .tool-name {
+          font-weight: 600;
+          margin-bottom: 0.5rem;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+
+        .essential-badge {
+          font-size: 0.75rem;
+          background: #4299e1;
+          color: white;
+          padding: 0.25rem 0.5rem;
+          border-radius: 4px;
+        }
+
+        .materials-list {
+          display: flex;
+          flex-direction: column;
+          gap: 1rem;
+        }
+
+        .material-item {
+          padding: 1rem;
+          background: #f7fafc;
+          border-radius: 8px;
+        }
+
+        .material-header {
+          display: flex;
+          justify-content: space-between;
+          margin-bottom: 0.5rem;
+        }
+
+        .material-name {
+          font-weight: 600;
+        }
+
+        .material-cost {
+          color: #48bb78;
+          font-weight: 600;
+        }
+
+        .step-card {
+          padding: 1.5rem;
+          background: #f7fafc;
+          border-radius: 8px;
+          margin-bottom: 1rem;
+        }
+
+        .step-header {
+          display: flex;
+          align-items: center;
+          gap: 1rem;
+          margin-bottom: 1rem;
+        }
+
+        .step-number {
+          background: #4299e1;
+          color: white;
+          padding: 0.5rem 1rem;
+          border-radius: 20px;
+          font-weight: 600;
+        }
+
+        .step-title {
+          font-size: 1.125rem;
+          font-weight: 600;
+        }
+
+        .step-meta {
+          display: flex;
+          gap: 1rem;
+          margin-bottom: 1rem;
+          font-size: 0.875rem;
+        }
+
+        .step-section {
+          margin-top: 1rem;
+          padding: 1rem;
+          background: white;
+          border-radius: 6px;
+        }
+
+        .step-section.warning {
+          background: #fff5f5;
+          border-left: 4px solid #fc8181;
+        }
+
+        .step-section.tip {
+          background: #f0fff4;
+          border-left: 4px solid #68d391;
+        }
+
+          display: flex;
+          flex-direction: column;
+          gap: 0.5rem;
+        }
+
+        .reference-link {
+          color: #4299e1;
+          text-decoration: none;
+          padding: 0.5rem;
+          border-radius: 4px;
+          transition: background 0.2s;
+        }
+
+        .reference-link:hover {
+          background: #ebf8ff;
+        }
+      `}</style>
+    </div>
+  );
+};

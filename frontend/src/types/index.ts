@@ -86,6 +86,7 @@ export interface VariationResponse {
 
 // Transformation Cost Analysis Types
 export interface TransformationCostAnalysis {
+  dimensions?: RoomDimensions;  // Room dimensions from image analysis
   changes_detected: ChangeDetected[];
   materials_needed: MaterialItem[];
   labor_breakdown: LaborItem[];
@@ -100,6 +101,17 @@ export interface TransformationCostAnalysis {
   money_saving_tips?: string[];
   upgrade_opportunities?: string[];
   roi_estimate?: string;
+}
+
+export interface RoomDimensions {
+  room_length_m?: number;
+  room_width_m?: number;
+  ceiling_height_m?: number;
+  total_area_sqm?: number;
+  measurements_confidence?: number;
+  measurement_method?: string;
+  reference_objects?: string[];
+  notes?: string;
 }
 
 export interface YouTubeVideo {

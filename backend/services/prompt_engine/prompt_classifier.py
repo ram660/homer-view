@@ -91,7 +91,7 @@ class PromptClassifier:
         
         logger.info(
             f"Prompt classification: {best_mode.value} "
-            f"(confidence: {confidence:.2f}), scores: {scores}"
+            f"(confidence: {(confidence or 0):.2f}), scores: {scores}"
         )
         
         # If confidence is low, apply fallback logic
@@ -316,7 +316,7 @@ class PromptClassifier:
         """
         
         explanation = (
-            f"Classified as {detected_mode.value} mode (confidence: {confidence:.0%}).\n"
+            f"Classified as {detected_mode.value} mode (confidence: {(confidence or 0):.0%}).\n"
         )
         
         if detected_mode == PromptMode.DIY_ASSEMBLY:

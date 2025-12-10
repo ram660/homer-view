@@ -1,0 +1,39 @@
+# Git
+.git
+.gitignore
+
+# Python
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.Python
+env
+venv
+.venv
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Large Model Files (Not needed for Gemini-only backend)
+ml-models/
+
+# IDEs
+.idea
+.vscode
+*.swp
+*.swo
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Generated Content
+generated_images/
+execution_logs/
+homeview_ai.db
+*.db
+tmp/
+temp/

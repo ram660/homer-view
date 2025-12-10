@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  # Backend service for local development
+  backend:
+    image: homerview-backend-local-optimized
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    env_file:
+      - ./backend/.env  # Use existing .env file with all your API keys
+    environment:
+      # IMPORTANT: Development mode - bypasses authentication for local testing
+      - DEV_MODE=true
+      
+      # Server port
+      - PORT=8080
+    volumes:
+      # Persist database
+      - ./backend/homerview_ai.db:/app/homerview_ai.db
+      # Persist generated images
+      - ./backend/generated_images:/app/backend/generated_images
+    command: >
+      sh -c "uvicorn api.main:app --host 0.0.0.0 --port 8080 --reload"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+
+  # Frontend service (optional, uncomment if you want to run frontend in Docker too)
+  # frontend:
+  #   build: ./frontend
+  #   ports:
+  #     - "3000:3000"
+  #   environment:
+  #     - NEXT_PUBLIC_API_URL=http://localhost:8080
+  #   depends_on:
+  #     - backend
+
+volumes:
+  backend_data:

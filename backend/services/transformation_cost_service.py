@@ -53,14 +53,19 @@ class TransformationCostService:
             before_b64 = base64.b64encode(before_image).decode('utf-8')
             after_b64 = base64.b64encode(after_image).decode('utf-8')
             
-            prompt = f"""You are a professional renovation cost estimator specializing in the Vancouver, BC market. Analyze these before and after images of a room transformation.
+            prompt = f"""You are a professional renovation cost estimator specializing in the Vancouver, BC market. Analyze these before and after images, BUT PRIORITIZE THE USER'S DESCRIPTION.
 
 LOCATION: Vancouver, British Columbia, Canada
 MARKET: Use current Vancouver/Metro Vancouver pricing (2024)
 
 TRANSFORMATION DETAILS:
+- User's Goal: {transformation_prompt}
 - Style: {style}
-- Description: {transformation_prompt}
+
+CRITICAL INSTRUCTIONS:
+1. **SCOPE ADHERENCE**: Only estimate costs for changes explicitly requested in the 'User's Goal' or logically required to achieve it.
+2. **IGNORE HALLUCINATIONS**: The 'After' image is AI-generated and may contain extra elements (chandeliers, new furniture, flooring changes) that the user did NOT ask for. If the user asked for a "paint job", DO NOT include costs for new light fixtures, flooring, or cabinets seen in the image.
+3. **CONSERVATIVE ESTIMATION**: When in doubt, assume the user wants to keep existing structural elements (cabinets, flooring, lighting) unless they specifically asked to change them.
 
 ANALYSIS REQUIREMENTS:
 1. **Estimate room dimensions** (approximate length × width × height in feet)

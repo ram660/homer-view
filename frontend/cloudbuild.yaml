@@ -1,0 +1,28 @@
+substitutions:
+  _VITE_API_URL: ""
+
+steps:
+  # Build the Docker image with the backend URL as a build argument
+  - name: "gcr.io/cloud-builders/docker"
+    args:
+      - "build"
+      - "--build-arg"
+      - "VITE_API_URL=$_VITE_API_URL"
+      - "-t"
+      - "$_IMAGE_NAME"
+      - "."
+    dir: "."
+
+  # Push the Docker image to Container Registry
+  - name: "gcr.io/cloud-builders/docker"
+    args:
+      - "push"
+      - "$_IMAGE_NAME"
+
+# Substitution variables
+substitutions:
+  _VITE_API_URL: "" # Will be provided by deploy script
+  _IMAGE_NAME: "gcr.io/${PROJECT_ID}/homerview-frontend"
+
+images:
+  - "$_IMAGE_NAME"

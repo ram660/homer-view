@@ -12,6 +12,7 @@ import google.generativeai as genai
 from google.cloud import storage
 import uuid
 import datetime
+from datetime import timedelta
 from config import settings
 
 # Advanced Prompt Engine
@@ -70,33 +71,68 @@ class ImageGenerationService:
                 logger.warning(f"Failed to initialize GCS client: {e}")
 
     async def upload_to_gcs(self, image_bytes: bytes, destination_blob_name: str, content_type: str = "image/png") -> Optional[str]:
-        """Uploads image bytes to the bucket."""
+        """Uploads image bytes to GCS and returns signed URL."""
         if not self.storage_client or not self.bucket:
+            logger.warning("GCS not configured, skipping upload")
             return None
             
         try:
             blob = self.bucket.blob(destination_blob_name)
             blob.upload_from_string(image_bytes, content_type=content_type)
-            # Make public or generate signed URL? For now, assume bucket is public or we use authenticated access.
-            # But usually we want a public URL for the frontend if it's a public app.
-            # Let's return the public URL.
-            return blob.public_url
+            
+            # Generate signed URL (valid for configured days)
+            expiration = timedelta(days=settings.gcs_signed_url_expiration_days)
+            signed_url = blob.generate_signed_url(
+                version="v4",
+                expiration=expiration,
+                method="GET"
+            )
+            
+            logger.info(f"✅ Uploaded to GCS: {destination_blob_name}")
+            logger.info(f"🔗 Signed URL expires in {settings.gcs_signed_url_expiration_days} days")
+            return signed_url
+            
         except Exception as e:
             logger.error(f"Failed to upload to GCS: {e}")
             return None
 
+    def encode_image_to_base64(self, image_bytes: bytes) -> str:
+        """Encode image bytes to base64 data URI."""
+        encoded = base64.b64encode(image_bytes).decode('utf-8')
+        return f"data:image/png;base64,{encoded}"
+    
     async def save_image(self, image_bytes: bytes, prefix: str = "generated") -> Dict[str, str]:
-        """Save image to GCS or local storage"""
+        """Save image using configured strategy (auto/base64/gcs)."""
         filename = f"{prefix}_{uuid.uuid4()}.png"
+        image_size_kb = len(image_bytes) / 1024
         
-        # Try GCS first
-        gcs_url = await self.upload_to_gcs(image_bytes, f"generated_images/{filename}")
-        if gcs_url:
-            return {"url": gcs_url, "filename": filename, "storage": "gcs"}
-            
-        # Fallback to local (if needed, but for Cloud Run we prefer GCS)
-        # For now, just return None if GCS fails, or maybe we don't save locally in Cloud Run (ephemeral)
-        return {"url": None, "filename": filename, "storage": "failed"}
+        logger.info(f"📊 Image size: {image_size_kb:.1f}KB")
+        
+        # Determine storage strategy
+        strategy = settings.image_storage_strategy
+        use_gcs = False
+        
+        if strategy == "gcs":
+            use_gcs = True
+        elif strategy == "base64":
+            use_gcs = False
+        elif strategy == "auto":
+            # Auto: use GCS for large images if available, base64 for small ones
+            use_gcs = image_size_kb > settings.image_base64_max_size_kb and self.bucket is not None
+        
+        # Try GCS first if configured
+        if use_gcs and self.bucket:
+            logger.info(f"💾 Uploading to GCS (strategy: {strategy})")
+            gcs_url = await self.upload_to_gcs(image_bytes, f"generated_images/{filename}")
+            if gcs_url:
+                return {"url": gcs_url, "filename": filename, "storage": "gcs"}
+            else:
+                logger.warning("⚠️ GCS upload failed, falling back to base64")
+        
+        # Fallback to base64
+        logger.info(f"💾 Using base64 encoding (strategy: {strategy})")
+        base64_url = self.encode_image_to_base64(image_bytes)
+        return {"url": base64_url, "filename": filename, "storage": "base64"}
     
     async def generate_room_transformation(
         self,
@@ -164,6 +200,7 @@ class ImageGenerationService:
                     save_result = await self.save_image(image_data, prefix="transformation")
                     if save_result.get("url"):
                         results['image_urls'].append(save_result["url"])
+                        logger.info(f"💾 Saved via {save_result['storage']}: {save_result['filename']}")
                 elif hasattr(part, 'text') and part.text:
                     results['thought_summary'] = part.text
             
@@ -266,7 +303,7 @@ Output: 1024x1024 image"""
                     images=images_list,
                     context=context
                 )
-                logger.info(f"Classified as {mode.value} mode (confidence: {confidence:.0%})")
+                logger.info(f"Classified as {mode.value} mode (confidence: {(confidence or 0):.0%})")
             else:
                 confidence = 1.0
             
@@ -354,6 +391,7 @@ Output: 1024x1024 image"""
                     save_result = await self.save_image(image_data, prefix=mode.value)
                     if save_result.get("url"):
                         results['image_urls'].append(save_result["url"])
+                        logger.info(f"💾 Saved via {save_result['storage']}: {save_result['filename']}")
                 elif hasattr(part, 'text') and part.text:
                     results['thought_summary'] = part.text
             

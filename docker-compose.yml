@@ -1,0 +1,74 @@
+services:
+  # PostgreSQL Database for auth and guides
+  db:
+    image: postgres:15-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: homerview
+      POSTGRES_PASSWORD: homerview123
+      POSTGRES_DB: homerview_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U homerview" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: always
+
+  sam3-service:
+    image: homerview-sam3:latest
+    build:
+      context: ./infra/docker/sam3
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./models/sam3:/root/.cache/huggingface/hub
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+    restart: always
+
+  da3-service:
+    image: homerview-da3:latest
+    build:
+      context: ./infra/docker/da3
+    ports:
+      - "8002:8002"
+    volumes:
+      - ./models/da3:/root/.cache/huggingface/hub
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+    restart: always
+
+  backend:
+    image: homerview-backend:latest
+    build: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      - SAM3_URL=http://sam3-service:8001
+      - DA3_URL=http://da3-service:8002
+      - DATABASE_URL=postgresql://homerview:homerview123@db:5432/homerview_db
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-change-this-secret-key-in-production}
+    depends_on:
+      db:
+        condition: service_healthy
+      sam3-service:
+        condition: service_started
+      da3-service:
+        condition: service_started
+    restart: always
+
+volumes:
+  postgres_data:

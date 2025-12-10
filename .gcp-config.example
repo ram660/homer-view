@@ -1,0 +1,7 @@
+# GCP Configuration
+# Copy this to .gcp-config and edit with your values
+# .gcp-config is git-ignored for security
+
+PROJECT_ID=your-project-id-here
+REGION=us-central1
+BUCKET_NAME=${PROJECT_ID}-images
