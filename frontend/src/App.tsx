@@ -4,6 +4,8 @@ import { PathSelectionPage, UserPath } from './pages/PathSelectionPage';
 import { AnalysisPage } from './pages/AnalysisPage';
 import { TransformationPage } from './pages/TransformationPage';
 import { DIYGuidePage, type TransformationData } from './pages/DIYGuidePage';
+import { PlumbingChatPage } from './pages/PlumbingChatPage';
+import { FloatingChatButton } from './components/shared/FloatingChatButton';
 import type { AnalysisResponse, UploadedImage } from './types';
 import './index.css';
 
@@ -14,6 +16,7 @@ function App() {
   const [selectedPath, setSelectedPath] = useState<UserPath | null>(null);
   const [imageData, setImageData] = useState<UploadedImage | null>(null);
   const [transformationData, setTransformationData] = useState<TransformationData | null>(null);
+  const [showPlumbingChat, setShowPlumbingChat] = useState(false);
 
   const handleImageUpload = (image: UploadedImage) => {
     setImageData(image);
@@ -96,6 +99,14 @@ function App() {
           }}
           transformationData={transformationData || undefined}
         />
+      )}
+
+      {/* Floating Chat Button - Always accessible */}
+      <FloatingChatButton onClick={() => setShowPlumbingChat(true)} />
+
+      {/* Plumbing Chat Modal */}
+      {showPlumbingChat && (
+        <PlumbingChatPage onClose={() => setShowPlumbingChat(false)} />
       )}
     </>
   );
