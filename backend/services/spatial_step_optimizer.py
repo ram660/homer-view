@@ -1,4 +1,4 @@
-"""
+﻿"""
 Spatial Step Optimizer
 ======================
 
@@ -147,7 +147,7 @@ class SpatialStepOptimizer:
         # Step 4: Assign work zones based on spatial data
         zoned_steps = self._assign_zones(prioritized_steps, spatial_data)
         
-        # Step 5: Optimize sequence (priority → zone → dependencies)
+        # Step 5: Optimize sequence (priority ΓåÆ zone ΓåÆ dependencies)
         optimized_steps = self._optimize_sequence(zoned_steps)
         
         # Step 6: Adjust time estimates for room size/condition
@@ -333,7 +333,7 @@ class SpatialStepOptimizer:
         return steps
     
     def _optimize_sequence(self, steps: List[Dict]) -> List[OptimizedStep]:
-        """Sort steps by priority → dependencies → zone"""
+        """Sort steps by priority ΓåÆ dependencies ΓåÆ zone"""
         # First, sort by priority
         sorted_steps = sorted(steps, key=lambda s: s.get("priority", StepPriority.PRIMARY).value)
         
@@ -426,7 +426,7 @@ class SpatialStepOptimizer:
         floor_area = dimensions.get("floor_area_m2", 15.0)
         
         # Reference area (typical kitchen)
-        reference_area = 15.0  # m²
+        reference_area = 15.0  # m┬▓
         size_multiplier = floor_area / reference_area
         
         # Condition adjustment
@@ -449,10 +449,10 @@ class SpatialStepOptimizer:
             
             # Add spatial notes
             if size_multiplier > 1.3:
-                step.spatial_notes.append(f"⚠️ Large room ({floor_area:.1f}m²) - allow extra time")
+                step.spatial_notes.append(f"ΓÜá∩╕Å Large room ({floor_area:.1f}m┬▓) - allow extra time")
             
             if condition_multiplier > 1.1:
-                step.spatial_notes.append(f"⚠️ {condition.capitalize()} condition - expect delays for repairs")
+                step.spatial_notes.append(f"ΓÜá∩╕Å {condition.capitalize()} condition - expect delays for repairs")
         
         return steps
     
@@ -492,7 +492,7 @@ class SpatialStepOptimizer:
             summary_parts.append(f"Extended timeline for {condition} condition")
         
         if floor_area > 20:
-            summary_parts.append(f"Scaled for large room ({floor_area:.1f}m²)")
+            summary_parts.append(f"Scaled for large room ({floor_area:.1f}m┬▓)")
         
         return " | ".join(summary_parts) if summary_parts else "No major adjustments needed"
 
@@ -570,7 +570,7 @@ if __name__ == "__main__":
     print("-"*60)
     
     for step in timeline.steps:
-        icon = "🔧" if not step.requires_professional else "👷"
+        icon = "≡ƒöº" if not step.requires_professional else "≡ƒæ╖"
         deps = f" (after steps {', '.join(map(str, step.dependencies))})" if step.dependencies else ""
         notes = f"\n    Notes: {'; '.join(step.spatial_notes)}" if step.spatial_notes else ""
         
