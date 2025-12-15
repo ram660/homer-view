@@ -23,6 +23,7 @@ export interface StreamCallbacks {
   onStart?: (sessionId: string) => void;
   onThinking?: (message: string) => void;
   onContent?: (content: string) => void;
+  onImage?: (url: string, caption?: string) => void;
   onDone?: () => void;
   onError?: (error: string) => void;
 }

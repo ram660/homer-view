@@ -37,9 +37,9 @@ target_metadata = Base.metadata
 
 # Override sqlalchemy.url from environment variable
 # This allows us to use the same DATABASE_URL for both the app and migrations
-from config import settings
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./homeview_ai.db")
 
-config.set_main_option("sqlalchemy.url", settings.database_url)
+config.set_main_option("sqlalchemy.url", DATABASE_URL)
 
 
 def run_migrations_offline() -> None:
@@ -71,13 +71,13 @@ def run_migrations_online() -> None:
     In this scenario we need to create an Engine and associate a connection
     with the context.
     """
-    # Get the database URL from config (which we set from settings.database_url above)
+    # Get the database URL from config (which we set from DATABASE_URL env var above)
     configuration = config.get_section(config.config_ini_section)
-    configuration["sqlalchemy.url"] = settings.database_url
+    configuration["sqlalchemy.url"] = DATABASE_URL
 
     # For SQLite, we need special handling for ALTER TABLE operations
     # For Postgres/Cloud SQL, we can use standard pooling
-    if "sqlite" in settings.database_url:
+    if "sqlite" in DATABASE_URL:
         configuration["sqlalchemy.poolclass"] = "sqlalchemy.pool.NullPool"
         connectable = engine_from_config(
             configuration,

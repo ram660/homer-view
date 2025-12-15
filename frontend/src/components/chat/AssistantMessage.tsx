@@ -29,17 +29,31 @@ const AssistantMessage: React.FC<AssistantMessageProps> = ({ message }) => {
         
         {/* Content */}
         <div className="bg-white rounded-2xl rounded-tl-sm px-4 py-3 shadow-md border border-gray-100">
+          {/* Generated Images */}
+          {message.images && message.images.length > 0 && (
+            <div className="mb-3 grid grid-cols-1 gap-2">
+              {message.images.map((img, idx) => (
+                <img
+                  key={idx}
+                  src={img}
+                  alt={`Generated ${idx + 1}`}
+                  className="rounded-lg w-full object-cover max-h-96"
+                />
+              ))}
+            </div>
+          )}
+
           {message.content ? (
             <div className="prose prose-sm max-w-none">
               <p className="whitespace-pre-wrap text-gray-800">{message.content}</p>
             </div>
-          ) : (
+          ) : !message.images || message.images.length === 0 ? (
             <div className="flex items-center gap-2 text-gray-400">
               <Loader2 className="w-4 h-4 animate-spin" />
               <span>Thinking...</span>
             </div>
-          )}
-          
+          ) : null}
+
           {/* Streaming cursor */}
           {message.isStreaming && message.content && (
             <span className="inline-block w-2 h-4 bg-purple-500 ml-1 animate-pulse" />

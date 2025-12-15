@@ -1,224 +1,240 @@
 """
-Chat API Router for HomeView AI ADK System
+Chat Router - Intelligent conversational endpoints
 
-Provides a modern chat interface endpoint with:
-- SSE streaming responses
-- Multi-turn conversations
-- Image upload support
-- Session management
-- ADK agent integration
+Provides SSE streaming chat interface with multi-agent AI orchestration.
 """
 
 import logging
-import json
-import base64
-import asyncio
-from typing import Optional, List
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException
 from fastapi.responses import StreamingResponse
+from typing import List, Optional
+import json
 from pydantic import BaseModel
-from io import BytesIO
-from PIL import Image
+
+from services.chat_service import chat_service
+from services.session_manager import SessionManager
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/chat", tags=["chat"])
+router = APIRouter(tags=["chat"])
+session_manager = SessionManager()
 
-
-# ============================================================================
-# Request/Response Models
-# ============================================================================
 
 class ChatMessage(BaseModel):
-    role: str  # "user" | "assistant" | "system"
-    content: str
-    images: Optional[List[str]] = None  # Base64 encoded images
-    timestamp: Optional[float] = None
-
-
-class ChatRequest(BaseModel):
+    """Chat message request model"""
+    user_id: str
     message: str
-    session_id: Optional[str] = None
-    images: Optional[List[str]] = None  # Base64 encoded images
+    project_id: Optional[str] = None
 
 
-class ChatSession(BaseModel):
-    session_id: str
-    messages: List[ChatMessage]
-    created_at: float
-    updated_at: float
-
-
-# ============================================================================
-# In-Memory Session Store (Replace with Redis/DB in production)
-# ============================================================================
-
-sessions = {}
-
-
-def get_or_create_session(session_id: Optional[str] = None) -> ChatSession:
-    """Get existing session or create new one"""
-    import time
-    import uuid
-    
-    if session_id and session_id in sessions:
-        return sessions[session_id]
-    
-    new_session_id = session_id or str(uuid.uuid4())
-    new_session = ChatSession(
-        session_id=new_session_id,
-        messages=[],
-        created_at=time.time(),
-        updated_at=time.time()
-    )
-    sessions[new_session_id] = new_session
-    return new_session
-
-
-# ============================================================================
-# Chat Endpoint with SSE Streaming
-# ============================================================================
-
-@router.post("/stream")
-async def chat_stream(
+@router.post("/chat/stream")
+async def stream_chat(
     message: str = Form(...),
     session_id: Optional[str] = Form(None),
     images: Optional[List[UploadFile]] = File(None)
 ):
     """
-    Main chat endpoint with Server-Sent Events (SSE) streaming.
-    
+    Unified multimodal chat endpoint with SSE streaming.
+
     Supports:
-    - Text messages
-    - Image uploads
+    - Text-only conversations
+    - Image analysis and generation
+    - Session management and context persistence
     - Multi-turn conversations
-    - Real-time streaming responses
-    - Thinking process visualization
+
+    Args:
+        message: User's message text
+        session_id: Optional session ID for context
+        images: Optional uploaded images
+
+    Returns:
+        SSE stream with thinking, content, and image events
     """
-    try:
-        import time
-        from adk_agents import home_improvement_agent
-        
-        logger.info(f"💬 Chat request: {message[:100]}...")
-        
-        # Get or create session
-        session = get_or_create_session(session_id)
-        
-        # Process uploaded images
-        image_data_list = []
-        if images:
-            for img_file in images:
-                img_bytes = await img_file.read()
-                img_base64 = base64.b64encode(img_bytes).decode('utf-8')
-                image_data_list.append(img_base64)
-                logger.info(f"📸 Image uploaded: {img_file.filename}")
-        
-        # Add user message to session
-        user_message = ChatMessage(
-            role="user",
-            content=message,
-            images=image_data_list if image_data_list else None,
-            timestamp=time.time()
-        )
-        session.messages.append(user_message)
-        session.updated_at = time.time()
-        
-        # Streaming generator
-        async def generate_stream():
-            """Generate SSE stream from ADK agent"""
-            try:
-                # Send initial event
-                yield f"data: {json.dumps({'type': 'start', 'session_id': session.session_id})}\n\n"
-                
-                # Prepare context from conversation history
-                conversation_context = "\n".join([
-                    f"{msg.role}: {msg.content}" 
-                    for msg in session.messages[-5:]  # Last 5 messages for context
-                ])
-                
-                # Build prompt with images
-                prompt_parts = [conversation_context]
-                
-                # Add images if present
-                if image_data_list:
-                    for idx, img_b64 in enumerate(image_data_list):
-                        prompt_parts.append(f"[Image {idx + 1} uploaded]")
-                
-                # TODO: Integrate with ADK agent
-                # For now, simulate streaming response
-                
-                # Simulate thinking
-                yield f"data: {json.dumps({'type': 'thinking', 'message': 'Analyzing your request...'})}\n\n"
-                
-                # Simulate agent response (replace with actual ADK integration)
-                response_text = f"""👋 Hi! I'm HomeView AI, your home improvement assistant.
+    logger.info(f"💬 Chat stream request: {message[:50]}... (session: {session_id})")
 
-I can see you said: "{message}"
+    # Convert uploaded files to bytes
+    image_bytes = None
+    if images:
+        image_bytes = []
+        for image in images:
+            content = await image.read()
+            image_bytes.append(content)
+        logger.info(f"📸 Received {len(image_bytes)} images")
 
-I can help you with:
-- 🔍 Damage assessment and inspection
-- 📝 DIY guides and instructions  
-- 🎨 Room design transformations
-- 👷 Professional contractor advice
+    # Get or create session
+    if session_id:
+        session = session_manager.get_session(session_id)
+        if not session:
+            logger.warning(f"Session {session_id} not found, creating new one")
+            session = session_manager.create_session()
+    else:
+        session = session_manager.create_session()
+        logger.info(f"✨ Created new session: {session.session_id}")
 
-{"📸 I also see you uploaded " + str(len(image_data_list)) + " image(s). Let me analyze them..." if image_data_list else ""}
+    async def event_stream():
+        """Generate SSE events"""
+        try:
+            # Send session ID
+            yield f"data: {json.dumps({'type': 'start', 'session_id': session.session_id})}\n\n"
 
-What specific aspect would you like help with?"""
-                
-                # Stream response word by word
-                words = response_text.split()
-                accumulated = ""
-                for word in words:
-                    accumulated += word + " "
-                    yield f"data: {json.dumps({'type': 'content', 'content': accumulated.strip()})}\n\n"
-                    await asyncio.sleep(0.05)  # Simulate streaming delay
-                
-                # Add assistant message to session
-                assistant_message = ChatMessage(
-                    role="assistant",
-                    content=response_text,
-                    timestamp=time.time()
-                )
-                session.messages.append(assistant_message)
-                session.updated_at = time.time()
-                
-                # Send completion event
-                yield f"data: {json.dumps({'type': 'done', 'session_id': session.session_id})}\n\n"
-                
-            except Exception as e:
-                logger.error(f"❌ Stream error: {str(e)}")
-                yield f"data: {json.dumps({'type': 'error', 'error': str(e)})}\n\n"
-        
-        return StreamingResponse(
-            generate_stream(),
-            media_type="text/event-stream",
-            headers={
-                "Cache-Control": "no-cache",
-                "Connection": "keep-alive",
-                "X-Accel-Buffering": "no"
+            # Add user message to session
+            session.add_message("user", message, images=[f"image_{i}" for i in range(len(image_bytes))] if image_bytes else None)
+            session_manager.update_session(session)
+
+            # Stream response from chat service
+            async for event in chat_service.process_multimodal_message(
+                message=message,
+                images=image_bytes,
+                session=session
+            ):
+                # Format as SSE
+                yield f"data: {json.dumps(event)}\n\n"
+
+                # Update session with assistant response
+                if event.get("type") == "content" and event.get("content"):
+                    # Update last assistant message or add new one
+                    if session.messages and session.messages[-1].role == "assistant":
+                        session.messages[-1].content = event["content"]
+                    else:
+                        session.add_message("assistant", event["content"])
+                    session_manager.update_session(session)
+
+            # Send done event
+            yield f"data: {json.dumps({'type': 'done'})}\n\n"
+
+        except Exception as e:
+            logger.error(f"❌ Error in chat stream: {str(e)}", exc_info=True)
+            error_event = {
+                "type": "error",
+                "error": str(e)
             }
-        )
-        
-    except Exception as e:
-        logger.error(f"❌ Chat endpoint error: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
+            yield f"data: {json.dumps(error_event)}\n\n"
+
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no"  # Disable nginx buffering
+        }
+    )
 
 
-@router.get("/sessions/{session_id}")
-async def get_session(session_id: str):
-    """Get conversation history for a session"""
-    if session_id not in sessions:
-        raise HTTPException(status_code=404, detail="Session not found")
+@router.post("/chat/message")
+async def send_chat_message(
+    user_id: str = Form(...),
+    message: str = Form(...),
+    project_id: Optional[str] = Form(None),
+    images: Optional[List[UploadFile]] = File(None)
+):
+    """
+    Legacy chat endpoint - redirects to /chat/stream
+
+    Args:
+        user_id: User identifier
+        message: User's message text
+        project_id: Optional project context
+        images: Optional uploaded images
+
+    Returns:
+        SSE stream of analysis events
+    """
+    logger.info(f"Chat message from user {user_id}: {message[:50]}...")
+
+    # Convert uploaded files to bytes
+    image_bytes = None
+    if images:
+        image_bytes = []
+        for image in images:
+            content = await image.read()
+            image_bytes.append(content)
+        logger.info(f"Received {len(image_bytes)} images")
+
+    async def event_stream():
+        """Generate SSE events"""
+        try:
+            async for event in chat_service.process_message(
+                user_id=user_id,
+                message=message,
+                images=image_bytes,
+                project_id=project_id
+            ):
+                # Format as SSE
+                yield f"data: {json.dumps(event)}\n\n"
+        except Exception as e:
+            logger.error(f"Error in chat stream: {str(e)}", exc_info=True)
+            error_event = {
+                "type": "error",
+                "error": str(e)
+            }
+            yield f"data: {json.dumps(error_event)}\n\n"
+
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no"  # Disable nginx buffering
+        }
+    )
+
+
+@router.post("/analysis/urgency")
+async def assess_urgency(
+    message: str = Form(...),
+    images: Optional[List[UploadFile]] = File(None)
+):
+    """
+    Quick urgency assessment without full chat context.
     
-    return sessions[session_id]
-
-
-@router.delete("/sessions/{session_id}")
-async def delete_session(session_id: str):
-    """Delete a session"""
-    if session_id in sessions:
-        del sessions[session_id]
-        return {"status": "deleted", "session_id": session_id}
+    Returns JSON instead of SSE for simple cases.
+    """
+    image_bytes = None
+    if images:
+        image_bytes = [await img.read() for img in images]
     
-    raise HTTPException(status_code=404, detail="Session not found")
+    from adk_agents.urgency_triage_agent import UrgencyTriageAgent
+    from adk_config import get_gemini_client
+    
+    agent = UrgencyTriageAgent(get_gemini_client())
+    
+    result = await agent.assess_urgency(
+        description=message,
+        images=image_bytes
+    )
+    
+    return result
 
+
+@router.post("/analysis/damage")
+async def analyze_damage(
+    message: str = Form(...),
+    images: List[UploadFile] = File(...)
+):
+    """
+    Damage assessment from uploaded images.
+    
+    Returns comprehensive image analysis.
+    """
+    if not images:
+        raise HTTPException(status_code=400, detail="At least one image required")
+    
+    image_bytes = [await img.read() for img in images]
+    
+    from services.enhanced_image_analyzer import enhanced_image_analyzer
+    
+    analysis = await enhanced_image_analyzer.analyze_comprehensive(
+        images=image_bytes,
+        project_type="general",
+        transformation_prompt=message
+    )
+    
+    # Convert Pydantic models to dict
+    return {
+        "damage_assessment": analysis.damage_assessment.dict() if analysis.damage_assessment else None,
+        "material_analysis": analysis.material_analysis.dict() if analysis.material_analysis else None,
+        "safety_hazards": analysis.safety_hazards.dict() if analysis.safety_hazards else None,
+        "cost_estimate": analysis.cost_pre_estimation.dict() if analysis.cost_pre_estimation else None
+    }

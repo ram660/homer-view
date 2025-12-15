@@ -1,0 +1,19 @@
+{
+    "criteria": {
+        "tool_trajectory_avg_score": 1.0,
+        "response_match_score": 0.8,
+        "final_response_match_v2": {
+            "enabled": true,
+            "threshold": 0.85
+        },
+        "rubric_based_tool_use_quality_v1": {
+            "enabled": true,
+            "rubric": [
+                "The agent must extract room dimensions before generating transformations",
+                "Safety hazards must be detected before proceeding with renovations",
+                "Tool calls must be made in logical dependency order",
+                "Transformation prompts must preserve extracted spatial dimensions"
+            ]
+        }
+    }
+}

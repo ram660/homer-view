@@ -213,7 +213,7 @@ export function useDIYStreaming({
       const headers: HeadersInit = token ? { 'Authorization': `Bearer ${token}` } : {};
 
       // Use working endpoint (Transform Studio handles before/after separately)
-      const API_URL = (import.meta as any).env?.VITE_API_URL || '';
+      const API_URL = (import.meta as any).env?.VITE_API_URL || 'http://localhost:8000';
       const response = await fetch(`${API_URL}/api/v1/design/guide/generate-stream`, {
         method: 'POST',
         headers,
@@ -277,6 +277,12 @@ export function useDIYStreaming({
           
           try {
             const update: StreamingUpdate = JSON.parse(data);
+            
+            // Fix: Use payload type if SSE event is generic
+            if (eventType === 'message' && update.type) {
+               eventType = update.type;
+            }
+
             handleStreamingUpdate(update, eventType);
           } catch (e) {
             console.error('Error parsing SSE data:', e, data);
@@ -295,6 +301,8 @@ export function useDIYStreaming({
   }, [images, transformationPrompt, projectType, materials, context]);
 
   const handleStreamingUpdate = (update: StreamingUpdate, eventType: string) => {
+    console.log(`📡 SSE Received [${eventType}]:`, { phase: update.phase, message: update.message });
+
     setProgress(update.progress);
     
     if (update.phase) {
@@ -307,6 +315,7 @@ export function useDIYStreaming({
 
     switch (eventType) {
       case 'session_update':
+        console.log('📝 Session Update:', update.data);
         // Backend tells us which ProjectSession is being used.
         // Persist it so future guide runs reuse the same session_id.
         if (update.data && (update.data as any).session_id) {
@@ -320,6 +329,7 @@ export function useDIYStreaming({
         break;
 
       case 'transformation_ready':
+        console.log('🎨 Transformation Ready:', update.data);
         // PHASE 1: Transformation arrives first (5-10 seconds)
         if (update.data) {
           // Update guide with transformation images
@@ -344,6 +354,7 @@ export function useDIYStreaming({
         break;
 
       case 'thinking_update':
+        console.log('🧠 Thinking Update:', update.data);
         if (update.data) {
           const thinkingStep: ThinkingStep = {
             phase: update.phase || 'unknown',
@@ -358,6 +369,7 @@ export function useDIYStreaming({
         break;
 
       case 'section_complete':
+        console.log('✅ Section Complete:', update.data);
         if (update.data) {
           const section = update.data.section || update.data;
 
@@ -380,10 +392,14 @@ export function useDIYStreaming({
           }
 
           // Update guide progressively
-          setGuide(prev => ({
-            ...prev,
-            ...update.data
-          } as DIYGuide));
+          setGuide(prev => {
+             const newGuide = {
+               ...prev,
+               ...update.data
+             } as DIYGuide;
+             console.log('📦 Updating Guide State:', Object.keys(newGuide));
+             return newGuide;
+          });
 
           // Handle specific sections
           if (section === 'dimensions' && update.data.dimensions) {
@@ -436,15 +452,20 @@ export function useDIYStreaming({
         break;
 
       case 'error':
+        console.error('❌ Error received:', update.message);
         setError(update.message || 'An error occurred');
         setIsStreaming(false);
         break;
 
       case 'done':
+        console.log('🎉 Done signal received');
         setIsStreaming(false);
         setIsComplete(true);
         setCurrentMessage('DIY guide complete!');
         break;
+        
+      default:
+        console.warn('❓ Unknown event type:', eventType);
     }
   };
 

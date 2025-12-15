@@ -1,13 +1,14 @@
 """
 Database configuration and session management
 """
+import os
 from sqlalchemy import create_engine
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
-from config import settings
 
-# Use database URL from settings
-DATABASE_URL = settings.database_url
+# Use database URL from environment variable (for migrations)
+# Falls back to SQLite if not set
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./homeview_ai.db")
 
 engine = create_engine(
     DATABASE_URL,
@@ -48,6 +49,7 @@ def init_db(use_migrations: bool = False):
     import models.user  # noqa: F401
     import services.activity_tracker  # noqa: F401
     import models.project_session_db  # noqa: F401
+    import models.creation  # noqa: F401 - Gallery/creations tables
 
     if not use_migrations:
         # Development mode: auto-create tables

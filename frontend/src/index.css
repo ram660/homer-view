@@ -2,7 +2,53 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Print Styles for PDF Generation */
+@layer base {
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  
+  /* Hide scrollbar for Chrome, Safari and Opera */
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  
+  /* Hide scrollbar for IE, Edge and Firefox */
+  .no-scrollbar {
+    -ms-overflow-style: none;  /* IE and Edge */
+    scrollbar-width: none;  /* Firefox */
+  }
+
+  .glass-panel {
+    @apply bg-white/80 backdrop-blur-md border border-white/20 shadow-sm;
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-slate-300 rounded-full;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-slate-400;
+}
+
+/* Print Styles */
 @media print {
   body {
     background: white;
@@ -14,7 +60,9 @@
   .section-header button,
   .expand-icon,
   .image-generating,
-  .product-links {
+  .product-links,
+  nav,
+  aside {
     display: none !important;
   }
 
@@ -24,50 +72,8 @@
     max-width: none;
   }
 
-  .guide-header {
-    background: none !important;
-    color: black !important;
-    border-bottom: 2px solid #333;
-    padding: 0 !important;
-    margin-bottom: 2rem;
-  }
-
-  .guide-title {
-    color: black !important;
-    font-size: 24pt;
-  }
-
-  .step-card {
-    break-inside: avoid;
-    border: 1px solid #ddd;
-    margin-bottom: 1rem;
-  }
-
-  .visual-guide-gallery {
-    break-before: page;
-  }
-
-  /* Ensure images are printed */
   img {
     max-width: 100% !important;
     print-color-adjust: exact;
-  }
-}
-
-/* PDF Generation State */
-body.generating-pdf .download-pdf-btn,
-body.generating-pdf .download-btn {
-  display: none !important;
-}
-
-@layer base {
-  body {
-    @apply bg-gray-50 text-gray-900 antialiased;
-  }
-}
-
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
   }
 }

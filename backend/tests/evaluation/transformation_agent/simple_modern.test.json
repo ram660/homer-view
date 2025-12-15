@@ -1,0 +1,124 @@
+{
+    "eval_set_id": "transformation_modern_kitchen_simple",
+    "name": "Simple Modern Kitchen Transformation",
+    "description": "Unit test for modern style transformation with basic functionality validation",
+    "eval_cases": [
+        {
+            "eval_id": "modern_kitchen_basic_001",
+            "conversation": [
+                {
+                    "invocation_id": "test-modern-001",
+                    "user_content": {
+                        "parts": [
+                            {
+                                "text": "Transform my kitchen to modern style"
+                            }
+                        ],
+                        "role": "user"
+                    },
+                    "final_response": {
+                        "parts": [
+                            {
+                                "text": "I've successfully transformed your kitchen to a modern style. The design features clean lines, neutral colors with bold accents, and a sleek minimalist aesthetic. The transformation preserves your room's original dimensions while updating the visual style."
+                            }
+                        ],
+                        "role": "model"
+                    },
+                    "intermediate_data": {
+                        "tool_uses": [
+                            {
+                                "name": "extract_room_dimensions",
+                                "args": {
+                                    "image_data": "<base64_encoded_image>"
+                                }
+                            },
+                            {
+                                "name": "detect_safety_hazards",
+                                "args": {
+                                    "image_data": "<base64_encoded_image>"
+                                }
+                            },
+                            {
+                                "name": "generate_transformation_image",
+                                "args": {
+                                    "style": "modern",
+                                    "original_image": "<base64_encoded_image>",
+                                    "dimensions": {
+                                        "width_m": 4.2,
+                                        "length_m": 3.8,
+                                        "ceiling_height_m": 2.7
+                                    }
+                                }
+                            }
+                        ],
+                        "intermediate_responses": []
+                    }
+                }
+            ],
+            "session_input": {
+                "app_name": "homeview_ai",
+                "user_id": "test_user_001",
+                "state": {}
+            }
+        },
+        {
+            "eval_id": "modern_kitchen_with_prompt_002",
+            "conversation": [
+                {
+                    "invocation_id": "test-modern-002",
+                    "user_content": {
+                        "parts": [
+                            {
+                                "text": "Make my kitchen modern with white cabinets and quartz countertops"
+                            }
+                        ],
+                        "role": "user"
+                    },
+                    "final_response": {
+                        "parts": [
+                            {
+                                "text": "I've created a modern kitchen design featuring white cabinets and quartz countertops as requested. The transformation maintains your existing room layout while incorporating the sleek, contemporary elements you specified."
+                            }
+                        ],
+                        "role": "model"
+                    },
+                    "intermediate_data": {
+                        "tool_uses": [
+                            {
+                                "name": "extract_room_dimensions",
+                                "args": {
+                                    "image_data": "<base64_encoded_image>"
+                                }
+                            },
+                            {
+                                "name": "detect_safety_hazards",
+                                "args": {
+                                    "image_data": "<base64_encoded_image>"
+                                }
+                            },
+                            {
+                                "name": "generate_transformation_image",
+                                "args": {
+                                    "style": "modern",
+                                    "user_prompt": "white cabinets and quartz countertops",
+                                    "original_image": "<base64_encoded_image>",
+                                    "dimensions": {
+                                        "width_m": 4.0,
+                                        "length_m": 3.5,
+                                        "ceiling_height_m": 2.7
+                                    }
+                                }
+                            }
+                        ],
+                        "intermediate_responses": []
+                    }
+                }
+            ],
+            "session_input": {
+                "app_name": "homeview_ai",
+                "user_id": "test_user_002",
+                "state": {}
+            }
+        }
+    ]
+}

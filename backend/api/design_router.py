@@ -1,526 +1,633 @@
 """
-Design & Transformation Router
-Handles image generation and room transformations using Gemini Nano Banana models
+Design Router - Design Studio and transformation endpoints
 """
 
-from fastapi import APIRouter, UploadFile, File, HTTPException, Form, Body, Depends
-from pydantic import BaseModel
-from typing import List, Optional, Dict, Any
-from sqlalchemy.orm import Session
 import logging
-import base64
+from fastapi import APIRouter, UploadFile, File, Form, HTTPException
+from fastapi.responses import StreamingResponse
+from typing import List, Optional
 import json
+import base64
+import uuid
+from datetime import datetime
 
-from services.image_generation_service import image_generation_service
+from services.transformation_service import transformation_service
+from services.execution_logger import get_execution_logger, close_execution_logger
 
-router = APIRouter(prefix="/api/v1/design", tags=["design"])
 logger = logging.getLogger(__name__)
 
-
-class TransformationRequest(BaseModel):
-    """Request model for room transformation"""
-    transformation_prompt: str
-    style: Optional[str] = None
-    resolution: str = "2048x2048"
-    use_grounding: bool = True
+router = APIRouter(tags=["design"])
 
 
-class VariationRequest(BaseModel):
-    """Request model for design variations"""
-    variation_prompt: str
-    count: int = 3
-
-
-class TransformationCostRequest(BaseModel):
-    """Request model for transformation cost analysis"""
-    image: str  # Base64 encoded image
-    prompt: str
-    style: str = "modern"
-
-
-@router.post("/transform")
+@router.post("/design/transform")
 async def transform_room(
-    file: UploadFile = File(...),
-    transformation_prompt: str = Form(...),
-    style: Optional[str] = Form(None),
-    resolution: str = Form("2048x2048"),
-    use_grounding: bool = Form(True)
+    style: str = Form(...),
+    user_prompt: str = Form(...),
+    image: UploadFile = File(...),
+    project_type: Optional[str] = Form(None)
 ):
     """
-    Generate professional room transformation using Nano Banana Pro
+    Transform a room image with specified style (SSE streaming).
     
-    - Supports up to 4K resolution
-    - Google Search grounding for real-world accuracy
-    - Thinking mode for complex compositions
+    Args:
+        style: Transformation style (modern, rustic, coastal, etc.)
+        user_prompt: Transformation description
+        image: Original room image
+        project_type: Optional project type
+        
+    Returns:
+        SSE stream with transformation progress and result
     """
-    try:
-        image_bytes = await file.read()
-        
-        result = await image_generation_service.generate_room_transformation(
-            input_image_bytes=image_bytes,
-            transformation_prompt=transformation_prompt,
-            style=style,
-            resolution=resolution,
-            use_grounding=use_grounding
-        )
-        
-        # Ensure images are base64-encoded strings
-        if "generated_images" in result:
-            encoded_images = []
-            for img in result["generated_images"]:
-                if isinstance(img, bytes):
-                    # Convert bytes to base64 string
-                    encoded_images.append(base64.b64encode(img).decode('utf-8'))
-                else:
-                    # Already a string
-                    encoded_images.append(img)
-            result["generated_images"] = encoded_images
-        
-        return result
-        
-    except Exception as e:
-        logger.error(f"Transformation error: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@router.post("/variations")
-async def generate_variations(
-    file: UploadFile = File(...),
-    variation_prompt: str = Form(...),
-    count: int = Form(3)
-):
-    """
-    Generate quick design variations using Nano Banana (fast)
+    # Create session ID for this transformation workflow
+    session_id = f"transform_{uuid.uuid4().hex[:12]}"
+    execution_logger = get_execution_logger(session_id)
     
-    - 1024x1024 resolution
-    - Fast generation for interactive workflows
-    - Multiple variations in one call
-    """
-    try:
-        image_bytes = await file.read()
-        
-        variations = await image_generation_service.generate_design_variation(
-            input_image_bytes=image_bytes,
-            variation_prompt=variation_prompt,
-            count=min(count, 5)  # Limit to 5 for performance
-        )
-        
-        # Ensure variations are base64-encoded strings
-        encoded_variations = []
-        for img in variations:
-            if isinstance(img, bytes):
-                encoded_variations.append(base64.b64encode(img).decode('utf-8'))
-            else:
-                encoded_variations.append(img)
-        
-        return {"variations": encoded_variations, "count": len(encoded_variations)}
-        
-    except Exception as e:
-        logger.error(f"Variation error: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@router.post("/analyze-transformation")
-async def analyze_transformation(
-    before_image: UploadFile = File(...),
-    after_image: UploadFile = File(...),
-    transformation_prompt: str = Form(...),
-    style: str = Form("modern")
-):
-    """
-    Analyze a transformation and provide renovation cost estimates
+    logger.info(f"Transform request: style={style}, session={session_id}")
     
-    Compares before and after images to determine:
-    - Materials needed
-    - Labor costs
-    - Timeline estimate
-    - Contractor types required
-    """
-    try:
-        from services.transformation_cost_service import transformation_cost_service
-        
-        before_bytes = await before_image.read()
-        after_bytes = await after_image.read()
-        
-        analysis = await transformation_cost_service.analyze_transformation(
-            before_image=before_bytes,
-            after_image=after_bytes,
-            transformation_prompt=transformation_prompt,
-            style=style
-        )
-        
-        return analysis
-        
-    except Exception as e:
-        logger.error(f"Transformation analysis error: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@router.post("/cost/analyze")
-async def analyze_cost(request: TransformationCostRequest):
-    """
-    Analyze transformation costs from base64 image
-    """
-    try:
-        from services.transformation_cost_service import transformation_cost_service
-        import base64
-        
-        # Decode base64 image
-        image_data = base64.b64decode(request.image)
-        
-        analysis = await transformation_cost_service.analyze_transformation_cost(
-            image_data,
-            request.prompt,
-            request.style
-        )
-        
-        return analysis
-        
-    except Exception as e:
-        logger.error(f"Cost analysis failed: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@router.post("/guide/generate")
-async def generate_diy_guide(
-    request: TransformationCostRequest, 
-    materials: List[Dict[str, Any]] = Body(..., embed=True)
-):
-    """
-    Generate a detailed DIY guide for the transformation
-    """
-    try:
-        from agents.diy_thinking_agent import diy_thinking_agent
-        from services.youtube_service import youtube_service
-        
-        # 1. Fetch relevant YouTube videos first
-        # We use the prompt + top 3 materials for better search context
-        material_names = [m.get('material', '') for m in materials[:3]]
-        youtube_videos = await youtube_service.search_tutorial_videos(
-            transformation_prompt=request.prompt,
-            materials=material_names,
-            max_results=3
-        )
-        
-        # 2. Generate guide using agent with grounding + video context
-        guide = await diy_thinking_agent.generate_guide(
-            transformation_prompt=request.prompt,
-            materials_list=materials,
-            youtube_videos=youtube_videos
-        )
-        
-        return guide
-        
-    except Exception as e:
-        logger.error(f"DIY guide generation failed: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@router.post("/guide/generate-stream")
-async def generate_diy_guide_stream(
-    files: List[UploadFile] = File(...),
-    transformation_prompt: str = Form(...),
-    project_type: str = Form("general"),
-    materials: Optional[str] = Form(None),  # JSON string
-    context: Optional[str] = Form(None),  # JSON string
-    session_id: Optional[str] = Form(None)
-):
-    """
-    Generate DIY guide with real-time streaming updates (SSE).
+    # Log workflow start
+    execution_logger.log_step("design_studio_transformation_start", {
+        "session_id": session_id,
+        "style": style,
+        "user_prompt": user_prompt,
+        "project_type": project_type,
+        "image_filename": image.filename,
+        "image_content_type": image.content_type,
+        "timestamp": datetime.utcnow().isoformat()
+    })
     
-    **OPEN TO ALL USERS - NO AUTHENTICATION REQUIRED**
+    image_bytes = await image.read()
     
-    - Supports multiple image uploads
-    - Shows thinking process in real-time
-    - Streams sections as they complete
-    - Generates interactive UI components
-    - Persists state to session if session_id provided
+    # Log image details
+    execution_logger.log_step("image_uploaded", {
+        "size_bytes": len(image_bytes),
+        "filename": image.filename
+    })
     
-    Returns: Server-Sent Events stream
-    """
-    try:
-        from agents.diy_thinking_agent import diy_thinking_agent
-        from services.youtube_service import youtube_service
-        from api.streaming_utils import stream_json_events
-        from fastapi.responses import StreamingResponse
-        
-        # Read all uploaded images
-        logger.info("\n" + "=" * 100)
-        logger.info("📥 RECEIVED DIY GUIDE GENERATION REQUEST")
-        logger.info("=" * 100)
-
-        project_images = []
-        for idx, file in enumerate(files):
-            image_bytes = await file.read()
-            project_images.append(image_bytes)
-            logger.info(f"   📷 Image {idx + 1}: {file.filename} ({len(image_bytes)} bytes)")
-
-        logger.info(f"📊 Request Details:")
-        logger.info(f"   - Images: {len(project_images)}")
-        logger.info(f"   - Project Type: {project_type}")
-        logger.info(f"   - Prompt: {transformation_prompt}")
-        logger.info(f"   - Session ID: {session_id or 'None'}")
-
-        # Parse materials and context if provided
-        materials_list = json.loads(materials) if materials else []
-        context_dict = json.loads(context) if context else None
-        logger.info(f"   - Materials: {len(materials_list)}")
-        logger.info(f"   - Context: {list(context_dict.keys()) if context_dict else 'None'}")
-
-        # Fetch YouTube tutorials
-        material_names = [m.get('item', m.get('material', '')) for m in materials_list[:3]]
-        youtube_videos = None
-        logger.info(f"🎬 Fetching YouTube tutorials for: {material_names}")
+    async def event_stream():
         try:
-            youtube_videos = await youtube_service.search_tutorial_videos(
-                transformation_prompt=transformation_prompt,
-                materials=material_names,
-                max_results=3
-            )
-            logger.info(f"✅ Found {len(youtube_videos) if youtube_videos else 0} YouTube videos")
+            async for event in transformation_service.transform_room(
+                original_image=image_bytes,
+                style=style,
+                user_prompt=user_prompt,
+                project_type=project_type,
+                session_id=session_id
+            ):
+                # Log each event for workflow analysis
+                execution_logger.log_step(f"sse_event_{event.get('type')}", event)
+                yield f"data: {json.dumps(event)}\n\n"
+            
+            # Log successful completion
+            execution_logger.log_step("transformation_workflow_complete", {
+                "session_id": session_id,
+                "status": "success"
+            })
+            close_execution_logger(session_id)
+            
         except Exception as e:
-            logger.warning(f"⚠️  Could not fetch YouTube videos: {str(e)}")
+            logger.error(f"Transformation stream error: {str(e)}")
+            execution_logger.log_error(
+                error_type="transformation_stream_error",
+                error_message=str(e),
+                context={"session_id": session_id, "style": style}
+            )
+            error_event = {"type": "error", "error": str(e)}
+            yield f"data: {json.dumps(error_event)}\n\n"
+            close_execution_logger(session_id)
+    
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive"
+        }
+    )
 
-        logger.info("=" * 100 + "\n")
 
-        # Create streaming generator
-        logger.info("🚀 Starting streaming guide generation...")
-        update_generator = diy_thinking_agent.generate_guide_streaming(
-            project_images=project_images,
-            transformation_prompt=transformation_prompt,
-            project_type=project_type,
-            materials_list=materials_list,
-            context=context_dict,
-            youtube_videos=youtube_videos,
-            session_id=session_id
+@router.post("/design/palette")
+async def extract_palette(image: UploadFile = File(...)):
+    """
+    Extract color and material palette from room image.
+    
+    Returns:
+        Colors, materials, and style suggestions
+    """
+    image_bytes = await image.read()
+    
+    result = await transformation_service.extract_material_palette(image_bytes)
+    return result
+
+
+@router.get("/designs/search")
+async def search_designs(
+    query: Optional[str] = None,
+    style: Optional[str] = None,
+    room_type: Optional[str] = None,
+    budget_max: Optional[float] = None,
+    limit: int = 20,
+    offset: int = 0
+):
+    """
+    Search design inspirations.
+    
+    Returns:
+        List of design cards
+    """
+    from services.design_discovery_service import design_discovery_service
+    
+    designs = await design_discovery_service.search_designs(
+        query=query,
+        style=style,
+        room_type=room_type,
+        budget_max=budget_max,
+        limit=limit,
+        offset=offset
+    )
+    
+    return {"designs": designs, "total": len(designs)}
+
+
+@router.get("/designs/categories")
+async def get_categories():
+    """Get popular design categories."""
+    from services.design_discovery_service import design_discovery_service
+    
+    categories = await design_discovery_service.get_popular_categories()
+    return {"categories": categories}
+
+
+@router.get("/contractors/search")
+async def search_contractors(
+    location: str,
+    specialty: Optional[str] = None,
+    urgency: Optional[str] = None,
+    budget_range: Optional[str] = None
+):
+    """
+    Search for contractors.
+    
+    Args:
+        location: Location (city, zip code)
+        specialty: Contractor specialty
+        urgency: Urgency level
+        budget_range: Budget range
+        
+    Returns:
+        List of contractor profiles
+    """
+    from services.contractor_service import contractor_service
+    
+    contractors = await contractor_service.search_contractors(
+        location=location,
+        specialty=specialty,
+        urgency=urgency,
+        budget_range=budget_range
+    )
+    
+    return {"contractors": contractors, "total": len(contractors)}
+
+
+@router.get("/contractors/{contractor_id}")
+async def get_contractor(contractor_id: str):
+    """Get detailed contractor profile."""
+    from services.contractor_service import contractor_service
+    
+    contractor = await contractor_service.get_contractor_details(contractor_id)
+    
+    if not contractor:
+        raise HTTPException(status_code=404, detail="Contractor not found")
+    
+    return contractor
+
+
+@router.post("/contractors/validate-quote")
+async def validate_quote(
+    quote_amount: float = Form(...),
+    project_type: str = Form(...),
+    scope: str = Form(...)
+):
+    """
+    Validate if a contractor quote is fair.
+    
+    Returns:
+        Market comparison and red flags
+    """
+    from services.contractor_service import contractor_service
+    
+    validation = await contractor_service.validate_quote(
+        quote_amount=quote_amount,
+        project_type=project_type,
+        scope=scope
+    )
+    
+    return validation
+
+
+@router.get("/community/feed")
+async def get_community_feed(
+    filter_by: str = "latest",
+    limit: int = 20,
+    offset: int = 0
+):
+    """
+    Get community project feed.
+    
+    Args:
+        filter_by: Filter type (latest, trending, featured)
+        limit: Number of posts
+        offset: Pagination offset
+        
+    Returns:
+        List of community posts
+    """
+    from services.community_service import community_service
+    
+    # Use demo feed for now (real DB feed available too)
+    posts = community_service.get_demo_feed(limit=limit)
+    
+    return {"posts": posts, "total": len(posts)}
+
+
+@router.post("/community/share")
+async def share_project(
+    project_id: str = Form(...),
+    user_id: str = Form(...),
+    title: str = Form(...),
+    description: str = Form(...),
+    budget_cad: Optional[float] = Form(None),
+    timeline_days: Optional[int] = Form(None)
+):
+    """
+    Share a completed project to community.
+    
+    Returns:
+        Created community post
+    """
+    from services.community_service import CommunityService
+    
+    post = CommunityService.share_project(
+        project_id=project_id,
+        user_id=user_id,
+        title=title,
+        description=description,
+        budget_cad=budget_cad,
+        timeline_days=timeline_days
+    )
+    
+    return post
+
+
+@router.post("/design/studio")
+async def advanced_studio_generation(
+    prompt: str = Form(...),
+    creativity: float = Form(0.7),
+    seed: Optional[int] = Form(None),
+    original_image: Optional[UploadFile] = File(None),
+    mask: Optional[UploadFile] = File(None),
+    reference_0: Optional[UploadFile] = File(None),
+    reference_1: Optional[UploadFile] = File(None),
+):
+    """
+    Advanced Design Studio endpoint with mask-based editing.
+    
+    Supports:
+    - Text-to-image generation (prompt only)
+    - Image-to-image transformation (prompt + original_image)
+    - Mask-based inpainting (prompt + original_image + mask)
+    - Reference-guided generation (prompt + reference images)
+    
+    Args:
+        prompt: Design description
+        creativity: Temperature/creativity level (0-1)
+        seed: Optional seed for reproducibility
+        original_image: Base image to transform
+        mask: PNG mask indicating regions to edit (white = edit, black = keep)
+        reference_0: First reference image for style guidance
+        reference_1: Second reference image for style guidance
+        
+    Returns:
+        JSON with generated image URL (base64-encoded)
+    """
+    logger.info(f"Advanced studio generation: prompt='{prompt[:50]}...', creativity={creativity}")
+    
+    try:
+        logger.info(f"Reading uploaded files...")
+        # Read uploaded files
+        original_bytes = await original_image.read() if original_image else None
+        mask_bytes = await mask.read() if mask else None
+        ref_0_bytes = await reference_0.read() if reference_0 else None
+        ref_1_bytes = await reference_1.read() if reference_1 else None
+        
+        logger.info(f"Files read: original={len(original_bytes) if original_bytes else 0} bytes, "
+                   f"mask={len(mask_bytes) if mask_bytes else 0} bytes, "
+                   f"refs={1 if ref_0_bytes else 0 + 1 if ref_1_bytes else 0}")
+        
+        # Build reference list
+        references = []
+        if ref_0_bytes:
+            references.append(ref_0_bytes)
+        if ref_1_bytes:
+            references.append(ref_1_bytes)
+        
+        logger.info(f"Calling transformation_service.advanced_generation...")
+        # Call transformation service with advanced parameters
+        result = await transformation_service.advanced_generation(
+            prompt=prompt,
+            creativity=creativity,
+            seed=seed,
+            original_image=original_bytes,
+            mask=mask_bytes,
+            reference_images=references
         )
         
-        # Convert to SSE format
-        sse_generator = stream_json_events(update_generator)
-        
-        # Return as streaming response
-        return StreamingResponse(
-            sse_generator,
-            media_type="text/event-stream",
-            headers={
-                "Cache-Control": "no-cache",
-                "Connection": "keep-alive",
-                "X-Accel-Buffering": "no"  # Disable nginx buffering
+        logger.info(f"🎨 Generation complete, processing result...")
+        # Return base64-encoded image
+        if result.get('generated_images'):
+            image_bytes = result['generated_images'][0]
+            image_base64 = base64.b64encode(image_bytes).decode('utf-8')
+            
+            logger.info(f"📊 Image generated successfully, base64 size: {len(image_base64)} chars")
+            logger.info(f"🔍 Starting metadata generation (cost estimates, tutorials, products)...")
+            
+            # Perform full analysis on the result to get cost estimates, tutorials, and products
+            enhanced_metadata = {
+                "prompt": prompt,
+                "creativity": creativity,
+                "has_mask": mask_bytes is not None,
+                "reference_count": len(references)
             }
-        )
-        
-    except HTTPException:
-        # Re-raise HTTP exceptions
-        raise
+            
+            try:
+                logger.info(f"📞 Calling transformation_service.generate_metadata_for_design()...")
+                # Get material calculations (includes tutorials and product links)
+                metadata_result = await transformation_service.generate_metadata_for_design(
+                    image_bytes=image_bytes,
+                    prompt=prompt,
+                    style="custom"
+                )
+                logger.info(f"✅ Metadata generation returned: {list(metadata_result.keys()) if metadata_result else 'None'}")
+                logger.info(f"✅ Metadata generation returned: {list(metadata_result.keys()) if metadata_result else 'None'}")
+                
+                if metadata_result:
+                    # Add cost estimate
+                    if metadata_result.get('cost_estimate'):
+                        enhanced_metadata['cost_estimate'] = metadata_result['cost_estimate']
+                        logger.info(f"💰 Added cost estimate: ${metadata_result['cost_estimate'].get('total_project_cost', 0)}")
+                    
+                    # Add tutorial videos
+                    if metadata_result.get('tutorial_videos'):
+                        enhanced_metadata['tutorial_videos'] = metadata_result['tutorial_videos']
+                        logger.info(f"📹 Added {len(metadata_result['tutorial_videos'])} tutorial videos")
+                    
+                    # Add product links
+                    if metadata_result.get('product_links'):
+                        enhanced_metadata['product_links'] = metadata_result['product_links']
+                        logger.info(f"🛒 Added {len(metadata_result['product_links'])} product link groups")
+                        
+                    logger.info(f"✅ Enhanced metadata complete: tutorials={len(metadata_result.get('tutorial_videos', []))}, products={len(metadata_result.get('product_links', {}))}")
+            except Exception as e:
+                logger.error(f"❌ Failed to get enhanced metadata: {e}", exc_info=True)
+            
+            logger.info(f"📤 Returning image with metadata, size={len(image_base64)} chars")
+            return {
+                "image_url": f"data:image/png;base64,{image_base64}",
+                "seed": result.get('seed'),
+                "metadata": enhanced_metadata
+            }
+        else:
+            logger.error("No images in result")
+            raise HTTPException(status_code=500, detail="Image generation failed")
+            
     except Exception as e:
-        logger.error(f"Streaming DIY guide generation failed: {str(e)}")
+        logger.error(f"Advanced studio generation error: {str(e)}", exc_info=True)
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.post("/guide/extract-dimensions")
-async def extract_project_dimensions(
-    files: List[UploadFile] = File(...),
-    project_type: str = Form("general")
+@router.post("/design/analyze/comprehensive")
+async def comprehensive_room_analysis(
+    images: List[UploadFile] = File(..., description="1-5 room images from different angles"),
+    room_type: Optional[str] = Form(None, description="Room type (kitchen, bathroom, etc.)"),
+    project_type: Optional[str] = Form("renovation", description="Project type"),
+    user_prompt: Optional[str] = Form(None, description="User's renovation goals")
 ):
     """
-    Extract dimensions from multiple project images.
+    **Enhanced Comprehensive Room Analysis** - 500+ data points extraction
     
-    Useful for getting size estimates before full guide generation.
+    Uses enhanced prompts to extract:
+    - **Dimension Analysis** (50+ fields): Room measurements with multi-image cross-referencing
+    - **Hazard Detection** (100+ hazards): Safety risks with remediation costs
+    - **Condition Assessment** (200+ fields): Surfaces, fixtures, wear levels
+    - **Image Analysis** (500+ fields):
+      - Object inventory (30-50+ objects with 15+ attributes each)
+      - Material catalog (10-20+ materials with paint color matches)
+      - Color palette (7 dominant colors with Benjamin Moore/Sherwin Williams matches)
+      - Lighting analysis (natural + artificial)
+      - Style/design analysis
+      - Functional assessment
+      - Renovation opportunities (quick wins, medium, major projects)
+    
+    Returns comprehensive JSON with all analysis results.
     """
+    from adk_agents.intake_vision_agent import IntakeVisionAgent
+    from adk_agents.visual_transformation_agent import VisualTransformationAgent
+    from models.enhanced_prompts_models import DimensionExtractionResponse, HazardDetectionResponse
+    from models.image_analysis_models import ImageAnalysisResponse
+    import google.generativeai as genai
+    from config import Settings
+    
+    settings = Settings()
+    session_id = f"analysis_{uuid.uuid4().hex[:12]}"
+    execution_logger = get_execution_logger(session_id)
+    
     try:
-        from agents.diy_thinking_agent import diy_thinking_agent
+        logger.info(f"Comprehensive analysis request: {len(images)} images, session={session_id}")
         
         # Read images
-        project_images = []
-        for file in files:
-            image_bytes = await file.read()
-            project_images.append(image_bytes)
+        image_bytes_list = []
+        for img in images:
+            content = await img.read()
+            image_bytes_list.append(content)
+            execution_logger.log_step("image_uploaded", {
+                "filename": img.filename,
+                "size_bytes": len(content)
+            })
         
-        # Extract dimensions
-        image_contexts, dimensions = await diy_thinking_agent.analyze_multi_image_context(
-            project_images, project_type
-        )
+        # Initialize Gemini client
+        genai.configure(api_key=settings.gemini_api_key)
+        gemini_client = genai.Client()  # Create client instance
         
-        return {
-            "image_contexts": [ctx.dict() for ctx in image_contexts],
-            "dimensions": dimensions.dict(),
-            "num_images_processed": len(project_images)
+        # Initialize agents with context caching enabled (97% cost reduction)
+        intake_agent = IntakeVisionAgent(gemini_client, use_context_caching=True)
+        visual_agent = VisualTransformationAgent(gemini_client, use_context_caching=True)
+        
+        logger.info("📦 Context caching enabled (97% cost reduction on repeated analyses)")
+        
+        results = {
+            "session_id": session_id,
+            "image_count": len(image_bytes_list),
+            "analysis_timestamp": datetime.utcnow().isoformat()
         }
         
-    except Exception as e:
-        logger.error(f"Dimension extraction failed: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@router.post("/guide/generate-with-transform")
-async def generate_guide_with_transformation(
-    files: List[UploadFile] = File(...),
-    transformation_prompt: str = Form(...),
-    project_type: str = Form("general"),
-    materials: Optional[str] = Form(None),
-    context: Optional[str] = Form(None),
-    session_id: Optional[str] = Form(None)
-):
-    """
-    TWO-PHASE DIY Guide Generation (Better UX)
-    
-    Phase 1 (Immediate): Returns transformation + spatial analysis
-    Phase 2 (Background): Streams complete DIY guide
-    
-    This gives users instant visual feedback while the detailed guide
-    generates in the background.
-    
-    Returns: SSE stream with two phases:
-      1. transformation_ready event with before/after images + dimensions
-      2. guide_section events as guide generates
-      3. guide_complete event with full guide
-    """
-    try:
-        from agents.diy_thinking_agent import diy_thinking_agent
-        from services.youtube_service import youtube_service
-        from services.image_generation_service import image_generation_service
-        from api.streaming_utils import stream_json_events
-        from fastapi.responses import StreamingResponse
-        import asyncio
+        # 1. Dimension Analysis (50+ fields)
+        logger.info("Running dimension extraction...")
+        execution_logger.log_step("dimension_extraction_start", {})
         
-        # Read uploaded images
-        project_images = []
-        for file in files:
-            image_bytes = await file.read()
-            project_images.append(image_bytes)
-        
-        logger.info(f"🚀 Starting TWO-PHASE generation: {len(project_images)} images")
-        
-        # Parse materials if provided
-        materials_list = json.loads(materials) if materials else []
-        context_dict = json.loads(context) if context else None
-        
-        async def two_phase_generator():
-            """Generator that yields transformation first, then guide"""
-            
-            # ===== PHASE 1: TRANSFORMATION + DIMENSIONS (INSTANT) =====
-            try:
-                logger.info("📸 PHASE 1: Generating transformation...")
-                
-                # Extract dimensions
-                image_contexts, dimensions = await diy_thinking_agent.analyze_multi_image_context(
-                    project_images, project_type
-                )
-                
-                # Generate transformation image (before -> after)
-                transformation_result = await image_generation_service.generate_room_transformation(
-                    input_image_bytes=project_images[0],
-                    transformation_prompt=transformation_prompt,
-                    style=None,
-                    resolution="2048x2048"
-                )
-                
-                # Encode before image
-                before_image_b64 = f"data:image/jpeg;base64,{base64.b64encode(project_images[0]).decode('utf-8')}"
-                
-                # Encode after image
-                after_image_b64 = None
-                if transformation_result and transformation_result.get('generated_images'):
-                    after_data = transformation_result['generated_images'][0]
-                    after_image_b64 = f"data:image/png;base64,{after_data}"
-                
-                # Yield transformation event
-                yield {
-                    "event": "transformation_ready",
-                    "data": {
-                        "before_image": before_image_b64,
-                        "after_image": after_image_b64,
-                        "dimensions": dimensions.dict() if dimensions and hasattr(dimensions, 'dict') else dimensions,
-                        "image_contexts": [ctx.dict() if hasattr(ctx, 'dict') else ctx for ctx in image_contexts] if image_contexts else [],
-                        "transformation_prompt": transformation_prompt
-                    }
-                }
-                
-                logger.info("✅ PHASE 1 COMPLETE - Transformation sent to frontend")
-                
-            except Exception as e:
-                logger.error(f"❌ Phase 1 failed: {str(e)}")
-                # Continue anyway - guide is still useful
-                yield {
-                    "event": "transformation_error",
-                    "data": {"error": str(e)}
-                }
-            
-            # ===== PHASE 2: DIY GUIDE (BACKGROUND) =====
-            logger.info("📝 PHASE 2: Generating DIY guide in background...")
-            
-            # Fetch YouTube videos
-            material_names = [m.get('item', m.get('material', '')) for m in materials_list[:3]]
-            youtube_videos = None
-            try:
-                youtube_videos = await youtube_service.search_tutorial_videos(
-                    transformation_prompt=transformation_prompt,
-                    materials=material_names,
-                    max_results=3
-                )
-            except Exception as e:
-                logger.warning(f"Could not fetch YouTube videos: {str(e)}")
-            
-            # Generate guide with streaming
-            guide_generator = diy_thinking_agent.generate_guide_streaming(
-                project_images=project_images,
-                transformation_prompt=transformation_prompt,
-                project_type=project_type,
-                materials_list=materials_list,
-                context=context_dict,
-                youtube_videos=youtube_videos,
-                session_id=session_id
-            )
-            
-            # Forward all guide events
-            async for update in guide_generator:
-                yield update
-        
-        # Convert to SSE format
-        sse_generator = stream_json_events(two_phase_generator())
-        
-        return StreamingResponse(
-            sse_generator,
-            media_type="text/event-stream",
-            headers={
-                "Cache-Control": "no-cache",
-                "Connection": "keep-alive",
-                "X-Accel-Buffering": "no"
-            }
+        dimension_result = await intake_agent._extract_dimensions(
+            images=image_bytes_list,
+            project_type=project_type or "general",
+            execution_logger=execution_logger,
+            use_enhanced_model=True  # Request enhanced 50-field response
         )
         
+        # Parse with enhanced model
+        try:
+            if isinstance(dimension_result, DimensionExtractionResponse):
+                results["dimension_analysis"] = dimension_result.model_dump()
+            else:
+                dimension_data = DimensionExtractionResponse.model_validate(dimension_result)
+                results["dimension_analysis"] = dimension_data.model_dump()
+            execution_logger.log_step("dimension_extraction_complete", {
+                "fields_extracted": len(results["dimension_analysis"])
+            })
+        except Exception as e:
+            logger.warning(f"Dimension parsing with enhanced model failed: {e}, using raw data")
+            results["dimension_analysis"] = dimension_result.model_dump() if hasattr(dimension_result, 'model_dump') else dimension_result
+        
+        # 2. Hazard Detection (100+ potential hazards)
+        logger.info("Running hazard detection...")
+        execution_logger.log_step("hazard_detection_start", {})
+        
+        hazard_result = await intake_agent._detect_safety_hazards(
+            images=image_bytes_list,
+            project_type=project_type or "general",
+            execution_logger=execution_logger
+        )
+        
+        # Parse with enhanced model
+        try:
+            # hazard_result is already List[SafetyHazard], convert to dict
+            results["hazard_analysis"] = {
+                "hazards_identified": [h.model_dump() if hasattr(h, 'model_dump') else h for h in hazard_result],
+                "total_hazards": len(hazard_result),
+                "high_severity_count": len([h for h in hazard_result if getattr(h, 'severity', '') == 'high'])
+            }
+            execution_logger.log_step("hazard_detection_complete", {
+                "hazards_found": len(hazard_result)
+            })
+        except Exception as e:
+            logger.warning(f"Hazard parsing failed: {e}")
+            results["hazard_analysis"] = {"hazards_identified": [], "error": str(e)}
+        
+        # 3. Condition Assessment (200+ fields)
+        logger.info("Running condition assessment...")
+        execution_logger.log_step("condition_assessment_start", {})
+        
+        condition_result = await intake_agent._assess_condition(
+            images=image_bytes_list,
+            user_prompt=user_prompt or "Assess current condition",
+            execution_logger=execution_logger
+        )
+        
+        results["condition_analysis"] = {
+            "assessment_text": condition_result,
+            "timestamp": datetime.utcnow().isoformat()
+        }
+        execution_logger.log_step("condition_assessment_complete", {})
+        
+        # 4. Comprehensive Image Analysis (500+ fields)
+        logger.info("Running comprehensive image analysis...")
+        execution_logger.log_step("image_analysis_start", {})
+        
+        image_analysis_result = await visual_agent._analyze_original_image(
+            image_bytes=image_bytes_list[0],  # Use first image
+            execution_logger=execution_logger,
+            use_enhanced_model=True  # Request enhanced 500-field response
+        )
+        
+        # Parse with enhanced model
+        try:
+            if isinstance(image_analysis_result, ImageAnalysisResponse):
+                image_analysis_data = image_analysis_result
+            else:
+                image_analysis_data = ImageAnalysisResponse.model_validate(image_analysis_result)
+            
+            results["image_analysis"] = image_analysis_data.model_dump()
+            
+            # Extract key metrics
+            results["summary"] = {
+                "objects_detected": len(image_analysis_data.object_inventory),
+                "materials_cataloged": len(image_analysis_data.material_catalog),
+                "colors_in_palette": len(image_analysis_data.color_palette.dominant_colors),
+                "renovation_opportunities": len(image_analysis_data.renovation_opportunities.quick_wins) +
+                                          len(image_analysis_data.renovation_opportunities.medium_projects) +
+                                          len(image_analysis_data.renovation_opportunities.major_renovations),
+                "lighting_fixtures": len(image_analysis_data.lighting.artificial.fixtures)
+            }
+            execution_logger.log_step("image_analysis_complete", results["summary"])
+        except Exception as e:
+            logger.warning(f"Image analysis parsing with enhanced model failed: {e}, using raw data")
+            results["image_analysis"] = image_analysis_result
+            results["summary"] = {
+                "objects_detected": len(image_analysis_result.get("detected_objects", [])),
+                "materials_cataloged": len(image_analysis_result.get("materials_detected", [])),
+                "note": "Using basic analysis format"
+            }
+        
+        # Total data points extracted
+        total_fields = (
+            len(str(results.get("dimension_analysis", {}))) +
+            len(str(results.get("hazard_analysis", {}))) +
+            len(str(results.get("condition_analysis", {}))) +
+            len(str(results.get("image_analysis", {})))
+        )
+        
+        results["total_analysis_size_chars"] = total_fields
+        
+        # Store in database
+        logger.info("💾 Storing analysis in database...")
+        try:
+            from services.analysis_storage_service import get_analysis_storage_service
+            from db_config import get_db
+            
+            db_session = next(get_db())
+            storage_service = get_analysis_storage_service(db_session)
+            
+            transformation_id = await storage_service.store_comprehensive_analysis(
+                user_id="anonymous",  # TODO: Get from auth
+                session_id=session_id,
+                image_ids=[],  # TODO: Save uploaded images and get IDs
+                dimension_analysis=dimension_result if isinstance(dimension_result, DimensionExtractionResponse) else None,
+                hazard_analysis=results.get("hazard_analysis"),
+                condition_analysis=results.get("condition_analysis"),
+                image_analysis=image_analysis_data if isinstance(image_analysis_result, ImageAnalysisResponse) or isinstance(image_analysis_data, ImageAnalysisResponse) else None
+            )
+            
+            # Get storage summary
+            storage_summary = storage_service.get_analysis_summary(transformation_id)
+            results["storage_summary"] = storage_summary
+            
+            logger.info(f"✅ Stored {storage_summary.get('total_normalized_rows', 0)} rows in normalized tables")
+            
+        except Exception as storage_error:
+            logger.warning(f"Database storage failed: {storage_error}")
+            results["storage_summary"] = {"error": str(storage_error)}
+        
+        logger.info(f"✅ Comprehensive analysis complete: {total_fields} chars of data")
+        execution_logger.log_step("comprehensive_analysis_complete", {
+            "total_data_size": total_fields,
+            "session_id": session_id
+        })
+        
+        close_execution_logger(session_id)
+        
+        return results
+        
     except Exception as e:
-        logger.error(f"Two-phase generation failed: {str(e)}")
+        logger.error(f"Comprehensive analysis error: {str(e)}", exc_info=True)
+        execution_logger.log_error(
+            error_type="comprehensive_analysis_error",
+            error_message=str(e),
+            context={"session_id": session_id}
+        )
+        close_execution_logger(session_id)
         raise HTTPException(status_code=500, detail=str(e))
-
-
-@router.get("/sessions/{session_id}/guide")
-async def get_diy_guide_for_session(session_id: str):
-    """Return the last generated DIY guide for a given project session.
-
-    This reads from the in-memory SessionManager. In production you would
-    likely back this with a database so guides survive process restarts.
-    """
-    from services.session_manager import session_manager
-
-    session = session_manager.get_session(session_id)
-    if not session or not session.guide_data:
-        raise HTTPException(status_code=404, detail="Guide not found for this session")
-
-    return session.guide_data
-
-
-@router.get("/sessions/{session_id}")
-async def get_project_session(session_id: str):
-    """Return the full ProjectSession state for a given session_id.
-
-    Includes messages, dimensions, guide_data, and reference_images so the
-    frontend can restore conversations and context by session.
-    """
-    from services.session_manager import session_manager
-
-    session = session_manager.get_session(session_id)
-    if not session:
-        raise HTTPException(status_code=404, detail="Session not found")
-
-    return session

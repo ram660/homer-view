@@ -1,0 +1,46 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Modern design system */
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+  
+  body {
+    @apply bg-surface-darker text-white font-sans antialiased;
+  }
+}
+
+@layer components {
+  /* Glass card effect */
+  .glass-card {
+    @apply bg-white/10 backdrop-blur-lg border border-white/20 rounded-2xl shadow-glass;
+  }
+  
+  /* Gradient button */
+  .btn-primary {
+    @apply bg-gradient-primary text-white font-semibold px-6 py-3 rounded-xl;
+    @apply hover:scale-105 active:scale-95 transition-all duration-200;
+    @apply shadow-lg hover:shadow-glow;
+  }
+  
+  /* Urgency badges */
+  .badge-immediate {
+    @apply bg-gradient-urgent-immediate text-white px-4 py-2 rounded-lg font-bold;
+    @apply animate-pulse-slow shadow-glow-red;
+  }
+  
+  .badge-24hrs {
+    @apply bg-gradient-urgent-24hrs text-white px-4 py-2 rounded-lg font-bold;
+  }
+  
+  .badge-week {
+    @apply bg-gradient-urgent-week text-white px-4 py-2 rounded-lg font-bold;
+  }
+  
+  .badge-planning {
+    @apply bg-gradient-urgent-planning text-white px-4 py-2 rounded-lg font-bold;
+  }
+}

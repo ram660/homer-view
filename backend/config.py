@@ -18,6 +18,9 @@ class Settings(BaseSettings):
         extra='ignore'
     )
     
+    # Environment
+    environment: str = "local"  # local, development, staging, production
+    
     # Google Cloud
     gcp_project_id: str
     gcp_region: str = "us-central1"
@@ -37,10 +40,15 @@ class Settings(BaseSettings):
     # YouTube API
     youtube_api_key: str = ""
     
-    # Note: thinking_config not yet available in current google-generativeai package
-    # Using model defaults which are already optimized
-    gemini_thinking_level_detection: str = "low"  # Config placeholder for future
-    gemini_thinking_level_analysis: str = "high"  # Config placeholder for future
+    # Gemini thinking (google-genai SDK)
+    # - Gemini 2.5: use thinking_budget (0=off, -1=dynamic)
+    # - Gemini 3 Pro: use thinking_level ("low"|"high")
+    enable_thinking_mode: bool = True
+    gemini_include_thought_summaries: bool = False  # Do not expose chain-of-thought by default
+    gemini_thinking_budget_quick: int = 0
+    gemini_thinking_budget_medium: int = 1024
+    gemini_thinking_budget_deep: int = 4096
+    gemini_thinking_level_default: str = "high"
     
     # Image Generation Settings
     imagen_default_resolution: str = "2048x2048"
@@ -88,7 +96,6 @@ class Settings(BaseSettings):
     enable_image_generation: bool = True
     enable_grounding_search: bool = True
     enable_google_search_grounding: bool = True  # Gemini 3 grounding feature
-    enable_thinking_mode: bool = True  # Gemini 3 thinking process
     enable_cost_estimation: bool = True
     dev_mode: bool = True  # Authentication disabled - open to all users
     

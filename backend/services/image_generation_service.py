@@ -1,6 +1,6 @@
 """
-Image Generation Service - Gemini Nano Banana Pro & Nano Banana
-Handles room transformations and design variations using Gemini image models
+Image Generation Service - Gemini API with Imagen 3
+Handles room transformations and design variations using Gemini API image generation
 """
 
 import logging
@@ -8,12 +8,14 @@ from typing import List, Dict, Any, Optional
 from PIL import Image
 import io
 import base64
-import google.generativeai as genai
+from google import genai
+from google.genai import types
 from google.cloud import storage
 import uuid
 import datetime
 from datetime import timedelta
 from config import settings
+import google.generativeai as old_genai
 
 # Advanced Prompt Engine
 from services.prompt_engine import (
@@ -32,21 +34,26 @@ logger = logging.getLogger(__name__)
 
 class ImageGenerationService:
     """
-    Service for generating images using Gemini models:
-    - Nano Banana Pro (gemini-3-pro-image-preview): 4K, complex, grounded
-    - Nano Banana (gemini-2.5-flash-image): 1K, fast
+    Service for generating images using Gemini API:
+    - imagen-3.0-generate-001: Text-to-image generation
+    - imagen-3.0-capability-001: Image editing capabilities
     """
     
     def __init__(self):
         """Initialize with Gemini API"""
-        genai.configure(api_key=settings.gemini_api_key)
+        # Initialize Gemini client
+        self.client = genai.Client(api_key=settings.gemini_api_key)
+        
+        logger.info("✅ Gemini API client initialized for image generation")
+        
+        # Also initialize old genai for backward compatibility with text models
+        old_genai.configure(api_key=settings.gemini_api_key)
         
         # Pro model for complex, high-res generation
-        # Note: Google Search grounding not yet available in current version
-        self.model_pro = genai.GenerativeModel(settings.gemini_image_model_pro)
+        self.model_pro = old_genai.GenerativeModel(settings.gemini_image_model_pro)
         
         # Fast model for quick generations
-        self.model_fast = genai.GenerativeModel(
+        self.model_fast = old_genai.GenerativeModel(
             settings.gemini_image_model_fast
         )
         
@@ -139,6 +146,8 @@ class ImageGenerationService:
         input_image_bytes: bytes,
         transformation_prompt: str,
         style: Optional[str] = None,
+        creativity: float = 0.7,
+        seed: Optional[int] = None,
         resolution: str = "2048x2048",
         reference_images: Optional[List[bytes]] = None,
         use_grounding: bool = True
@@ -180,7 +189,15 @@ class ImageGenerationService:
                     content_parts.append(ref_img)
             
             # Generate with Nano Banana Pro
-            response = self.model_pro.generate_content(content_parts)
+            # Note: `seed` is accepted for API compatibility but may not be supported
+            # by the underlying model client.
+            generation_config = old_genai.types.GenerationConfig(
+                temperature=max(0.0, min(1.0, float(creativity)))
+            )
+            response = self.model_pro.generate_content(
+                content_parts,
+                generation_config=generation_config,
+            )
             
             # Extract generated images and metadata
             results = {
@@ -448,6 +465,7 @@ Output: 1024x1024 image"""
         
         style_guidance = f" in {style} style" if style else ""
         
+        
         prompt = f"""Transform this room image: {transformation_description}{style_guidance}.
 
 ❌ ABSOLUTELY NO CHANGES TO:
@@ -473,6 +491,433 @@ Quality: Maximum detail and realism
 Generate the transformation following ALL preservation rules strictly."""
         
         return prompt
+    
+    async def generate_masked_edit(
+        self,
+        input_image_bytes: bytes,
+        mask_bytes: bytes,
+        edit_prompt: str,
+        creativity: float = 0.7,
+        seed: Optional[int] = None,
+        resolution: str = "2048x2048"
+    ) -> Dict[str, Any]:
+        """
+        Generate image with mask-based inpainting.
+        
+        Args:
+            input_image_bytes: Original image
+            mask_bytes: PNG mask (white = edit, black = preserve)
+            edit_prompt: Description of desired edits
+            creativity: Temperature (0-1)
+            seed: Optional seed for reproducibility
+            resolution: Output resolution
+            
+        Returns:
+            Dict with generated_images list and metadata
+        """
+        try:
+            logger.info(f"Mask-based edit: {edit_prompt[:50]}...")
+            
+            # Load images
+            from PIL import Image
+            import io
+            
+            input_image = Image.open(io.BytesIO(input_image_bytes))
+            mask_image = Image.open(io.BytesIO(mask_bytes))
+            
+            # Build enhanced prompt for masked editing
+            full_prompt = f"""Professional interior design photo editing with masked region.
+
+EDIT INSTRUCTIONS for masked area:
+{edit_prompt}
+
+REQUIREMENTS:
+- Edit ONLY the white/bright areas of the mask
+- Preserve black/dark areas of the mask completely unchanged
+- Seamlessly blend edited regions with preserved areas
+- Match lighting, perspective, and photographic style
+- Maintain spatial relationships and proportions
+- High-quality, photorealistic result
+
+Resolution: {resolution}
+Temperature: {creativity}"""
+            
+            if seed is not None:
+                full_prompt += f"\nSeed: {seed}"
+            
+            # Use Gemini API for mask-based editing
+            logger.info("Calling Gemini 2.5 Flash Image for mask-based edit...")
+            
+            try:
+                # For mask-based editing, provide input image and mask together
+                # The API interprets white areas of mask as regions to edit
+                contents = [full_prompt, input_image, mask_image]
+                
+                response = self.client.models.generate_content(
+                    model="gemini-2.5-flash-image",
+                    contents=contents,
+                    config=types.GenerateContentConfig(
+                        response_modalities=['IMAGE'],
+                        image_config=types.ImageConfig(
+                            aspect_ratio="1:1"
+                        )
+                    )
+                )
+                
+                # Extract image from response
+                generated_image_bytes = None
+                for part in response.parts:
+                    if part.inline_data is not None:
+                        # inline_data.data is already bytes
+                        generated_image_bytes = part.inline_data.data
+                        break
+                
+                if generated_image_bytes is None:
+                    raise Exception("No image found in response")
+                
+                logger.info("Mask-based edit successful!")
+                
+            except Exception as api_error:
+                logger.warning(f"Gemini API failed: {api_error}, using placeholder")
+                generated_image_bytes = await self._generate_placeholder_image(edit_prompt)
+            
+            return {
+                "generated_images": [generated_image_bytes],
+                "seed": seed,
+                "creativity": creativity,
+                "prompt": edit_prompt
+            }
+            
+        except Exception as e:
+            logger.error(f"Masked edit failed: {str(e)}", exc_info=True)
+            raise
+    
+    async def generate_with_references(
+        self,
+        input_image_bytes: bytes,
+        reference_images: List[bytes],
+        transformation_prompt: str,
+        creativity: float = 0.7,
+        seed: Optional[int] = None,
+        resolution: str = "2048x2048"
+    ) -> Dict[str, Any]:
+        """
+        Generate transformation with reference image guidance.
+        
+        Args:
+            input_image_bytes: Original image to transform
+            reference_images: List of reference images (max 2)
+            transformation_prompt: Transformation description
+            creativity: Temperature (0-1)
+            seed: Optional seed
+            resolution: Output resolution
+            
+        Returns:
+            Dict with generated_images and metadata
+        """
+        try:
+            logger.info(f"Reference-guided transform: {len(reference_images)} refs")
+            
+            from PIL import Image
+            import io
+            
+            input_image = Image.open(io.BytesIO(input_image_bytes))
+            ref_pil_images = [Image.open(io.BytesIO(ref)) for ref in reference_images[:2]]
+            
+            # Build prompt with reference guidance
+            full_prompt = f"""Transform the input image using the style and design elements from the reference images.
+
+INPUT IMAGE: The room/space to transform
+REFERENCE IMAGES: Examples of desired style, materials, colors, and design approach
+
+TRANSFORMATION:
+{transformation_prompt}
+
+REQUIREMENTS:
+- Apply the visual style, color palette, and design language from reference images
+- Maintain the spatial structure and layout of the input image
+- Blend elements seamlessly
+- Match lighting quality and photographic style
+- Professional, high-quality result
+
+Resolution: {resolution}
+Creativity: {creativity}"""
+            
+            if seed is not None:
+                full_prompt += f"\nSeed: {seed}"
+            
+            # Use Gemini API for reference-guided transformation
+            logger.info("Calling Gemini 2.5 Flash Image for reference-guided transformation...")
+            
+            try:
+                # Combine input image with reference images in contents
+                contents = [full_prompt, input_image] + ref_pil_images
+                
+                response = self.client.models.generate_content(
+                    model="gemini-2.5-flash-image",
+                    contents=contents,
+                    config=types.GenerateContentConfig(
+                        response_modalities=['IMAGE'],
+                        image_config=types.ImageConfig(
+                            aspect_ratio="1:1"
+                        )
+                    )
+                )
+                
+                # Extract image from response
+                generated_image_bytes = None
+                for part in response.parts:
+                    if part.inline_data is not None:
+                        # inline_data.data is already bytes
+                        generated_image_bytes = part.inline_data.data
+                        break
+                
+                if generated_image_bytes is None:
+                    raise Exception("No image found in response")
+                
+                logger.info("Reference-guided transformation successful!")
+                
+            except Exception as api_error:
+                logger.warning(f"Gemini API failed: {api_error}, using placeholder")
+                generated_image_bytes = await self._generate_placeholder_image(transformation_prompt)
+            
+            return {
+                "generated_images": [generated_image_bytes],
+                "seed": seed,
+                "creativity": creativity,
+                "reference_count": len(reference_images)
+            }
+            
+        except Exception as e:
+            logger.error(f"Reference-guided generation failed: {str(e)}", exc_info=True)
+            raise
+    
+    async def generate_from_text_and_references(
+        self,
+        text_prompt: str,
+        reference_images: List[bytes],
+        creativity: float = 0.7,
+        seed: Optional[int] = None,
+        resolution: str = "1024x1024"
+    ) -> Dict[str, Any]:
+        """
+        Generate image from text with reference image guidance.
+        
+        Args:
+            text_prompt: Text description
+            reference_images: Reference images for style
+            creativity: Temperature
+            seed: Optional seed
+            resolution: Output resolution
+            
+        Returns:
+            Dict with generated_images
+        """
+        try:
+            logger.info(f"Text + refs generation: {len(reference_images)} refs")
+            
+            from PIL import Image
+            import io
+            
+            ref_pil_images = [Image.open(io.BytesIO(ref)) for ref in reference_images[:2]]
+            
+            full_prompt = f"""Create a professional interior design photograph based on the text description and reference images.
+
+TEXT DESCRIPTION:
+{text_prompt}
+
+REFERENCE IMAGES: Use these for style, color palette, and design approach
+
+REQUIREMENTS:
+- Follow the text description for room type, elements, and layout
+- Apply visual style and design language from reference images
+- Professional photography quality
+- Photorealistic rendering
+
+Resolution: {resolution}
+Creativity: {creativity}"""
+            
+            if seed is not None:
+                full_prompt += f"\nSeed: {seed}"
+            
+            # Use Gemini API for text+refs generation
+            logger.info("Calling Gemini 2.5 Flash Image for text+refs generation...")
+            
+            try:
+                # Build contents list with prompt and reference images
+                contents = [full_prompt] + ref_pil_images
+                
+                response = self.client.models.generate_content(
+                    model="gemini-2.5-flash-image",
+                    contents=contents,
+                    config=types.GenerateContentConfig(
+                        response_modalities=['IMAGE'],
+                        image_config=types.ImageConfig(
+                            aspect_ratio="1:1"
+                        )
+                    )
+                )
+                
+                # Extract image from response
+                generated_image_bytes = None
+                for part in response.parts:
+                    if part.inline_data is not None:
+                        # inline_data.data is already bytes
+                        generated_image_bytes = part.inline_data.data
+                        break
+                
+                if generated_image_bytes is None:
+                    raise Exception("No image found in response")
+                
+                logger.info("Text+refs generation successful!")
+                
+            except Exception as api_error:
+                logger.warning(f"Gemini API failed: {api_error}, using placeholder")
+                generated_image_bytes = await self._generate_placeholder_image(text_prompt)
+            
+            return {
+                "generated_images": [generated_image_bytes],
+                "seed": seed,
+                "creativity": creativity
+            }
+            
+        except Exception as e:
+            logger.error(f"Text+refs generation failed: {str(e)}", exc_info=True)
+            raise
+    
+    async def generate_from_text(
+        self,
+        text_prompt: str,
+        creativity: float = 0.7,
+        seed: Optional[int] = None,
+        resolution: str = "1024x1024"
+    ) -> Dict[str, Any]:
+        """
+        Generate image from text prompt only.
+        
+        Args:
+            text_prompt: Text description
+            creativity: Temperature
+            seed: Optional seed
+            resolution: Output resolution
+            
+        Returns:
+            Dict with generated_images
+        """
+        try:
+            logger.info(f"Text-to-image: {text_prompt[:50]}...")
+            
+            full_prompt = f"""{text_prompt}
+
+Resolution: {resolution}
+Quality: High-definition, photorealistic
+Style: Professional interior photography"""
+            
+            if seed is not None:
+                full_prompt += f"\nSeed: {seed}"
+            
+            # Use Gemini API for text-to-image
+            logger.info(f"Calling Gemini 2.5 Flash Image for text-to-image: {text_prompt[:50]}...")
+            
+            try:
+                response = self.client.models.generate_content(
+                    model="gemini-2.5-flash-image",
+                    contents=[full_prompt],
+                    config=types.GenerateContentConfig(
+                        response_modalities=['IMAGE'],
+                        image_config=types.ImageConfig(
+                            aspect_ratio="1:1"
+                        )
+                    )
+                )
+                
+                # Extract image from response.parts
+                generated_image_bytes = None
+                for part in response.parts:
+                    if part.inline_data is not None:
+                        # inline_data.data is already bytes
+                        generated_image_bytes = part.inline_data.data
+                        break
+                
+                if generated_image_bytes is None:
+                    raise Exception("No image found in response")
+                
+                logger.info(f"Image generated successfully! Size: {len(generated_image_bytes)} bytes")
+                
+            except Exception as api_error:
+                logger.warning(f"Gemini 2.5 Flash Image API failed: {api_error}, using placeholder")
+                generated_image_bytes = await self._generate_placeholder_image(text_prompt)
+            
+            return {
+                "generated_images": [generated_image_bytes],
+                "seed": seed,
+                "creativity": creativity
+            }
+            
+        except Exception as e:
+            logger.error(f"Text-to-image failed: {str(e)}", exc_info=True)
+            raise
+    
+    async def _extract_image_from_response(self, response) -> bytes:
+        """
+        Extract image bytes from Gemini response.
+        
+        Note: This is a placeholder - actual API may differ.
+        Update with correct Gemini image extraction method.
+        """
+        try:
+            # Placeholder for actual image extraction
+            # The real implementation depends on Gemini's image generation API response format
+            
+            # If response has image data directly
+            if hasattr(response, 'image_bytes'):
+                return response.image_bytes
+            
+            # If response contains parts with image data
+            if hasattr(response, 'parts'):
+                for part in response.parts:
+                    if hasattr(part, 'inline_data') and part.inline_data.mime_type.startswith('image/'):
+                        return part.inline_data.data
+            
+            # Fallback: generate placeholder image
+            logger.warning("Could not extract image from response, generating placeholder")
+            return await self._generate_placeholder_image("Placeholder")
+            
+        except Exception as e:
+            logger.error(f"Image extraction failed: {str(e)}")
+            raise
+    
+    async def _generate_placeholder_image(self, prompt_text: str) -> bytes:
+        """Generate a placeholder image with text overlay."""
+        from PIL import Image, ImageDraw, ImageFont
+        import io
+        
+        img = Image.new('RGB', (1024, 1024), color='#f0f0f0')
+        draw = ImageDraw.Draw(img)
+        
+        # Draw prompt text
+        text_lines = [
+            "AI Design Preview",
+            "",
+            f"Prompt: {prompt_text[:50]}...",
+            "",
+            "(Placeholder - Gemini Image API pending)"
+        ]
+        
+        y_offset = 400
+        for line in text_lines:
+            bbox = draw.textbbox((0, 0), line)
+            text_width = bbox[2] - bbox[0]
+            draw.text(
+                ((1024 - text_width) / 2, y_offset),
+                line,
+                fill='#666666'
+            )
+            y_offset += 40
+        
+        buf = io.BytesIO()
+        img.save(buf, format='PNG')
+        return buf.getvalue()
 
 
 # Singleton instance

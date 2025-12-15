@@ -1,114 +1,29 @@
-import React, { useState } from 'react';
-import { HomePage } from './pages/HomePage';
-import { PathSelectionPage, UserPath } from './pages/PathSelectionPage';
-import { AnalysisPage } from './pages/AnalysisPage';
-import { TransformationPage } from './pages/TransformationPage';
-import { DIYGuidePage, type TransformationData } from './pages/DIYGuidePage';
-import { PlumbingChatPage } from './pages/PlumbingChatPage';
-import { FloatingChatButton } from './components/shared/FloatingChatButton';
-import type { AnalysisResponse, UploadedImage } from './types';
+import { Routes, Route, Navigate } from 'react-router-dom';
+import { DashboardPage } from './pages/DashboardPage';
+import { DesignStudioPage } from './pages/DesignStudioPage';
+import { ExplorePage } from './pages/ExplorePage';
+import { CommunityPage } from './pages/CommunityPage';
+import { JobsPage } from './pages/JobsPage';
+import GalleryPage from './pages/GalleryPage';
 import './index.css';
 
-type PageType = 'home' | 'pathSelection' | 'analysis' | 'transformation' | 'diyGuide';
-
 function App() {
-  const [currentPage, setCurrentPage] = useState<PageType>('home');
-  const [selectedPath, setSelectedPath] = useState<UserPath | null>(null);
-  const [imageData, setImageData] = useState<UploadedImage | null>(null);
-  const [transformationData, setTransformationData] = useState<TransformationData | null>(null);
-  const [showPlumbingChat, setShowPlumbingChat] = useState(false);
-
-  const handleImageUpload = (image: UploadedImage) => {
-    setImageData(image);
-    setCurrentPage('pathSelection');
-  };
-
-  const handlePathSelect = async (path: UserPath) => {
-    setSelectedPath(path);
-    
-    if (path === 'analyze' && imageData) {
-      // Trigger analysis
-      setCurrentPage('analysis');
-      // Analysis will be triggered by AnalysisPage
-    } else if (path === 'transform' && imageData) {
-      setCurrentPage('transformation');
-    }
-  };
-
-  const handleAnalysisComplete = (data: AnalysisResponse) => {
-    // Analysis complete - data stored in AnalysisPage state
-    console.log('Analysis complete:', data.analysis_id);
-  };
-
-  const handleBackToHome = () => {
-    setCurrentPage('home');
-    setSelectedPath(null);
-    setImageData(null);
-    setTransformationData(null);
-  };
-
-  const handleBackToPathSelection = () => {
-    setCurrentPage('pathSelection');
-  };
-
-  // NEW: Handle navigation from TransformationPage to DIYGuidePage
-  const handleGetDIYGuide = (data: TransformationData) => {
-    setTransformationData(data);
-    setCurrentPage('diyGuide');
-  };
-
   return (
-    <>
-      {currentPage === 'home' && (
-        <HomePage 
-          onImageUpload={handleImageUpload}
-          onDIYClick={() => setCurrentPage('diyGuide')}
-        />
-      )}
+    <Routes>
+      {/* Redirect root to chat dashboard */}
+      <Route path="/" element={<Navigate to="/dashboard/chat" replace />} />
 
-      {currentPage === 'pathSelection' && imageData && (
-        <PathSelectionPage
-          imagePreview={imageData.preview}
-          onPathSelect={handlePathSelect}
-        />
-      )}
+      {/* Main Feature Routes */}
+      <Route path="/dashboard/chat" element={<DashboardPage />} />
+      <Route path="/dashboard/studio" element={<DesignStudioPage />} />
+      <Route path="/dashboard/explore" element={<ExplorePage />} />
+      <Route path="/dashboard/gallery" element={<GalleryPage />} />
+      <Route path="/dashboard/community" element={<CommunityPage />} />
+      <Route path="/dashboard/jobs" element={<JobsPage />} />
 
-      {currentPage === 'analysis' && imageData && (
-        <AnalysisPage
-          imageFile={imageData.file}
-          imagePreview={imageData.preview}
-          onBack={handleBackToHome}
-          onAnalysisComplete={handleAnalysisComplete}
-        />
-      )}
-
-      {currentPage === 'transformation' && imageData && (
-        <TransformationPage
-          originalImage={imageData.preview}
-          imageFile={imageData.file}
-          onBack={handleBackToPathSelection}
-          onGetDIYGuide={handleGetDIYGuide}
-        />
-      )}
-
-      {currentPage === 'diyGuide' && (
-        <DIYGuidePage
-          onBack={() => {
-            setCurrentPage('home');
-            setTransformationData(null);
-          }}
-          transformationData={transformationData || undefined}
-        />
-      )}
-
-      {/* Floating Chat Button - Always accessible */}
-      <FloatingChatButton onClick={() => setShowPlumbingChat(true)} />
-
-      {/* Plumbing Chat Modal */}
-      {showPlumbingChat && (
-        <PlumbingChatPage onClose={() => setShowPlumbingChat(false)} />
-      )}
-    </>
+      {/* Legacy/Other Routes - redirect to chat for now or keep if needed */}
+      <Route path="*" element={<Navigate to="/dashboard/chat" replace />} />
+    </Routes>
   );
 }
 

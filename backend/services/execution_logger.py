@@ -72,9 +72,28 @@ class ExecutionLogger:
         # Write to file (JSONL format - one JSON object per line)
         try:
             with open(self.log_file, "a", encoding="utf-8") as f:
-                f.write(json.dumps(event, ensure_ascii=False) + "\n")
+                f.write(json.dumps(event, ensure_ascii=False, default=self._json_serializer) + "\n")
         except Exception as e:
             logger.error(f"Failed to write execution log: {e}")
+    
+    def _json_serializer(self, obj):
+        """Custom JSON serializer for objects not serializable by default."""
+        # Handle Pydantic models
+        if hasattr(obj, 'model_dump'):
+            return obj.model_dump()
+        # Handle dataclasses
+        if hasattr(obj, '__dataclass_fields__'):
+            import dataclasses
+            return dataclasses.asdict(obj)
+        # Handle datetime
+        if hasattr(obj, 'isoformat'):
+            return obj.isoformat()
+        # Handle bytes
+        if isinstance(obj, bytes):
+            return f"<bytes: {len(obj)} bytes>"
+        # Fallback to string representation
+        return str(obj)
+
     
     def log_prompt(self, prompt_name: str, prompt_text: str, model: str, 
                    temperature: float = None, max_tokens: int = None):

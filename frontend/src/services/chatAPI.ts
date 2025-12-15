@@ -31,7 +31,7 @@ class ChatAPI {
       });
 
       // Make request
-      const response = await fetch(`${API_BASE_URL}/api/chat/stream`, {
+      const response = await fetch(`${API_BASE_URL}/api/v1/chat/stream`, {
         method: 'POST',
         body: formData,
       });
@@ -74,12 +74,37 @@ class ChatAPI {
                   callbacks.onStart?.(event.session_id);
                   break;
 
+                case 'intent_detected':
+                  // Optional UX: show router decision as a thinking update.
+                  callbacks.onThinking?.(
+                    `Routing: ${event.domain || 'general'} • ${event.intent || 'general_qa'} • risk: ${event.safety_risk || 'low'}`
+                  );
+                  break;
+
                 case 'thinking':
                   callbacks.onThinking?.(event.message);
                   break;
 
                 case 'content':
                   callbacks.onContent?.(event.content);
+                  break;
+
+                case 'assistant_response':
+                  // Back-compat with older backend event names.
+                  callbacks.onContent?.(event.message);
+                  break;
+
+                case 'urgency_assessment':
+                  // Render a human-readable summary into the chat.
+                  callbacks.onContent?.(
+                    `**Urgency:** ${String(event.urgency_level || '').replace('_', ' ')}\n\n` +
+                    (event.immediate_action ? `**Do this now:** ${event.immediate_action}\n\n` : '') +
+                    (event.reasoning ? `${event.reasoning}\n\n` : '')
+                  );
+                  break;
+
+                case 'image':
+                  callbacks.onImage?.(event.url, event.caption);
                   break;
 
                 case 'done':
@@ -106,7 +131,7 @@ class ChatAPI {
    * Get session history
    */
   async getSession(sessionId: string): Promise<ChatSession> {
-    const response = await fetch(`${API_BASE_URL}/api/chat/sessions/${sessionId}`);
+    const response = await fetch(`${API_BASE_URL}/api/v1/chat/sessions/${sessionId}`);
     
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
@@ -119,7 +144,7 @@ class ChatAPI {
    * Delete session
    */
   async deleteSession(sessionId: string): Promise<void> {
-    const response = await fetch(`${API_BASE_URL}/api/chat/sessions/${sessionId}`, {
+    const response = await fetch(`${API_BASE_URL}/api/v1/chat/sessions/${sessionId}`, {
       method: 'DELETE',
     });
     

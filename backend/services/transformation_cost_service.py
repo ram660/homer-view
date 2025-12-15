@@ -53,71 +53,10 @@ class TransformationCostService:
             before_b64 = base64.b64encode(before_image).decode('utf-8')
             after_b64 = base64.b64encode(after_image).decode('utf-8')
             
-            prompt = f"""You are a professional renovation cost estimator specializing in the Vancouver, BC market. Analyze these before and after images, BUT PRIORITIZE THE USER'S DESCRIPTION.
-
-LOCATION: Vancouver, British Columbia, Canada
-MARKET: Use current Vancouver/Metro Vancouver pricing (2024)
-
-TRANSFORMATION DETAILS:
-- User's Goal: {transformation_prompt}
-- Style: {style}
-
-CRITICAL INSTRUCTIONS:
-1. **SCOPE ADHERENCE**: Only estimate costs for changes explicitly requested in the 'User's Goal' or logically required to achieve it.
-2. **IGNORE HALLUCINATIONS**: The 'After' image is AI-generated and may contain extra elements (chandeliers, new furniture, flooring changes) that the user did NOT ask for. If the user asked for a "paint job", DO NOT include costs for new light fixtures, flooring, or cabinets seen in the image.
-3. **CONSERVATIVE ESTIMATION**: When in doubt, assume the user wants to keep existing structural elements (cabinets, flooring, lighting) unless they specifically asked to change them.
-
-ANALYSIS REQUIREMENTS:
-1. **Estimate room dimensions** (approximate length × width × height in feet)
-2. **Identify material types** (specific materials, not just categories)
-3. **Measure surfaces** (wall area, floor area, countertop linear feet, etc.)
-4. **Specify object dimensions** (cabinet sizes, fixture dimensions, etc.)
-
-Provide a detailed renovation analysis in the following JSON format:
-
-{{
-  "room_dimensions": {{
-    "length_ft": estimated length,
-    "width_ft": estimated width,
-    "height_ft": estimated ceiling height,
-    "floor_area_sqft": calculated area,
-    "wall_area_sqft": total wall surface area
-  }},
-  "changes_detected": [
-    {{
-      "category": "walls|flooring|ceiling|fixtures|cabinets|appliances|furniture",
-      "item": "specific item changed",
-      "from": "original state/material with dimensions",
-      "to": "new state/material with dimensions",
-      "dimensions": "width × height or other relevant measurements"
-    }}
-  ],
-  "materials_needed": [
-    {{
-      "material": "specific material name and type",
-      "quantity": number,
-      "unit": "sqft|linear ft|units|gallons|etc",
-      "dimensions": "specific dimensions if applicable",
-      "cost_per_unit": estimated cost in CAD,
-      "total_cost": total cost in CAD,
-      "category": "paint|flooring|fixtures|appliances|etc",
-      "supplier_suggestions": ["Home Depot", "Rona", "local supplier"],
-      "material_specs": "specific type, grade, finish details"
-    }}
-  ],
-  "labor_breakdown": [
-    {{
-      "trade": "carpenter|electrician|plumber|painter|etc",
-      "task": "specific task with area/dimensions",
-      "hours": estimated hours,
-      "rate_per_hour": 50-150 (Vancouver rates),
-      "total_cost": total labor cost in CAD,
-      "complexity": "low|medium|high",
-      "area_covered": "dimensions or area for this task"
-    }}
-  ],
-  "timeline": {{
-    "total_weeks": estimated weeks,
+            prompt = PROMPTS.cost_analysis.renovation_cost_estimate.format(
+                transformation_prompt=transformation_prompt,
+                style=style
+            )
     "phases": [
       {{
         "phase": "demolition|preparation|installation|finishing",

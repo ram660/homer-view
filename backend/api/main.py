@@ -55,18 +55,30 @@ from api.upload_router import router as upload_router
 from api.compat_router import router as compat_router
 from api.image_router import router as image_router
 from api.plumbing_router import router as plumbing_router  # NEW: Plumbing chatbot
+from api.chat_router import router as chat_router  # NEW: Chat with AI agents
+from api.project_router import router as project_router  # NEW: Project management
+from api.design_router import router as design_router  # NEW: Design, contractors, community
+from api.gallery_router import router as gallery_router  # NEW: Gallery/creations
 
 app.include_router(adk_router, prefix="/api/v1")
 app.include_router(upload_router, prefix="/api/v1")
 app.include_router(compat_router, prefix="/api/v1")  # Compatibility endpoints
 app.include_router(image_router)  # Image generation endpoints (already has /api/v1 prefix)
 app.include_router(plumbing_router, prefix="/api/v1")  # NEW: Plumbing diagnostic chatbot
+app.include_router(chat_router, prefix="/api/v1")  # NEW: AI Chat service
+app.include_router(project_router, prefix="/api/v1")  # NEW: Project management
+app.include_router(design_router, prefix="/api/v1")  # NEW: Design & Community
+app.include_router(gallery_router)  # NEW: Gallery (already has /api/v1 prefix)
 
 logger.info("✅ ADK router registered at /api/v1/adk")
 logger.info("✅ Upload router registered at /api/v1/upload")
 logger.info("✅ Compatibility router registered at /api/v1")
 logger.info("✅ Image router registered")
 logger.info("✅ Plumbing router registered at /api/v1/plumbing")  # NEW
+logger.info("✅ Chat router registered at /api/v1/chat")  # NEW
+logger.info("✅ Project router registered at /api/v1/projects")  # NEW
+logger.info("✅ Design router registered at /api/v1/design, /api/v1/contractors, /api/v1/community")  # NEW
+logger.info("✅ Gallery router registered at /api/v1/gallery")  # NEW
 
 
 # ============================================================================

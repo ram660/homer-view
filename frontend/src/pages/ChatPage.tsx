@@ -1,17 +1,18 @@
 /**
- * ChatPage - Modern Chat Interface for HomeView AI
- * 
+ * ChatPage - Modern Multimodal Chat Interface for HomeView AI
+ *
  * Features:
  * - Streaming responses with SSE
- * - Image upload support
- * - Multi-turn conversations
- * - Rich media rendering (cost cards, material lists, etc.)
+ * - Image upload and analysis
+ * - Image generation from text prompts
+ * - Multi-turn conversations with context
+ * - Session management and persistence
  * - Thinking indicators
  * - Mobile responsive
  */
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, Image as ImageIcon, Loader2, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import MessageList from '../components/chat/MessageList';
 import InputArea from '../components/chat/InputArea';
 import { Message, ChatSession } from '../types/chat';
@@ -101,7 +102,30 @@ What can I help you with today?`,
             setMessages(prev =>
               prev.map(msg =>
                 msg.id === assistantMessageId
-                  ? { ...msg, content, thinkingMessage: undefined }
+                  ? {
+                      ...msg,
+                      content:
+                        // If backend sends multiple content events, append unless the new
+                        // content is clearly a full replacement.
+                        msg.content && !content.startsWith(msg.content)
+                          ? `${msg.content}\n\n${content}`
+                          : content,
+                      thinkingMessage: undefined,
+                    }
+                  : msg
+              )
+            );
+          },
+          onImage: (imageUrl, caption) => {
+            // Add generated image to assistant message
+            setMessages(prev =>
+              prev.map(msg =>
+                msg.id === assistantMessageId
+                  ? {
+                      ...msg,
+                      images: [...(msg.images || []), imageUrl],
+                      thinkingMessage: undefined,
+                    }
                   : msg
               )
             );

@@ -605,9 +605,12 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
               {guide.steps?.map((step, index) => (
               <div key={index} className="step-card">
                 <h4>{step.step_number}. {step.title}</h4>
-                <p>Time: {step.estimated_time_minutes}min | Difficulty: {step.difficulty}</p>
+                <p className="step-meta">⏱️ {step.estimated_time_minutes || step.time_minutes || 30}min | Difficulty: {step.difficulty || 'medium'}</p>
                 
-                {/* AI-Generated Step Image */}
+                {/* Step Description */}
+                {step.description && (
+                  <p className="step-description">{step.description}</p>
+                )}
                 {stepImages[step.step_number] && (
                   <div className="step-image-container">
                     <img
@@ -1037,6 +1040,23 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
 
         .step-card h4 {
           margin-bottom: 0.5rem;
+        }
+
+        .step-meta {
+          color: #667eea;
+          font-size: 0.875rem;
+          font-weight: 500;
+          margin-bottom: 0.75rem;
+        }
+
+        .step-description {
+          color: #4a5568;
+          line-height: 1.6;
+          margin-bottom: 1rem;
+          padding: 0.75rem;
+          background: white;
+          border-radius: 6px;
+          border-left: 3px solid #667eea;
         }
 
         /* Visual Intelligence Section */

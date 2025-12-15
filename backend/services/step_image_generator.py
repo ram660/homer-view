@@ -37,6 +37,8 @@ class StepImageGenerator:
         instructions: List[str],
         project_type: str,
         context_image: Optional[bytes] = None,
+        all_images: Optional[List[bytes]] = None,  # NEW: All uploaded images
+        image_roles: Optional[dict] = None,  # NEW: Image classifications
         annotations: Optional[List[str]] = None,
         dimensions: Optional[dict] = None,
         mode: Optional[str] = None
@@ -96,24 +98,54 @@ class StepImageGenerator:
             logger.info(f"📋 Project Type: {project_type}")
             logger.info(f"🖼️  Context Image: {'Yes' if context_image else 'No'}")
             logger.info(f"📏 Dimensions: {dimensions if dimensions else 'None'}")
-            logger.info(f"🤖 Model: {self.model_name}")
+            logger.info(f"🧱 Materials Detected: {detected_materials if detected_materials else 'None'}")
+            
+            # NEW: Select optimal images for this step (if multi-image available)
+            selected_images = []
+            if all_images and image_roles:
+                from services.step_image_matcher import StepImageMatcher
+                matcher = StepImageMatcher()
+                
+                # Build step dict for matcher
+                step_dict = {
+                    "step_number": step_number,
+                    "title": step_title,
+                    "description": instruction_text
+                }
+                
+                selected_indices = matcher.select_for_step(step_dict, all_images, image_roles)
+                selected_images = [all_images[i] for i in selected_indices]
+                
+                # Log selection
+                summary = matcher.get_selection_summary(step_dict, selected_indices, image_roles)
+                logger.info(f"\n{summary}")
+                logger.info(f"🖼️  Reference Images: {len(selected_images)}")
+            elif context_image:
+                # Fallback to single context image
+                selected_images = [context_image]
+                logger.info(f"🖼️  Reference Images: 1 (context_image)")
+            else:
+                logger.info(f"🖼️  Reference Images: 0")
+            
+            logger.info(f"🤖 Model: gemini-3.0-pro-image")
             logger.info(f"{'=' * 80}")
 
-            # Generate using gemini-2.5-flash-image (Nano Banana)
+            # Generate using gemini-3.0-pro-image (supports up to 14 references)
             contents = [prompt]
 
-            # If we have a context image, include it for reference
-            if context_image:
-                context_pil = Image.open(io.BytesIO(context_image))
-                contents.append(context_pil)
-                logger.info(f"📎 Added context image to request ({context_pil.width}x{context_pil.height})")
+            # Add all selected images as references
+            if selected_images:
+                for idx, img_bytes in enumerate(selected_images):
+                    img_pil = Image.open(io.BytesIO(img_bytes))
+                    contents.append(img_pil)
+                    logger.info(f"📎 Reference {idx+1}: {img_pil.width}x{img_pil.height}")
 
-            logger.info(f"🚀 Sending request to {self.model_name}...")
+            logger.info(f"🚀 Sending request to gemini-3.0-pro-image...")
             response = client.models.generate_content(
-                model=self.model_name,
+                model="gemini-3.0-pro-image",  # Upgrade to Pro for multi-ref
                 contents=contents
             )
-            logger.info(f"✅ Received response from {self.model_name}")
+            logger.info(f"✅ Received response from gemini-3.0-pro-image")
             
             # Extract image from response
             # google.genai returns images in response.candidates[0].content.parts[0].inline_data
@@ -637,6 +669,8 @@ DO NOT include:
         steps: List[dict],
         project_type: str,
         context_image: Optional[bytes] = None,
+        all_images: Optional[List[bytes]] = None,  # NEW
+        image_roles: Optional[dict] = None,  # NEW
         max_images: int = 6,
         dimensions: Optional[dict] = None
     ) -> dict:
@@ -682,6 +716,8 @@ DO NOT include:
                     instructions=step['instructions'],
                     project_type=project_type,
                     context_image=context_image,
+                    all_images=all_images,  # NEW: Pass all images
+                    image_roles=image_roles,  # NEW: Pass classifications
                     annotations=step.get('pro_tips', [])[:2],
                     dimensions=dimensions  # Pass dimensions through
                 )

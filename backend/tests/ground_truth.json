@@ -1,0 +1,189 @@
+{
+    "test_case_1_modern_kitchen": {
+        "description": "Modern kitchen renovation with white cabinets",
+        "image_file": "tests/fixtures/kitchen_before.jpg",
+        "dimensions": {
+            "width_m": 4.2,
+            "length_m": 3.8,
+            "ceiling_height_m": 2.7,
+            "floor_area_m2": 15.96,
+            "room_type": "kitchen"
+        },
+        "expected_materials": [
+            {
+                "name": "Ceramic Floor Tile (12x12)",
+                "quantity_range": [
+                    160,
+                    180
+                ],
+                "unit": "sq ft",
+                "unit_cost_range": [
+                    2.5,
+                    4.5
+                ]
+            },
+            {
+                "name": "Cabinet Paint (White)",
+                "quantity_range": [
+                    2,
+                    4
+                ],
+                "unit": "gallon",
+                "unit_cost_range": [
+                    35,
+                    60
+                ]
+            },
+            {
+                "name": "Quartz Countertop",
+                "quantity_range": [
+                    20,
+                    30
+                ],
+                "unit": "sq ft",
+                "unit_cost_range": [
+                    50,
+                    90
+                ]
+            }
+        ],
+        "expected_labor_hours_range": [
+            12,
+            20
+        ],
+        "expected_total_cost_range": [
+            2000,
+            5000
+        ]
+    },
+    "test_case_2_rustic_bathroom": {
+        "description": "Rustic bathroom with wood accents",
+        "image_file": "tests/fixtures/bathroom_before.jpg",
+        "dimensions": {
+            "width_m": 2.5,
+            "length_m": 2.8,
+            "ceiling_height_m": 2.4,
+            "floor_area_m2": 7.0,
+            "room_type": "bathroom"
+        },
+        "expected_materials": [
+            {
+                "name": "Porcelain Floor Tile",
+                "quantity_range": [
+                    70,
+                    85
+                ],
+                "unit": "sq ft",
+                "unit_cost_range": [
+                    4,
+                    8
+                ]
+            },
+            {
+                "name": "Wood Vanity",
+                "quantity_range": [
+                    1,
+                    1
+                ],
+                "unit": "unit",
+                "unit_cost_range": [
+                    300,
+                    800
+                ]
+            },
+            {
+                "name": "Wall Paint (Warm Beige)",
+                "quantity_range": [
+                    1,
+                    2
+                ],
+                "unit": "gallon",
+                "unit_cost_range": [
+                    30,
+                    50
+                ]
+            }
+        ],
+        "expected_labor_hours_range": [
+            8,
+            15
+        ],
+        "expected_total_cost_range": [
+            1500,
+            3500
+        ]
+    },
+    "test_case_3_coastal_living_room": {
+        "description": "Coastal living room with light blue walls",
+        "image_file": "tests/fixtures/living_room_before.jpg",
+        "dimensions": {
+            "width_m": 5.5,
+            "length_m": 6.2,
+            "ceiling_height_m": 3.0,
+            "floor_area_m2": 34.1,
+            "room_type": "living_room"
+        },
+        "expected_materials": [
+            {
+                "name": "Hardwood Flooring",
+                "quantity_range": [
+                    350,
+                    380
+                ],
+                "unit": "sq ft",
+                "unit_cost_range": [
+                    5,
+                    12
+                ]
+            },
+            {
+                "name": "Wall Paint (Light Blue)",
+                "quantity_range": [
+                    3,
+                    5
+                ],
+                "unit": "gallon",
+                "unit_cost_range": [
+                    35,
+                    55
+                ]
+            }
+        ],
+        "expected_labor_hours_range": [
+            15,
+            25
+        ],
+        "expected_total_cost_range": [
+            3000,
+            7000
+        ]
+    },
+    "validation_criteria": {
+        "dimension_extraction": {
+            "acceptable_error_pct": 15,
+            "explanation": "Allow ±15% error in dimension extraction due to perspective and reference object variations"
+        },
+        "pricing_accuracy": {
+            "acceptable_variance_pct": 20,
+            "explanation": "Material prices vary by region and retailer; ±20% is acceptable"
+        },
+        "quantity_calculation": {
+            "acceptable_error_pct": 10,
+            "explanation": "Quantities should be within ±10% after accounting for waste factor"
+        },
+        "prompt_quality": {
+            "minimum_score": 0.7,
+            "explanation": "Prompts should score ≥70% for specificity, constraints, and measurements"
+        },
+        "flow_integrity": {
+            "required_events": [
+                "session_start",
+                "llm_prompt",
+                "llm_response",
+                "image_generation",
+                "session_end"
+            ],
+            "explanation": "All critical workflow events must be logged"
+        }
+    }
+}

@@ -56,6 +56,11 @@ class YouTubeService:
             List of video metadata
         """
         try:
+            if not self.api_key:
+                logger.warning("YOUTUBE_API_KEY not set; returning YouTube search links (no API).")
+                search_query = self._build_search_query(transformation_prompt, materials)
+                return self._get_search_link_videos(search_query, max_results)
+
             # Build search query
             search_query = self._build_search_query(transformation_prompt, materials)
             
@@ -78,7 +83,7 @@ class YouTubeService:
                 async with session.get(f"{self.base_url}/search", params=params) as response:
                     if response.status != 200:
                         logger.error(f"YouTube API error: {response.status}")
-                        return self._get_mock_videos(transformation_prompt)
+                        return self._get_search_link_videos(search_query, max_results)
                     
                     data = await response.json()
                     
@@ -127,7 +132,8 @@ class YouTubeService:
                     
         except Exception as e:
             logger.error(f"YouTube search error: {str(e)}")
-            return self._get_mock_videos(transformation_prompt)
+            search_query = self._build_search_query(transformation_prompt, materials)
+            return self._get_search_link_videos(search_query, max_results)
     
     def _deduplicate_videos(self, videos: List[Dict[str, Any]], max_results: int) -> List[Dict[str, Any]]:
         """Deduplicate videos based on title similarity and recency.
@@ -246,34 +252,32 @@ class YouTubeService:
         
         return query[:100]  # YouTube query limit
     
-    def _get_mock_videos(self, transformation_prompt: str) -> List[Dict[str, Any]]:
-        """Return mock videos as fallback"""
-        return [
-            {
-                'video_id': 'mock1',
-                'title': f'How to: {transformation_prompt}',
-                'description': 'Step-by-step DIY tutorial for your renovation project',
-                'thumbnail': 'https://via.placeholder.com/480x360?text=Tutorial+Video',
-                'channel': 'DIY Home Renovation',
-                'published_at': '2024-01-01',
-                'url': 'https://youtube.com',
-                'view_count': 125000,
-                'like_count': 3500,
-                'duration': 'PT12M30S'
-            },
-            {
-                'video_id': 'mock2',
-                'title': f'{transformation_prompt} - Complete Guide',
-                'description': 'Professional tips and techniques for your renovation',
-                'thumbnail': 'https://via.placeholder.com/480x360?text=Guide+Video',
-                'channel': 'Home Improvement Channel',
-                'published_at': '2024-01-15',
-                'url': 'https://youtube.com',
-                'view_count': 89000,
-                'like_count': 2100,
-                'duration': 'PT15M45S'
-            }
-        ]
+    def _get_search_link_videos(self, search_query: str, max_results: int) -> List[Dict[str, Any]]:
+        """Fallback videos that are real YouTube search links (no mock thumbnails)."""
+        import urllib.parse
+
+        q = urllib.parse.quote(search_query)
+        url = f"https://www.youtube.com/results?search_query={q}"
+
+        videos: List[Dict[str, Any]] = []
+        for i in range(max_results):
+            videos.append(
+                {
+                    "video_id": "",
+                    "title": f"YouTube search: {search_query}",
+                    "description": "Open YouTube search results for project-specific tutorials.",
+                    "thumbnail": "",
+                    "channel": "",
+                    "published_at": "",
+                    "url": url,
+                    "view_count": 0,
+                    "like_count": 0,
+                    "duration": "",
+                    "is_trusted_channel": False,
+                    "suggested_search": search_query,
+                }
+            )
+        return videos
 
     def convert_to_youtube_videos(self, video_dicts: List[Dict[str, Any]]) -> List[YouTubeVideo]:
         """Convert video dictionaries to YouTubeVideo objects"""
