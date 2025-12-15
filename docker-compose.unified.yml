@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  # Backend - Unified Intelligence System API
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.unified
+    container_name: homeview-unified-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - GCP_PROJECT_ID=${GCP_PROJECT_ID}
+      - YOUTUBE_API_KEY=${YOUTUBE_API_KEY:-}
+      - REGION=${REGION:-Toronto, ON}
+      - IMAGE_PROVIDER=${IMAGE_PROVIDER:-nano_banana}
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - ./backend:/app
+      - backend-cache:/app/.cache
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+
+  # Frontend - React Application
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: homeview-unified-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - VITE_API_URL=http://localhost:8000
+      - NODE_ENV=production
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  backend-cache:
+    driver: local
+
+networks:
+  default:
+    name: homeview-unified-network
