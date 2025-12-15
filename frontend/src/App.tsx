@@ -5,6 +5,7 @@ import { ExplorePage } from './pages/ExplorePage';
 import { CommunityPage } from './pages/CommunityPage';
 import { JobsPage } from './pages/JobsPage';
 import GalleryPage from './pages/GalleryPage';
+import UnifiedProjectPlanPage from './pages/UnifiedProjectPlanPage';
 import './index.css';
 
 function App() {
@@ -16,6 +17,7 @@ function App() {
       {/* Main Feature Routes */}
       <Route path="/dashboard/chat" element={<DashboardPage />} />
       <Route path="/dashboard/studio" element={<DesignStudioPage />} />
+      <Route path="/dashboard/unified-plan" element={<UnifiedProjectPlanPage />} />
       <Route path="/dashboard/explore" element={<ExplorePage />} />
       <Route path="/dashboard/gallery" element={<GalleryPage />} />
       <Route path="/dashboard/community" element={<CommunityPage />} />
