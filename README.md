@@ -161,13 +161,21 @@ See **[FRONTEND_INTEGRATION_COMPLETE.md](FRONTEND_INTEGRATION_COMPLETE.md)** for
 
 **📚 [Complete Documentation Hub](docs/README.md)** - Master index of all documentation (~600 pages)
 
+### ⭐ NEW: Unified Intelligence System
+
+| Document | Description |
+|----------|-------------|
+| **[UNIFIED_SYSTEM_README.md](UNIFIED_SYSTEM_README.md)** | **Complete system documentation (100% complete)** |
+| **[DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md)** | **Local, Docker, Google Cloud Run deployment** |
+| **[API_EXAMPLES.md](API_EXAMPLES.md)** | **Real-world usage examples, Python client** |
+
 ### Essential Guides
 
 | Document | Description |
 |----------|-------------|
 | **[QUICKSTART.md](QUICKSTART.md)** | 5-minute setup guide |
-| **[FRONTEND_INTEGRATION_COMPLETE.md](FRONTEND_INTEGRATION_COMPLETE.md)** | **Frontend integration guide (500+ fields)** |
-| **[FRONTEND_INTEGRATION_QUICK_REF.md](FRONTEND_INTEGRATION_QUICK_REF.md)** | **Quick reference for developers** |
+| **[FRONTEND_INTEGRATION_COMPLETE.md](FRONTEND_INTEGRATION_COMPLETE.md)** | Frontend integration guide (500+ fields) |
+| **[FRONTEND_INTEGRATION_QUICK_REF.md](FRONTEND_INTEGRATION_QUICK_REF.md)** | Quick reference for developers |
 | **[docs/DESIGN_STUDIO.md](docs/DESIGN_STUDIO.md)** | Complete Design Studio guide (features, API, usage) |
 | **[docs/API_REFERENCE.md](docs/API_REFERENCE.md)** | All API endpoints with examples |
 | **[docs/ADK_AGENTS.md](docs/ADK_AGENTS.md)** | Agent architecture and workflows |
