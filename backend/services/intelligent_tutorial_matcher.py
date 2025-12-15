@@ -43,7 +43,7 @@ class IntelligentTutorialMatcher:
         
         # Only initialize video service if API key is available
         if self.gemini_api_key:
-            self.video_service = VideoAnalysisService(api_key=self.gemini_api_key)
+            self.video_service = VideoAnalysisService()
         else:
             self.video_service = None
             logger.warning("VideoAnalysisService not initialized - GEMINI_API_KEY not set")
