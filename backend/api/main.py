@@ -59,6 +59,7 @@ from api.chat_router import router as chat_router  # NEW: Chat with AI agents
 from api.project_router import router as project_router  # NEW: Project management
 from api.design_router import router as design_router  # NEW: Design, contractors, community
 from api.gallery_router import router as gallery_router  # NEW: Gallery/creations
+from api.unified_project_plan import router as unified_router  # NEW: Unified Intelligence System
 
 app.include_router(adk_router, prefix="/api/v1")
 app.include_router(upload_router, prefix="/api/v1")
@@ -69,6 +70,7 @@ app.include_router(chat_router, prefix="/api/v1")  # NEW: AI Chat service
 app.include_router(project_router, prefix="/api/v1")  # NEW: Project management
 app.include_router(design_router, prefix="/api/v1")  # NEW: Design & Community
 app.include_router(gallery_router)  # NEW: Gallery (already has /api/v1 prefix)
+app.include_router(unified_router, prefix="/api/v1")  # NEW: Unified Intelligence System
 
 logger.info("✅ ADK router registered at /api/v1/adk")
 logger.info("✅ Upload router registered at /api/v1/upload")
@@ -79,6 +81,7 @@ logger.info("✅ Chat router registered at /api/v1/chat")  # NEW
 logger.info("✅ Project router registered at /api/v1/projects")  # NEW
 logger.info("✅ Design router registered at /api/v1/design, /api/v1/contractors, /api/v1/community")  # NEW
 logger.info("✅ Gallery router registered at /api/v1/gallery")  # NEW
+logger.info("✅ Unified Intelligence router registered at /api/v1/unified")  # NEW
 
 
 # ============================================================================
