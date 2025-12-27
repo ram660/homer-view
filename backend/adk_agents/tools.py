@@ -12,6 +12,7 @@ from PIL import Image
 from io import BytesIO
 import google.generativeai as genai
 from config import settings
+from utils.json_parser import extract_json_from_response
 
 logger = logging.getLogger(__name__)
 
@@ -85,11 +86,10 @@ Return as JSON: {"style": "", "colors": [], "elements": [], "era": ""}"""
         # Use Gemini 2.5 Flash for vision
         model = genai.GenerativeModel('gemini-2.5-flash')
         response = model.generate_content([prompt, image])
-        
-        # Parse JSON response
-        import json
-        result = json.loads(response.text.strip().replace("```json", "").replace("```", ""))
-        
+
+        # Parse JSON response using shared utility
+        result = extract_json_from_response(response.text, fallback_schema={})
+
         logger.info(f"✅ Image analysis complete: {analysis_type}")
         return {"status": "success", "analysis": result}
         
@@ -158,11 +158,16 @@ Return ONLY valid JSON:
         # Use Gemini 2.5 Flash
         model = genai.GenerativeModel('gemini-2.5-flash')
         response = model.generate_content([prompt, image])
-        
-        # Parse JSON
-        import json
-        result = json.loads(response.text.strip().replace("```json", "").replace("```", ""))
-        
+
+        # Parse JSON using shared utility
+        result = extract_json_from_response(response.text, fallback_schema={
+            "detections": [],
+            "overall_severity": "unknown",
+            "safety_concerns": [],
+            "diy_feasible": False,
+            "professional_required": True
+        })
+
         logger.info(f"✅ Damage assessment complete: {len(result.get('detections', []))} issues found")
         return {"status": "success", **result}
         
@@ -248,9 +253,15 @@ Return as JSON:
 
         response = model.generate_content(prompt)
 
-        # Parse JSON
-        import json
-        result = json.loads(response.text.strip().replace("```json", "").replace("```", ""))
+        # Parse JSON using shared utility
+        result = extract_json_from_response(response.text, fallback_schema={
+            "materials": [],
+            "labor_hours": 0,
+            "total_diy_cost_cad": 0,
+            "total_professional_cost_cad": 0,
+            "savings_cad": 0,
+            "confidence": 0.0
+        })
 
         logger.info(f"✅ Cost estimation complete: ${result.get('total_diy_cost_cad', 0)} CAD")
         return {"status": "success", **result}
@@ -313,9 +324,8 @@ Return as JSON:
 
         response = model.generate_content(prompt)
 
-        # Parse JSON
-        import json
-        result = json.loads(response.text.strip().replace("```json", "").replace("```", ""))
+        # Parse JSON using shared utility
+        result = extract_json_from_response(response.text, fallback_schema={"products": []})
 
         logger.info(f"✅ Product search complete: {len(result.get('products', []))} products found")
         return {"status": "success", **result}

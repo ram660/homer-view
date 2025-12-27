@@ -1,0 +1,408 @@
+{
+  "project_summary": {
+    "project_type": "Exterior Concrete Stairs and Retaining Walls",
+    "room_type": "Exterior/Landscape",
+    "complexity_level": "L4_FULL_CONTRACTOR",
+    "confidence_level": "MEDIUM",
+    "image_limitations": "Measurements for concrete volume and retaining wall materials are estimates due to perspective and the inherent complexity of these structures from a single image. On-site verification is crucial."
+  },
+  "spatial_analysis": {
+    "reference_anchor_used": "Exterior double door frame: 84 inches height",
+    "anchor_pixel_measurement": "200 pixels",
+    "scale_factor": "2.38 pixels/inch",
+    "dimensions": {
+      "length": "15 ft 0 in (Stair Run)",
+      "width": "5 ft 3 in (Stair Width)",
+      "total_area": "Not applicable as a single area (complex 3D structure)",
+      "calculation_notes": "Scale factor derived from exterior door frame height (84 inches / 200 pixels = 2.38 pixels/inch). Stair run estimated at 15 steps x 12 inch tread = 180 inches (15 ft). Stair width measured at ~150 pixels / 2.38 pixels/inch = 63 inches (5.25 ft). Retaining wall length estimated at 2 x 15 ft = 30 linear ft. Retaining wall average height estimated at 6 ft. Concrete volume for stairs and footings, and retaining wall block area are derived from these dimensions with typical construction assumptions. Waste factors applied per material type."
+    }
+  },
+  "material_takeoff": [
+    {
+      "item_category": "Structural",
+      "item_name": "Concrete (3500-4000 psi, air-entrained)",
+      "specifications": "Ready-mix concrete for exterior stairs, freeze-thaw resistant",
+      "quantity_base": "2.5 cu yds",
+      "waste_factor_applied": "10%",
+      "quantity_with_waste": "2.75 cu yds",
+      "purpose": "Main structure for concrete stairs",
+      "budget_unit_cost": 177.0,
+      "mid_range_unit_cost": 200.0,
+      "premium_unit_cost": 240.0
+    },
+    {
+      "item_category": "Structural",
+      "item_name": "Concrete (3000-3500 psi)",
+      "specifications": "Ready-mix concrete for retaining wall footings",
+      "quantity_base": "1.75 cu yds",
+      "waste_factor_applied": "10%",
+      "quantity_with_waste": "2.0 cu yds",
+      "purpose": "Footings for retaining walls",
+      "budget_unit_cost": 177.0,
+      "mid_range_unit_cost": 200.0,
+      "premium_unit_cost": 240.0
+    },
+    {
+      "item_category": "Structural",
+      "item_name": "Rebar (#4, 1/2 inch)",
+      "specifications": "Grade 60 rebar, 20 ft or 40 ft lengths",
+      "quantity_base": "850 linear ft",
+      "waste_factor_applied": "10%",
+      "quantity_with_waste": "935 linear ft",
+      "purpose": "Reinforcement for concrete stairs and footings",
+      "budget_unit_cost": 0.885,
+      "mid_range_unit_cost": 1.1,
+      "premium_unit_cost": 1.4
+    },
+    {
+      "item_category": "Structural",
+      "item_name": "Formwork Lumber",
+      "specifications": "2x8, 2x10, 2x4 SPF lumber for concrete forms",
+      "quantity_base": "180 linear ft",
+      "waste_factor_applied": "15%",
+      "quantity_with_waste": "207 linear ft",
+      "purpose": "Temporary forms for concrete stairs and footings",
+      "budget_unit_cost": 1.77,
+      "mid_range_unit_cost": 2.25,
+      "premium_unit_cost": 2.75
+    },
+    {
+      "item_category": "Structural",
+      "item_name": "Segmental Retaining Wall Blocks",
+      "specifications": "Concrete retaining wall blocks, various colors/textures",
+      "quantity_base": "180 sq ft",
+      "waste_factor_applied": "10%",
+      "quantity_with_waste": "200 sq ft",
+      "purpose": "Construction of retaining walls flanking the stairs",
+      "budget_unit_cost": 4.72,
+      "mid_range_unit_cost": 8.0,
+      "premium_unit_cost": 12.0
+    },
+    {
+      "item_category": "Surface",
+      "item_name": "Crushed Gravel (3/4 inch minus)",
+      "specifications": "Compacted aggregate for retaining wall base and backfill",
+      "quantity_base": "0.83 cu yds",
+      "waste_factor_applied": "10%",
+      "quantity_with_waste": "1.0 cu yds",
+      "purpose": "Base material for retaining wall footings and drainage",
+      "budget_unit_cost": 47.2,
+      "mid_range_unit_cost": 70.0,
+      "premium_unit_cost": 90.0
+    },
+    {
+      "item_category": "Structural",
+      "item_name": "Drainage Pipe (Perforated)",
+      "specifications": "4-inch corrugated or rigid PVC pipe with sock",
+      "quantity_base": "30 linear ft",
+      "waste_factor_applied": "10%",
+      "quantity_with_waste": "33 linear ft",
+      "purpose": "Behind retaining walls for water management",
+      "budget_unit_cost": 1.77,
+      "mid_range_unit_cost": 2.5,
+      "premium_unit_cost": 3.5
+    },
+    {
+      "item_category": "Surface",
+      "item_name": "Filter Fabric",
+      "specifications": "Non-woven geotextile fabric",
+      "quantity_base": "200 sq ft",
+      "waste_factor_applied": "10%",
+      "quantity_with_waste": "220 sq ft",
+      "purpose": "Separate soil from drainage gravel behind retaining wall",
+      "budget_unit_cost": 0.59,
+      "mid_range_unit_cost": 0.85,
+      "premium_unit_cost": 1.1
+    }
+  ],
+  "cost_estimates": {
+    "budget": {
+      "material_total": "$3214.03 CAD",
+      "price_per_unit": "$71.42/linear ft (stairs + walls)",
+      "regional_multiplier_applied": "1.18x for Vancouver, BC, Canada"
+    },
+    "mid_range": {
+      "material_total": "$4383.75 CAD",
+      "price_per_unit": "$97.42/linear ft (stairs + walls)"
+    },
+    "premium": {
+      "material_total": "$5865.75 CAD",
+      "price_per_unit": "$130.35/linear ft (stairs + walls)"
+    },
+    "cost_breakdown_notes": "Material costs include estimated quantities with waste factors applied. Prices reflect Vancouver, BC market rates for materials. Concrete prices assume delivery of ready-mix. Unit cost per linear foot is based on the combined length of the stairs (15 ft) and both retaining walls (30 ft)."
+  },
+  "labor_costs": {
+    "diy_option": {
+      "estimated_hours": 110,
+      "skill_level_required": "advanced",
+      "time_commitment": "5-8 weekends (minimum)",
+      "difficulty_rating": "4/5 - High complexity. Requires significant planning, physical exertion, specialized tools, and precise execution. Mistakes can be costly and difficult to rectify.",
+      "learning_curve": "Steep. This project involves structural concrete and retaining wall construction, which requires understanding of engineering principles, proper formwork, rebar placement, concrete mixing/finishing, and drainage. Safety is paramount due to deep excavation."
+    },
+    "professional_option": {
+      "estimated_cost_low": 8000.0,
+      "estimated_cost_high": 15000.0,
+      "typical_hourly_rate": 80.0,
+      "estimated_hours": 140.0,
+      "contractor_type": "Licensed Concrete Contractor or Landscape Contractor"
+    },
+    "cost_comparison": {
+      "diy_savings": 8200.0,
+      "diy_savings_percentage": 65.0,
+      "recommendation": "Given the complexity, structural requirements, and significant safety hazards (deep excavation), professional installation is strongly recommended for this project. While DIY offers substantial cost savings, the risks of structural failure, injury, and costly mistakes are very high for an inexperienced individual. If proceeding DIY, consider hiring a professional for formwork inspection and concrete pour supervision."
+    }
+  },
+  "tool_costs": {
+    "required_tools": [
+      {
+        "tool_name": "Concrete Mixer",
+        "purchase_cost": 500.0,
+        "rental_cost_per_day": 125.0,
+        "rental_recommended": true,
+        "already_owned_likely": false,
+        "notes": "Required for mixing concrete if not ordering ready-mix in small batches. For this volume, ready-mix delivery is recommended, but a mixer might be needed for small adjustments or patching."
+      },
+      {
+        "tool_name": "Wheelbarrow (Heavy Duty)",
+        "purchase_cost": 100.0,
+        "rental_cost_per_day": 15.0,
+        "rental_recommended": false,
+        "already_owned_likely": false,
+        "notes": "Essential for moving concrete, gravel, and excavated soil."
+      },
+      {
+        "tool_name": "Shovels, Rakes, Hoes",
+        "purchase_cost": 100.0,
+        "rental_cost_per_day": 0.0,
+        "rental_recommended": false,
+        "already_owned_likely": true,
+        "notes": "For excavation, spreading gravel, and working concrete."
+      },
+      {
+        "tool_name": "Concrete Trowels, Floats, Edgers",
+        "purchase_cost": 150.0,
+        "rental_cost_per_day": 0.0,
+        "rental_recommended": false,
+        "already_owned_likely": false,
+        "notes": "For finishing concrete surfaces."
+      },
+      {
+        "tool_name": "Levels (4ft, 6ft)",
+        "purchase_cost": 100.0,
+        "rental_cost_per_day": 0.0,
+        "rental_recommended": false,
+        "already_owned_likely": true,
+        "notes": "Crucial for ensuring level forms and retaining wall courses."
+      },
+      {
+        "tool_name": "Circular Saw",
+        "purchase_cost": 150.0,
+        "rental_cost_per_day": 30.0,
+        "rental_recommended": false,
+        "already_owned_likely": true,
+        "notes": "For cutting formwork lumber."
+      },
+      {
+        "tool_name": "Drill/Driver",
+        "purchase_cost": 100.0,
+        "rental_cost_per_day": 20.0,
+        "rental_recommended": false,
+        "already_owned_likely": true,
+        "notes": "For assembling formwork."
+      },
+      {
+        "tool_name": "Rebar Cutter/Bender",
+        "purchase_cost": 200.0,
+        "rental_cost_per_day": 60.0,
+        "rental_recommended": true,
+        "already_owned_likely": false,
+        "notes": "For cutting and shaping rebar. Manual options exist but are labor-intensive."
+      },
+      {
+        "tool_name": "Plate Compactor",
+        "purchase_cost": 600.0,
+        "rental_cost_per_day": 85.0,
+        "rental_recommended": true,
+        "already_owned_likely": false,
+        "notes": "For compacting gravel base for retaining walls and under stairs."
+      },
+      {
+        "tool_name": "Safety Gear (PPE)",
+        "purchase_cost": 100.0,
+        "rental_cost_per_day": 0.0,
+        "rental_recommended": false,
+        "already_owned_likely": false,
+        "notes": "Hard hat, safety glasses, steel-toe boots, heavy-duty gloves, N95 respirator."
+      }
+    ],
+    "total_tool_cost": {
+      "purchase_all": 2100.0,
+      "rental_recommended": 1040.0,
+      "assuming_basic_tools": 940.0
+    },
+    "basic_tools_assumed": [
+      "hammer",
+      "tape measure",
+      "level",
+      "circular saw",
+      "drill/driver"
+    ],
+    "specialty_tools_needed": [
+      "concrete mixer",
+      "concrete trowels/floats/edgers",
+      "rebar cutter/bender",
+      "plate compactor",
+      "rebar tie tool"
+    ]
+  },
+  "additional_costs": {
+    "permits_and_fees": [
+      {
+        "item": "Building Permit (Concrete Stairs & Retaining Walls)",
+        "estimated_cost_low": 500.0,
+        "estimated_cost_high": 2000.0,
+        "required": true,
+        "notes": "This project involves structural elements and significant excavation. A building permit from the City of Vancouver is almost certainly required. May also require a geotechnical report for retaining wall design and soil stability."
+      }
+    ],
+    "disposal_and_cleanup": {
+      "low": 1450.0,
+      "high": 3000.0,
+      "notes": "Estimated 25 cubic yards of excavated soil, plus concrete debris and formwork lumber. Costs vary based on disposal site fees and hauling method (e.g., dumpster rental vs. truck loads)."
+    },
+    "delivery_and_shipping": {
+      "low": 200.0,
+      "high": 500.0,
+      "notes": "Costs for delivery of concrete (if small load surcharges apply), retaining wall blocks, and rebar."
+    },
+    "contingency": {
+      "low": 640.4,
+      "high": 4276.75,
+      "notes": "Recommended 10-20% of total project cost to cover unforeseen issues, material shortages, or minor design changes. This is especially important for complex DIY projects."
+    }
+  },
+  "total_project_cost": {
+    "budget_diy": {
+      "low": 7048.43,
+      "high": 7688.83,
+      "currency": "CAD"
+    },
+    "budget_professional": {
+      "low": 16165.43,
+      "high": 17616.83,
+      "currency": "CAD"
+    },
+    "mid_range_diy": {
+      "low": 8331.13,
+      "high": 9088.5,
+      "currency": "CAD"
+    },
+    "mid_range_professional": {
+      "low": 21183.75,
+      "high": 23102.5,
+      "currency": "CAD"
+    },
+    "premium_professional": {
+      "low": 28965.75,
+      "high": 31500.0,
+      "currency": "CAD"
+    },
+    "notes": "Total project costs include materials, estimated tool costs (assuming basic tools owned for DIY), permits, disposal, delivery, and a contingency. Professional options include labor costs. All figures are estimates in CAD."
+  },
+  "timeline_estimate": {
+    "diy": "5-8 weekends (110-170 hours total, highly dependent on skill and available help). This is an optimistic estimate for an advanced DIYer.",
+    "professional": "2-3 weeks (10-15 business days)",
+    "factors_affecting_timeline": [
+      "Weather conditions (especially for concrete work)",
+      "Material availability and delivery schedules",
+      "Permit approval process and inspections",
+      "Soil conditions and stability",
+      "DIY skill level and available labor"
+    ],
+    "notes": "DIY timeline can easily extend significantly due to learning curve, physical demands, and unforeseen challenges. Professional timelines assume a dedicated crew and efficient project management."
+  },
+  "product_sourcing": {
+    "search_queries": [
+      "Ready-mix concrete Vancouver BC price",
+      "Segmental retaining wall blocks Home Depot Canada Vancouver",
+      "Rebar #4 RONA Vancouver",
+      "Formwork lumber Windsor Plywood Vancouver"
+    ],
+    "suggested_retailers": "Home Depot Canada, RONA, Windsor Plywood (for lumber), local concrete suppliers (e.g., Ocean Concrete, Lafarge)",
+    "online_options": [
+      "BuildDirect.com (for bulk materials like blocks or gravel, check local delivery)",
+      "Local aggregate suppliers for gravel"
+    ]
+  },
+  "safety_observations": {
+    "immediate_hazards": [
+      "Deep excavation: Significant fall hazard. Potential for trench collapse if not properly shored or sloped, especially with visible loose soil. This is a CRITICAL safety concern."
+    ],
+    "potential_issues": [
+      "Uneven ground/Trip hazards: Excavated soil and rocks around the trench.",
+      "Heavy lifting: Concrete work and moving retaining wall blocks pose a risk of back injury.",
+      "Dust/Silica: Cutting concrete or blocks will generate silica dust, a respiratory hazard.",
+      "Pinch points: Working with formwork and heavy materials."
+    ],
+    "testing_recommended": [
+      "Soil stability assessment: A geotechnical report may be required by local building codes for retaining walls of this height to ensure proper design and prevent failure."
+    ],
+    "ppe_required": [
+      "Hard hat",
+      "Safety glasses",
+      "Steel-toe boots",
+      "Heavy-duty work gloves",
+      "N95 respirator (for dust)",
+      "Hearing protection"
+    ]
+  },
+  "alternatives": [
+    {
+      "material_substitution": "Treated Lumber Stairs and Timber Retaining Walls",
+      "cost_savings": "Approximately 30-50% less than concrete/block",
+      "trade_offs": "Less durable, shorter lifespan (typically 15-25 years vs. 50+ for concrete), requires more maintenance (staining/sealing), different aesthetic, potential for rot/insect damage over time.",
+      "recommended_for": "DIY enthusiast on a tighter budget, willing to perform regular maintenance, and prioritizing ease of construction over longevity."
+    }
+  ],
+  "observations": {
+    "visible_conditions": [
+      "Existing deep excavation for stairs and retaining walls is visible.",
+      "Concrete stair formwork is partially in place, with gravel base for stairs.",
+      "Orange safety fencing is present around parts of the excavation.",
+      "The house appears to be new construction or recently renovated, suggesting a desire for a high-quality, permanent solution."
+    ],
+    "image_quality": "Good lighting and clear visibility of the project area. The perspective is generally orthogonal to the stairs, aiding in measurement.",
+    "recommended_next_steps": [
+      "Obtain all necessary permits from the City of Vancouver before proceeding.",
+      "Consult with a structural engineer for detailed design of the retaining walls and concrete stairs, especially regarding soil conditions and drainage.",
+      "For DIY, thoroughly research concrete formwork, rebar placement, and concrete pouring/finishing techniques. Consider professional guidance for critical stages.",
+      "Prioritize safety: Implement robust trench shoring, fall protection, and ensure all workers wear appropriate PPE.",
+      "Get multiple quotes from licensed concrete or landscape contractors if considering the professional option.",
+      "Perform precise on-site measurements before ordering any materials."
+    ],
+    "accuracy_disclaimer": "This is a preliminary visual estimate based on image analysis only. All measurements have \u00b110-15% accuracy for HIGH confidence estimates, \u00b120%+ for MEDIUM/LOW confidence. Professional on-site measurement REQUIRED before purchasing materials. Labor costs, permits, disposal, and unforeseen condition allowances are estimates only and may vary significantly by location and project specifics. Verify all material compatibility with existing conditions. Follow manufacturer instructions and local building codes. For L3+ complexity projects, consultation with licensed professionals is mandatory.",
+    "accuracy_note": "All measurements and pricing are estimates based on image analysis. Professional on-site measurement required before purchasing. \u00b110-15% variance expected for HIGH confidence, \u00b120%+ for MEDIUM/LOW confidence estimates. Verify all local code requirements and permits."
+  },
+  "project_description": "I want to rebuild my exterior stairs myself with concrete and retaining walls",
+  "project_analysis": {
+    "project_type": "unknown",
+    "complexity_level": "unknown",
+    "estimated_square_footage": "unknown",
+    "key_tasks": [],
+    "skill_level_required": "unknown",
+    "difficulty_factors": [],
+    "project_category": "unknown",
+    "scope_assessment": "Unable to generate estimate (fallback)"
+  },
+  "material_costs": {
+    "primary_materials": [],
+    "secondary_materials": [],
+    "total_material_cost": {
+      "low": 0.0,
+      "high": 0.0,
+      "currency": "USD"
+    },
+    "cost_breakdown_notes": "Estimates unavailable; please get local quotes."
+  },
+  "product_search_queries": []
+}

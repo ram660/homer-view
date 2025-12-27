@@ -1,0 +1,104 @@
+================================================================================
+RAW AI RESPONSE FOR MATERIAL CALCULATIONS:
+================================================================================
+Response text length: 3691
+Response candidates: 1
+Finish reason: 1
+Safety ratings: []
+================================================================================
+```json
+{
+  "materials": [
+    {
+      "material_name": "Concrete Mix (80lb bags)",
+      "surfaces": ["foundation"],
+      "total_area_sqft": 12.0,
+      "coverage_rate": 0.6,
+      "quantity_needed": 11.0,
+      "quantity_recommended": 15,
+      "unit": "bags",
+      "waste_factor": 1.1,
+      "notes": "Assumed 4 steps, 3ft wide. Foundation pad 3ft W x 4ft D x 6in H (0.5ft) = 6 cubic ft. 6 cubic ft / 0.6 cubic ft/bag * 1.1 waste = 11 bags. Rounded to 15 bags."
+    },
+    {
+      "material_name": "Pressure-Treated 2x6 Lumber (Concrete Forms)",
+      "surfaces": ["foundation forms"],
+      "total_area_sqft": 0,
+      "coverage_rate": 1.0,
+      "quantity_needed": 16.8,
+      "quantity_recommended": 20,
+      "unit": "linear feet",
+      "waste_factor": 1.2,
+      "notes": "Foundation perimeter (3ft + 4ft) * 2 = 14 linear feet. 14 LF * 1.2 waste = 16.8 LF. Rounded to 20 LF."
+    },
+    {
+      "material_name": "#4 Rebar",
+      "surfaces": ["foundation reinforcement"],
+      "total_area_sqft": 12.0,
+      "coverage_rate": 1.0,
+      "quantity_needed": 23.1,
+      "quantity_recommended": 30,
+      "unit": "linear feet",
+      "waste_factor": 1.1,
+      "notes": "Foundation 3ft x 4ft. Rebar at 2ft grid spacing: (3 bars x 4ft) + (3 bars x 3ft) = 12ft + 9ft = 21 LF. 21 LF * 1.1 waste = 23.1 LF. Rounded to 30 LF."
+    },
+    {
+      "material_name": "Gravel Base",
+      "surfaces": ["foundation sub-base"],
+      "total_area_sqft": 12.0,
+      "coverage_rate": 1.5,
+      "quantity_needed": 0.24,
+      "quantity_recommended": 0.5,
+      "unit": "tons",
+      "waste_factor": 1.1,
+      "notes": "Foundation 3ft x 4ft, 4in (0.33ft) depth = 4 cubic ft. 4 cubic ft / 27 cubic ft/cubic yard = 0.148 cubic yards. 0.148 CY * 1.5 tons/CY * 1.1 waste = 0.24 tons. Rounded to 0.5 tons."
+    },
+    {
+      "material_name": "Pressure-Treated 2x12 Lumber (Stringers)",
+      "surfaces": ["structure"],
+      "total_area_sqft": 0,
+      "coverage_rate": 1.0,
+      "quantity_needed": 18.0,
+      "quantity_recommended": 20,
+      "unit": "linear feet",
+      "waste_factor": 1.2,
+      "notes": "Assumed 4 steps (7in rise, 10in run), 3ft wide stairs. Stringer length approx 5ft each. 3 stringers * 5ft/stringer = 15 LF. 15 LF * 1.2 waste = 18 LF. Rounded to 20 LF."
+    },
+    {
+      "material_name": "Pressure-Treated 2x10 Lumber (Treads)",
+      "surfaces": ["steps"],
+      "total_area_sqft": 0,
+      "coverage_rate": 1.0,
+      "quantity_needed": 14.4,
+      "quantity_recommended": 16,
+      "unit": "linear feet",
+      "waste_factor": 1.2,
+      "notes": "4 steps * 3ft width/step = 12 LF. 12 LF * 1.2 waste = 14.4 LF. Rounded to 16 LF."
+    },
+    {
+      "material_name": "Pressure-Treated 2x6 Lumber (Risers)",
+      "surfaces": ["steps"],
+      "total_area_sqft": 0,
+      "coverage_rate": 1.0,
+      "quantity_needed": 14.4,
+      "quantity_recommended": 16,
+      "unit": "linear feet",
+      "waste_factor": 1.2,
+      "notes": "4 steps * 3ft width/step = 12 LF. 12 LF * 1.2 waste = 14.4 LF. Rounded to 16 LF."
+    },
+    {
+      "material_name": "Exterior Wood Screws (2.5-3 inch)",
+      "surfaces": ["fasteners"],
+      "total_area_sqft": 0,
+      "coverage_rate": 1.0,
+      "quantity_needed": 6.25,
+      "quantity_recommended": 10,
+      "unit": "lbs",
+      "waste_factor": 1.25,
+      "notes": "Estimated 5 lbs for stair construction. 5 lbs * 1.25 waste = 6.25 lbs. Rounded to 10 lbs."
+    }
+  ],
+  "work_interpretation": "Building exterior stairs with a concrete foundation and wooden steps. Assumed typical residential dimensions: 4 steps, 7-inch rise, 10-inch run, 36-inch (3ft) stair width. Concrete foundation pad estimated at 3ft W x 4ft D x 6in H."
+}
+```
+================================================================================

@@ -1,0 +1,394 @@
+{
+  "project_summary": {
+    "project_type": "Exterior Stairway, Walkway, and Retaining Wall Reconstruction",
+    "room_type": "Exterior / Landscape",
+    "complexity_level": "L4_FULL_CONTRACTOR",
+    "confidence_level": "MEDIUM",
+    "image_limitations": "Perspective distortion affects precise length and depth measurements; estimates are based on visible proportions and standard construction practices."
+  },
+  "spatial_analysis": {
+    "reference_anchor_used": "Exterior door (one panel): 84 inches height",
+    "anchor_pixel_measurement": "280 pixels",
+    "scale_factor": "3.33 pixels/inch",
+    "dimensions": {
+      "length": "25 ft 0 in (total project length)",
+      "width": "7 ft 6 in (stair/walkway width)",
+      "total_area": "187.5 sq ft (stair/walkway footprint)",
+      "calculation_notes": "Stairway width measured at 300 pixels, converted to 90 inches (7.5 ft). Total project length (from house to end of excavation) estimated at 1000 pixels, converted to 300 inches (25 ft). Stairway horizontal run estimated at 10 ft (10 steps x 12 in run). Walkway portion estimated at 15 ft. Excavation depth estimated at an average of 5 ft, with a total trench width of 10 ft. Retaining wall length is 50 linear feet (2 sides x 25 ft) with an average height of 3.5 ft."
+    }
+  },
+  "material_takeoff": [
+    {
+      "item_category": "Structural",
+      "item_name": "Excavation & Soil Disposal",
+      "specifications": "Removal of native soil and rock",
+      "quantity_base": "46.3 cu yd",
+      "waste_factor_applied": "0% (volume based, disposal cost includes hauling)",
+      "quantity_with_waste": "46.3 cu yd",
+      "purpose": "Create trench for stairs, walkway, and retaining walls",
+      "budget_unit_cost": 25.0,
+      "mid_range_unit_cost": 35.0,
+      "premium_unit_cost": 45.0
+    },
+    {
+      "item_category": "Structural",
+      "item_name": "Crushed Aggregate Base",
+      "specifications": "3/4\" minus compacted gravel",
+      "quantity_base": "10.88 cu yd",
+      "waste_factor_applied": "10%",
+      "quantity_with_waste": "11.97 cu yd",
+      "purpose": "Stable sub-base for concrete stairs/walkway and retaining walls",
+      "budget_unit_cost": 35.0,
+      "mid_range_unit_cost": 45.0,
+      "premium_unit_cost": 60.0
+    },
+    {
+      "item_category": "Structural",
+      "item_name": "Dimensional Lumber for Forms",
+      "specifications": "SPF 2x4, 2x6, 2x8 for risers, side forms, and stakes",
+      "quantity_base": "625 linear ft",
+      "waste_factor_applied": "12%",
+      "quantity_with_waste": "700 linear ft",
+      "purpose": "Formwork for concrete stairs and walkway",
+      "budget_unit_cost": 0.75,
+      "mid_range_unit_cost": 0.9,
+      "premium_unit_cost": 1.1
+    },
+    {
+      "item_category": "Structural",
+      "item_name": "Ready-Mix Concrete",
+      "specifications": "3000 PSI concrete mix",
+      "quantity_base": "3.0 cu yd",
+      "waste_factor_applied": "10%",
+      "quantity_with_waste": "3.3 cu yd",
+      "purpose": "Structural stairs and walkway",
+      "budget_unit_cost": 150.0,
+      "mid_range_unit_cost": 170.0,
+      "premium_unit_cost": 200.0
+    },
+    {
+      "item_category": "Structural",
+      "item_name": "Segmental Retaining Wall Blocks",
+      "specifications": "Standard grey, colored, or premium finish blocks",
+      "quantity_base": "263 blocks",
+      "waste_factor_applied": "10%",
+      "quantity_with_waste": "290 blocks",
+      "purpose": "Construct retaining walls along excavated trench",
+      "budget_unit_cost": 3.0,
+      "mid_range_unit_cost": 4.5,
+      "premium_unit_cost": 6.0
+    },
+    {
+      "item_category": "Structural",
+      "item_name": "Retaining Wall Geogrid",
+      "specifications": "Geosynthetic reinforcement for retaining walls",
+      "quantity_base": "50 linear ft",
+      "waste_factor_applied": "10%",
+      "quantity_with_waste": "55 linear ft",
+      "purpose": "Reinforce retaining wall for stability (for walls over 3 ft)",
+      "budget_unit_cost": 1.5,
+      "mid_range_unit_cost": 2.0,
+      "premium_unit_cost": 2.5
+    },
+    {
+      "item_category": "Structural",
+      "item_name": "Perforated Drainage Pipe",
+      "specifications": "4\" corrugated perforated drain pipe with sock",
+      "quantity_base": "50 linear ft",
+      "waste_factor_applied": "10%",
+      "quantity_with_waste": "55 linear ft",
+      "purpose": "Collect and divert water behind retaining walls",
+      "budget_unit_cost": 0.75,
+      "mid_range_unit_cost": 1.0,
+      "premium_unit_cost": 1.25
+    },
+    {
+      "item_category": "Structural",
+      "item_name": "Concrete Reinforcement",
+      "specifications": "#4 rebar or 6x6 WWM wire mesh",
+      "quantity_base": "187.5 sq ft",
+      "waste_factor_applied": "15%",
+      "quantity_with_waste": "215.6 sq ft",
+      "purpose": "Reinforce concrete stairs and walkway for crack resistance and strength",
+      "budget_unit_cost": 0.5,
+      "mid_range_unit_cost": 0.75,
+      "premium_unit_cost": 1.0
+    }
+  ],
+  "cost_estimates": {
+    "budget": {
+      "material_total": "$3993.84",
+      "price_per_unit": "$21.30/sq ft (stair/walkway footprint)",
+      "regional_multiplier_applied": "1.08x for Portland, OR"
+    },
+    "mid_range": {
+      "material_total": "$4981.85",
+      "price_per_unit": "$26.57/sq ft (stair/walkway footprint)"
+    },
+    "premium": {
+      "material_total": "$6393.55",
+      "price_per_unit": "$34.10/sq ft (stair/walkway footprint)"
+    },
+    "cost_breakdown_notes": "Material costs include estimated quantities with waste factors. Concrete costs do not include small load delivery fees, which are added in 'additional_costs'. Unit prices are estimates and can vary based on supplier and bulk discounts."
+  },
+  "labor_costs": {
+    "diy_option": {
+      "estimated_hours": 0,
+      "skill_level_required": "advanced",
+      "time_commitment": "Not recommended for DIY",
+      "difficulty_rating": "5/5 - This project involves significant excavation, structural concrete work, and retaining wall construction, requiring heavy equipment, specialized skills, and adherence to engineering specifications.",
+      "learning_curve": "Extremely high. Improper execution can lead to structural failure, drainage issues, and safety hazards."
+    },
+    "professional_option": {
+      "estimated_cost_low": 5940.0,
+      "estimated_cost_high": 13728.0,
+      "typical_hourly_rate": 90.0,
+      "estimated_hours": 88.0,
+      "contractor_type": "Licensed General Contractor, Excavation Contractor, Concrete Contractor, Landscape Contractor"
+    },
+    "cost_comparison": {
+      "diy_savings": 0.0,
+      "diy_savings_percentage": 0.0,
+      "recommendation": "Professional installation is strongly recommended due to the complexity, safety risks, and structural requirements of this project. DIY attempts are likely to result in costly errors and potential hazards."
+    }
+  },
+  "tool_costs": {
+    "required_tools": [
+      {
+        "tool_name": "Mini Excavator",
+        "purchase_cost": 30000.0,
+        "rental_cost_per_day": 450.0,
+        "rental_recommended": true,
+        "already_owned_likely": false,
+        "notes": "Required for trenching and earth moving. Estimate 3 days rental."
+      },
+      {
+        "tool_name": "Plate Compactor",
+        "purchase_cost": 1500.0,
+        "rental_cost_per_day": 85.0,
+        "rental_recommended": true,
+        "already_owned_likely": false,
+        "notes": "Required for compacting gravel base. Estimate 1 day rental."
+      },
+      {
+        "tool_name": "Concrete Finishing Tools (Trowels, Floats)",
+        "purchase_cost": 150.0,
+        "rental_cost_per_day": 20.0,
+        "rental_recommended": false,
+        "already_owned_likely": false,
+        "notes": "Essential for proper concrete surface finish."
+      },
+      {
+        "tool_name": "Circular Saw",
+        "purchase_cost": 120.0,
+        "rental_cost_per_day": 30.0,
+        "rental_recommended": false,
+        "already_owned_likely": true,
+        "notes": "For cutting lumber forms."
+      },
+      {
+        "tool_name": "Power Drill/Driver",
+        "purchase_cost": 100.0,
+        "rental_cost_per_day": 25.0,
+        "rental_recommended": false,
+        "already_owned_likely": true,
+        "notes": "For assembling forms and other fasteners."
+      },
+      {
+        "tool_name": "Wheelbarrow",
+        "purchase_cost": 80.0,
+        "rental_cost_per_day": 15.0,
+        "rental_recommended": false,
+        "already_owned_likely": false,
+        "notes": "For moving gravel and concrete."
+      },
+      {
+        "tool_name": "Shovels, Rakes, Picks",
+        "purchase_cost": 150.0,
+        "rental_cost_per_day": 0.0,
+        "rental_recommended": false,
+        "already_owned_likely": true,
+        "notes": "General excavation and leveling."
+      },
+      {
+        "tool_name": "Levels (long and short)",
+        "purchase_cost": 70.0,
+        "rental_cost_per_day": 0.0,
+        "rental_recommended": false,
+        "already_owned_likely": true,
+        "notes": "For ensuring proper grade and level surfaces."
+      }
+    ],
+    "total_tool_cost": {
+      "purchase_all": 32220.0,
+      "rental_recommended": 1505.0,
+      "assuming_basic_tools": 1355.0
+    },
+    "basic_tools_assumed": [
+      "hammer",
+      "tape measure",
+      "level",
+      "circular saw",
+      "power drill/driver",
+      "safety glasses",
+      "work gloves"
+    ],
+    "specialty_tools_needed": [
+      "mini excavator",
+      "plate compactor",
+      "concrete finishing tools",
+      "laser level (recommended for grade)"
+    ]
+  },
+  "additional_costs": {
+    "permits_and_fees": [
+      {
+        "item": "Building Permit (Excavation, Concrete, Retaining Wall)",
+        "estimated_cost_low": 500.0,
+        "estimated_cost_high": 1500.0,
+        "required": true,
+        "notes": "Permits are required for significant excavation, structural concrete work, and retaining walls over 3-4 feet in height in Portland, OR. Costs vary based on project valuation and specific city/county fees. Engineering plans may be required."
+      }
+    ],
+    "disposal_and_cleanup": {
+      "low": 500.0,
+      "high": 1000.0,
+      "notes": "Includes dumpster rental (e.g., 10-15 cu yd for debris, forms) and hauling of excess soil not covered by the 'Excavation & Soil Disposal' material line item. Estimated 10-15 cubic yards of debris."
+    },
+    "delivery_and_shipping": {
+      "low": 250.0,
+      "high": 600.0,
+      "notes": "Includes small load fee for concrete delivery ($150-300) and delivery charges for aggregate and retaining wall blocks (multiple loads, $50-150 per load)."
+    },
+    "contingency": {
+      "low": 993.38,
+      "high": 2624.31,
+      "notes": "Recommended 10-20% of combined material and labor costs to cover unforeseen conditions, material price fluctuations, or minor scope changes. Calculated on Budget Material + Low Professional Labor for low, and Premium Material + High Professional Labor for high."
+    }
+  },
+  "total_project_cost": {
+    "budget_diy": {
+      "low": 0.0,
+      "high": 0.0,
+      "currency": "USD"
+    },
+    "budget_professional": {
+      "low": 11183.84,
+      "high": 17821.84,
+      "currency": "USD"
+    },
+    "mid_range_diy": {
+      "low": 0.0,
+      "high": 0.0,
+      "currency": "USD"
+    },
+    "mid_range_professional": {
+      "low": 12421.85,
+      "high": 20024.85,
+      "currency": "USD"
+    },
+    "premium_professional": {
+      "low": 14283.55,
+      "high": 23077.55,
+      "currency": "USD"
+    },
+    "notes": "Total project costs include materials, professional labor, estimated tool rentals, permits, disposal, delivery, and a contingency. DIY options are not provided due to the complexity and safety risks. Costs are estimates for Portland, OR."
+  },
+  "timeline_estimate": {
+    "diy": "Not recommended for DIY",
+    "professional": "2-3 weeks (10-15 business days)",
+    "factors_affecting_timeline": [
+      "Weather conditions (rain can delay excavation and concrete work)",
+      "Material availability and delivery schedules",
+      "Permit approval process (can take several weeks)",
+      "Subcontractor scheduling",
+      "Soil conditions (unexpected rock or unstable soil can prolong excavation)"
+    ],
+    "notes": "This timeline assumes efficient scheduling and no major unforeseen issues. Permit acquisition time is not included in the 'professional' duration."
+  },
+  "product_sourcing": {
+    "search_queries": [
+      "3/4 inch minus gravel delivery Portland OR",
+      "Segmental retaining wall blocks Portland OR Home Depot",
+      "Ready mix concrete delivery Portland OR",
+      "4 inch perforated drain pipe Lowe's Portland OR",
+      "2x8 SPF lumber Parr Lumber Portland OR"
+    ],
+    "suggested_retailers": "Home Depot (Portland, OR), Lowe's (Portland, OR), Parr Lumber (Portland, OR), Central Pre-Mix (Portland, OR - for concrete/aggregate), Mutual Materials (Portland, OR - for blocks)",
+    "online_options": [
+      "BuildDirect.com - bulk aggregate/block options",
+      "Local landscape supply yards for gravel and blocks"
+    ]
+  },
+  "safety_observations": {
+    "immediate_hazards": [
+      "Open Trench: Significant fall hazard due to deep excavation. Requires continuous, secure fencing and proper signage to prevent unauthorized access and accidental falls. The orange safety fence visible is a good start but needs to be fully secured and continuous."
+    ],
+    "potential_issues": [
+      "Soil Stability: The excavated trench walls appear to be stable in the image, but deep excavations always carry a risk of collapse, especially with changing weather or soil saturation. Shoring or sloping may be required per OSHA regulations depending on soil type and depth.",
+      "Heavy Equipment Operation: Implied by the excavation. Requires trained operators, clear communication, and exclusion zones for personnel."
+    ],
+    "testing_recommended": [],
+    "ppe_required": [
+      "Hard hat",
+      "Safety glasses",
+      "Steel-toe boots",
+      "High-visibility clothing",
+      "Work gloves",
+      "Hearing protection (during excavation/compaction)"
+    ]
+  },
+  "alternatives": [
+    {
+      "material_substitution": "Pre-cast Concrete Stairs instead of Poured-in-Place",
+      "cost_savings": "Variable, potentially higher initial material cost but lower labor/formwork cost",
+      "trade_offs": "Faster installation, consistent quality, but less design flexibility and requires heavy lifting equipment for placement. May require a crane.",
+      "recommended_for": "Contractor (for speed and consistency on suitable sites)"
+    },
+    {
+      "material_substitution": "Timber Retaining Walls instead of Segmental Blocks",
+      "cost_savings": "-$1.00-$2.00/linear ft (material)",
+      "trade_offs": "Lower initial material cost, but shorter lifespan (15-20 years vs. 50+ years for blocks), requires more maintenance, and may not be suitable for walls over 4 ft without significant engineering.",
+      "recommended_for": "Homeowner (if budget is primary concern and wall height is low)"
+    }
+  ],
+  "observations": {
+    "visible_conditions": [
+      "Deep trench excavated for a new stairway and walkway leading to the house.",
+      "Wooden formwork is in place for concrete stairs, with gravel base visible.",
+      "Orange safety fencing is partially installed around the excavation.",
+      "The house appears to be newly constructed or recently renovated, suggesting a modern aesthetic."
+    ],
+    "image_quality": "Good lighting and clear focus on the project area. Perspective is slightly angled but provides a good overview of the trench and stair forms. Sufficient for general measurement and material identification.",
+    "recommended_next_steps": [
+      "Obtain detailed engineering plans for the stairs, walkway, and retaining walls, especially given the depth of excavation and structural requirements.",
+      "Consult with local building department in Portland, OR, to confirm all permit requirements and necessary inspections.",
+      "Get multiple bids from licensed and insured contractors specializing in excavation, concrete, and retaining wall construction.",
+      "Conduct an on-site soil analysis to confirm stability and bearing capacity for the proposed structures."
+    ],
+    "accuracy_disclaimer": "This is a preliminary visual estimate based on image analysis only. All measurements have \u00b110-15% accuracy for HIGH confidence estimates, \u00b120%+ for MEDIUM/LOW confidence. Professional on-site measurement REQUIRED before purchasing materials. Labor costs, permits, disposal, and unforeseen condition allowances are estimates only and may vary significantly by location and project specifics. Verify all material compatibility with existing conditions. Follow manufacturer instructions and local building codes. For L3+ complexity projects, consultation with licensed professionals is mandatory.",
+    "accuracy_note": "All measurements and pricing are estimates based on image analysis. Professional on-site measurement required before purchasing. \u00b110-15% variance expected for HIGH confidence, \u00b120%+ for MEDIUM/LOW confidence estimates. Verify all local code requirements and permits."
+  },
+  "project_description": "Exterior stairway and walkway reconstruction with retaining wall prep - need detailed BOM for client bid",
+  "project_analysis": {
+    "project_type": "unknown",
+    "complexity_level": "unknown",
+    "estimated_square_footage": "unknown",
+    "key_tasks": [],
+    "skill_level_required": "unknown",
+    "difficulty_factors": [],
+    "project_category": "unknown",
+    "scope_assessment": "Unable to generate estimate (fallback)"
+  },
+  "material_costs": {
+    "primary_materials": [],
+    "secondary_materials": [],
+    "total_material_cost": {
+      "low": 0.0,
+      "high": 0.0,
+      "currency": "USD"
+    },
+    "cost_breakdown_notes": "Estimates unavailable; please get local quotes."
+  },
+  "product_search_queries": []
+}

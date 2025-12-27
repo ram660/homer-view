@@ -1,0 +1,774 @@
+/**
+ * Material Calculator Workflow Component
+ *
+ * Standalone mini-app for calculating material quantities for DIY projects
+ */
+
+import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { MultiImageUpload } from '../MultiImageUpload';
+import MaterialAnalysisReview from '../MaterialAnalysisReview';
+
+interface MaterialReport {
+  room_analysis?: {
+    room_dimensions?: {
+      length_ft: number;
+      width_ft: number;
+      height_ft: number;
+      length_m: number;
+      width_m: number;
+      height_m: number;
+    };
+    areas?: {
+      floor_sqft: number;
+      floor_sqm: number;
+      ceiling_sqft: number;
+      wall_total_sqft: number;
+      perimeter_ft: number;
+    };
+    confidence_score?: number;
+    notes?: string;
+  };
+  material_calculations?: {
+    total_area_sqft: number;
+    coverage_per_unit: number;
+    waste_factor: number;
+    quantity_needed: number;
+    quantity_recommended: number;
+    unit: string;
+  };
+  shopping_list?: Array<{
+    category: string;
+    item: string;
+    quantity: number;
+    unit: string;
+    notes?: string;
+    priority: string;
+    product_recommendations?: Array<{
+      retailer: string;
+      product_name: string;
+      price: number | null;
+      url: string;
+      in_stock: boolean | null;
+    }>;
+    price_comparison?: {
+      lowest_price: number;
+      highest_price: number;
+      average_price: number;
+      best_value_retailer: string;
+    };
+  }>;
+  cost_estimate?: {
+    material_cost_range: { low: number; high: number };
+    supplies_tools_cost_range: { low: number; high: number };
+    total_cost_range: { low: number; high: number };
+    currency: string;
+    notes: string;
+  };
+  visual_aids?: {
+    measurement_diagram?: string;
+    shopping_list_infographic?: string;
+    cost_breakdown_chart?: string;
+    material_layout?: string;
+  };
+  project_type?: string;
+  room_name?: string;
+}
+
+
+
+export default function MaterialCalculatorWorkflow() {
+  // Workflow state
+  const [step, setStep] = useState<'upload' | 'review' | 'results'>('upload');
+  
+  // Upload step state
+  const [images, setImages] = useState<File[]>([]);
+  const [roomName, setRoomName] = useState('');
+  const [projectDescription, setProjectDescription] = useState('');
+  
+  // Review step state
+  const [analysisData, setAnalysisData] = useState<any>(null);
+  
+  // Results state
+  const [report, setReport] = useState<MaterialReport | null>(null);
+  
+  // Common state
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Example prompts to guide users
+  const examplePrompts = [
+    "Paint the walls and ceiling with premium interior paint",
+    "Install oak hardwood flooring throughout the room",
+    "Tile the floor with 12x12 ceramic tiles",
+    "Install crown molding and baseboards",
+    "Wallpaper accent wall with modern geometric pattern",
+    "Install recessed lighting (6 lights) and update outlets",
+  ];
+
+  // Step 1: Analyze images
+  const handleAnalyze = async () => {
+    if (images.length === 0) {
+      setError('Please upload at least one room image');
+      return;
+    }
+
+    if (!projectDescription.trim()) {
+      setError('Please describe your project');
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+
+    try {
+      // Convert all images to base64
+      const imagesBase64 = await Promise.all(
+        images.map(img => new Promise<string>((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const base64 = (reader.result as string).split(',')[1];
+            resolve(base64);
+          };
+          reader.readAsDataURL(img);
+        }))
+      );
+
+      console.log('📤 Sending analyze request...');
+
+      const API_URL = (import.meta as any).env?.VITE_API_URL || '';
+      const response = await fetch(`${API_URL}/api/v1/workflows/material-calculator/analyze`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          images: imagesBase64,
+          project_description: projectDescription,
+          room_name: roomName || null,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Server error: ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      console.log('📐 Analysis received:', data);
+
+      if (data.success && data.analysis) {
+        setAnalysisData(data.analysis);
+        setStep('review');
+        setError(null);
+      } else {
+        setError(data.error || 'Failed to analyze room');
+      }
+    } catch (err) {
+      console.error('Analysis error:', err);
+      setError(err instanceof Error ? err.message : 'Failed to analyze room. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Step 2: Calculate with reviewed data
+  const handleCalculateFinal = async (editedAnalysis: any, confirmedType: string) => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      console.log('🧮 Calculating with reviewed data...');
+
+      const API_URL = (import.meta as any).env?.VITE_API_URL || '';
+      const response = await fetch(`${API_URL}/api/v1/workflows/material-calculator/calculate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          room_analysis: editedAnalysis.room_analysis,
+          project_type: confirmedType,
+          project_description: editedAnalysis.project_description,
+          room_name: editedAnalysis.room_name,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Server error: ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      console.log('✅ Calculation complete:', data);
+
+      if (data.success && data.report) {
+        setReport(data.report);
+        setStep('results');
+        setError(null);
+      } else {
+        setError(data.error || 'Failed to calculate materials');
+      }
+    } catch (err) {
+      console.error('Calculation error:', err);
+      setError(err instanceof Error ? err.message : 'Failed to calculate materials. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Cancel review and start over
+  const handleStartOver = () => {
+    setStep('upload');
+    setAnalysisData(null);
+    setReport(null);
+    setError(null);
+  };
+
+  const handleExportPDF = async () => {
+    if (!report) return;
+
+    try {
+      const API_URL = (import.meta as any).env?.VITE_API_URL || '';
+      const response = await fetch(`${API_URL}/api/v1/workflows/material-calculator/export-pdf`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          report_data: report,
+          logo_base64: null,
+        }),
+      });
+
+      if (!response.ok) throw new Error('PDF export failed');
+
+      // Download PDF
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${report.room_name || 'Room'}_${report.project_type || 'Materials'}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    } catch (err) {
+      console.error('PDF export error:', err);
+      setError('Failed to export PDF');
+    }
+  };
+
+  return (
+    <div className="max-w-6xl mx-auto p-6">
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold text-slate-900 mb-2">📐 Material Calculator</h1>
+        <p className="text-slate-600">
+          Upload a room photo and we'll calculate exactly how much material you need
+        </p>
+      </div>
+
+      {/* Input Form */}
+      <div className="bg-white rounded-lg shadow-md p-6 mb-6">
+        <div className="space-y-6">
+          {/* Multi-Image Upload */}
+          <MultiImageUpload
+            images={images}
+            onChange={setImages}
+            maxImages={10}
+            maxSizeMB={5}
+          />
+
+          {/* Project Description */}
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-2">
+              What do you want to do? <span className="text-red-500">*</span>
+            </label>
+            <textarea
+              value={projectDescription}
+              onChange={(e) => setProjectDescription(e.target.value)}
+              placeholder="Describe your project (e.g., paint walls and ceiling, install hardwood flooring, tile the bathroom floor...)"
+              className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+              rows={3}
+            />
+            
+            {/* Example Prompts */}
+            <div className="mt-3">
+              <p className="text-xs text-slate-600 mb-2">💡 Click an example to use it:</p>
+              <div className="flex flex-wrap gap-2">
+                {examplePrompts.map((example, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setProjectDescription(example)}
+                    className="text-xs px-3 py-1.5 bg-slate-100 hover:bg-blue-50 hover:border-blue-300 border border-slate-200 text-slate-700 rounded-full transition-colors"
+                  >
+                    {example}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Room Name (Optional) */}
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-2">
+              Room Name (Optional)
+            </label>
+            <input
+              type="text"
+              value={roomName}
+              onChange={(e) => setRoomName(e.target.value)}
+              placeholder="e.g., Living Room, Master Bedroom"
+              className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            />
+          </div>
+
+          {/* Calculate Button              <button
+                onClick={handleAnalyze}
+                disabled={loading || !projectDescription.trim()}
+                className={`w-full py-4 px-6 rounded-xl font-semibold text-white transition-all duration-200 ${
+                  loading || !projectDescription.trim()
+                    ? 'bg-slate-400 cursor-not-allowed'
+                    : 'bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 transform hover:scale-105'
+                }`}
+              >
+                {loading ? (
+                  <span className="flex items-center justify-center">
+                    <svg className="animate-spin h-5 w-5 mr-3" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                    </svg>
+                    Analyzing Room...
+                  </span>
+                ) : (
+                  <span>🔍 Analyze Room ({images.length} image{images.length !== 1 ? 's' : ''})</span>
+                )}
+              </button>
+        </div>
+      </div>
+
+      {/* Error Message */}
+      <AnimatePresence>
+        {error && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-6"
+          >
+            ❌ {error}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Step 1: Upload (only show if not in review or results step) */}
+      {step === 'upload' && !report && (
+        <div className="bg-white rounded-lg shadow-md p-6 mb-6">
+          <div className="space-y-6">
+            {/* Multi-Image Upload */}
+            <MultiImageUpload
+              images={images}
+              onChange={setImages}
+              maxImages={10}
+              maxSizeMB={5}
+            />
+
+            {/* Project Description */}
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">
+                What do you want to do? <span className="text-red-500">*</span>
+              </label>
+              <textarea
+                value={projectDescription}
+                onChange={(e) => setProjectDescription(e.target.value)}
+                placeholder="Describe your project (e.g., paint walls and ceiling, install hardwood flooring, tile the bathroom floor...)"
+                className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                rows={3}
+              />
+              
+              {/* Example Prompts */}
+              <div className="mt-3">
+                <p className="text-xs text-slate-600 mb-2">💡 Click an example to use it:</p>
+                <div className="flex flex-wrap gap-2">
+                  {examplePrompts.map((example, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setProjectDescription(example)}
+                      className="text-xs px-3 py-1.5 bg-slate-100 hover:bg-blue-50 hover:border-blue-300 border border-slate-200 text-slate-700 rounded-full transition-colors"
+                    >
+                      {example}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Room Name (Optional) */}
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">
+                Room Name (Optional)
+              </label>
+              <input
+                type="text"
+                value={roomName}
+                onChange={(e) => setRoomName(e.target.value)}
+                placeholder="e.g., Living Room, Master Bedroom"
+                className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
+            </div>
+
+            {/* Calculate Button              <button
+                  onClick={handleAnalyze}
+                  disabled={loading || !projectDescription.trim()}
+                  className={`w-full py-4 px-6 rounded-xl font-semibold text-white transition-all duration-200 ${
+                    loading || !projectDescription.trim()
+                      ? 'bg-slate-400 cursor-not-allowed'
+                      : 'bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 transform hover:scale-105'
+                  }`}
+                >
+                  {loading ? (
+                    <span className="flex items-center justify-center">
+                      <svg className="animate-spin h-5 w-5 mr-3" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                      </svg>
+                      Analyzing Room...
+                    </span>
+                  ) : (
+                    <span>🔍 Analyze Room ({images.length} image{images.length !== 1 ? 's' : ''})</span>
+                  )}
+                </button>
+          </div>
+        </div>
+      )}
+
+      {/* Step 2: Review Screen */}
+      {step === 'review' && analysisData && (
+        <MaterialAnalysisReview
+          analysisData={analysisData}
+          onApprove={handleCalculateFinal}
+          onCancel={handleStartOver}
+        />
+      )}
+
+      {/* Step 3: Results */}
+      {step === 'results' && report && (
+        <AnimatePresence>
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 20 }}
+            className="space-y-6"
+          >
+            {/* Export Button */}
+            <div className="flex justify-end">
+              <button
+                onClick={handleExportPDF}
+                className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2"
+              >
+                <span>📄</span>
+                <span>Export as PDF</span>
+              </button>
+            </div>
+
+            {/* Room Analysis */}
+            {report.room_analysis && (
+              <div className="bg-white rounded-lg shadow-md p-6">
+                <h2 className="text-2xl font-bold text-slate-900 mb-4 flex items-center gap-2">
+                  <span>📏</span>
+                  <span>Room Analysis</span>
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {report.room_analysis.room_dimensions && (
+                    <>
+                      <div className="bg-slate-50 p-4 rounded-lg">
+                        <div className="text-sm text-slate-600">Length</div>
+                        <div className="text-xl font-bold text-slate-900">
+                          {(report.room_analysis.room_dimensions.length_ft ?? 0).toFixed(1)} ft
+                          <span className="text-sm text-slate-600 ml-2">
+                            ({(report.room_analysis.room_dimensions.length_m ?? 0).toFixed(1)} m)
+                          </span>
+                        </div>
+                      </div>
+                      <div className="bg-slate-50 p-4 rounded-lg">
+                        <div className="text-sm text-slate-600">Width</div>
+                        <div className="text-xl font-bold text-slate-900">
+                          {(report.room_analysis.room_dimensions.width_ft ?? 0).toFixed(1)} ft
+                          <span className="text-sm text-slate-600 ml-2">
+                            ({(report.room_analysis.room_dimensions.width_m ?? 0).toFixed(1)} m)
+                          </span>
+                        </div>
+                      </div>
+                      <div className="bg-slate-50 p-4 rounded-lg">
+                        <div className="text-sm text-slate-600">Height</div>
+                        <div className="text-xl font-bold text-slate-900">
+                          {(report.room_analysis.room_dimensions.height_ft ?? 0).toFixed(1)} ft
+                          <span className="text-sm text-slate-600 ml-2">
+                            ({(report.room_analysis.room_dimensions.height_m ?? 0).toFixed(1)} m)
+                          </span>
+                        </div>
+                      </div>
+                    </>
+                  )}
+                  {report.room_analysis.areas && (
+                    <div className="bg-blue-50 p-4 rounded-lg">
+                      <div className="text-sm text-blue-600">Floor Area</div>
+                      <div className="text-xl font-bold text-blue-900">
+                        {(report.room_analysis.areas.floor_sqft ?? 0).toFixed(1)} sqft
+                        <span className="text-sm text-blue-600 ml-2">
+                          ({(report.room_analysis.areas.floor_sqm ?? 0).toFixed(1)} sqm)
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                {report.room_analysis.confidence_score !== undefined && (
+                  <div className="mt-4 text-sm text-slate-600">
+                    Measurement confidence: {(report.room_analysis.confidence_score * 100).toFixed(0)}%
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Material Calculations */}
+            {report.material_calculations && (
+              <div className="bg-gradient-to-br from-purple-50 to-blue-50 border border-purple-200 rounded-lg p-6">
+                <h2 className="text-2xl font-bold text-purple-900 mb-4 flex items-center gap-2">
+                  <span>🧮</span>
+                  <span>Material Calculations</span>
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="bg-white p-4 rounded-lg">
+                    <div className="text-sm text-slate-600">Total Area</div>
+                    <div className="text-xl font-bold text-slate-900">
+                      {(report.material_calculations.total_area_sqft ?? 0).toFixed(1)} sqft
+                    </div>
+                  </div>
+                  <div className="bg-white p-4 rounded-lg">
+                    <div className="text-sm text-slate-600">Waste Factor</div>
+                    <div className="text-xl font-bold text-slate-900">
+                      {(((report.material_calculations.waste_factor ?? 1) - 1) * 100).toFixed(0)}%
+                    </div>
+                  </div>
+                  <div className="bg-purple-100 p-4 rounded-lg border-2 border-purple-400">
+                    <div className="text-sm text-purple-700 font-medium">Recommended to Buy</div>
+                    <div className="text-2xl font-bold text-purple-900">
+                      {report.material_calculations.quantity_recommended ?? 0} {report.material_calculations.unit ?? 'units'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Step 2: Review Screen */}
+            {step === 'review' && analysisData && (
+              <MaterialAnalysisReview
+                analysisData={analysisData}
+                onApprove={handleCalculateFinal}
+                onCancel={handleStartOver}
+              />
+            )}
+
+            {/* Step 3: Results */}
+            {report.visual_aids && Object.keys(report.visual_aids).length > 0 && (
+              <div className="bg-gradient-to-br from-green-50 to-teal-50 border border-green-200 rounded-lg p-6">
+                <h2 className="text-2xl font-bold text-green-900 mb-4 flex items-center gap-2">
+                  <span>🎨</span>
+                  <span>AI-Generated Visual Aids</span>
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {report.visual_aids.measurement_diagram && (
+                    <div className="bg-white rounded-lg overflow-hidden shadow-sm">
+                      <img src={report.visual_aids.measurement_diagram} alt="Measurement Diagram" className="w-full h-auto" />
+                      <div className="p-3 bg-slate-50">
+                        <p className="text-xs font-medium text-slate-700">📏 Measurement Diagram</p>
+                      </div>
+                    </div>
+                  )}
+                  {report.visual_aids.shopping_list_infographic && (
+                    <div className="bg-white rounded-lg overflow-hidden shadow-sm">
+                      <img src={report.visual_aids.shopping_list_infographic} alt="Shopping List" className="w-full h-auto" />
+                      <div className="p-3 bg-slate-50">
+                        <p className="text-xs font-medium text-slate-700">🛒 Shopping List</p>
+                      </div>
+                    </div>
+                  )}
+                  {report.visual_aids.cost_breakdown_chart && (
+                    <div className="bg-white rounded-lg overflow-hidden shadow-sm">
+                      <img src={report.visual_aids.cost_breakdown_chart} alt="Cost Breakdown" className="w-full h-auto" />
+                      <div className="p-3 bg-slate-50">
+                        <p className="text-xs font-medium text-slate-700">💰 Cost Breakdown</p>
+                      </div>
+                    </div>
+                  )}
+                  {report.visual_aids.material_layout && (
+                    <div className="bg-white rounded-lg overflow-hidden shadow-sm">
+                      <img src={report.visual_aids.material_layout} alt="Material Layout" className="w-full h-auto" />
+                      <div className="p-3 bg-slate-50">
+                        <p className="text-xs font-medium text-slate-700">📐 Material Layout</p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Shopping List */}
+            {report.shopping_list && report.shopping_list.length > 0 && (
+              <div className="bg-white rounded-lg shadow-md p-6">
+                <h2 className="text-2xl font-bold text-slate-900 mb-4 flex items-center gap-2">
+                  <span>🛒</span>
+                  <span>Shopping List</span>
+                </h2>
+                <div className="space-y-4">
+                  {/* Group by category */}
+                  {Object.entries(
+                    report.shopping_list.reduce((acc, item) => {
+                      const category = item.category || 'Other';
+                      if (!acc[category]) acc[category] = [];
+                      acc[category].push(item);
+                      return acc;
+                    }, {} as Record<string, typeof report.shopping_list>)
+                  ).map(([category, items]) => (
+                    <div key={category} className="border border-slate-200 rounded-lg p-4">
+                      <h3 className="font-bold text-slate-900 mb-3">{category}</h3>
+                      <div className="space-y-4">
+                        {items.map((item, idx) => (
+                          <div key={idx} className="py-3 border-b border-slate-100 last:border-0">
+                            <div className="flex items-start justify-between mb-2">
+                              <div className="flex-1">
+                                <div className="font-medium text-slate-900">{item.item}</div>
+                                {item.notes && (
+                                  <div className="text-xs text-slate-500 mt-1">{item.notes}</div>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-4">
+                                <div className="text-sm font-medium text-slate-700">
+                                  {item.quantity} {item.unit}
+                                </div>
+                                <div className={`text-xs px-2 py-1 rounded ${item.priority === 'essential'
+                                  ? 'bg-red-100 text-red-700'
+                                  : 'bg-blue-100 text-blue-700'
+                                  }`}>
+                                  {item.priority}
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Price Comparison */}
+                            {item.price_comparison && (
+                              <div className="bg-green-50 border border-green-200 rounded-lg p-3 mb-3">
+                                <div className="flex items-center justify-between">
+                                  <div className="text-sm font-medium text-green-900">💰 Price Comparison</div>
+                                  <div className="text-xs text-green-700">
+                                    Best Value: {item.price_comparison.best_value_retailer}
+                                  </div>
+                                </div>
+                                <div className="grid grid-cols-3 gap-2 mt-2 text-xs">
+                                  <div>
+                                    <div className="text-green-600">Lowest</div>
+                                    <div className="font-bold text-green-900">${item.price_comparison.lowest_price.toFixed(2)}</div>
+                                  </div>
+                                  <div>
+                                    <div className="text-green-600">Average</div>
+                                    <div className="font-bold text-green-900">${item.price_comparison.average_price.toFixed(2)}</div>
+                                  </div>
+                                  <div>
+                                    <div className="text-green-600">Highest</div>
+                                    <div className="font-bold text-green-900">${item.price_comparison.highest_price.toFixed(2)}</div>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Product Recommendations */}
+                            {item.product_recommendations && item.product_recommendations.length > 0 && (
+                              <div className="space-y-2 mt-2">
+                                <div className="text-xs font-medium text-slate-600">Shop at:</div>
+                                <div className="grid grid-cols-1 gap-2">
+                                  {item.product_recommendations.map((product, pidx) => (
+                                    <a
+                                      key={pidx}
+                                      href={product.url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="flex items-center justify-between p-2 bg-slate-50 hover:bg-slate-100 rounded border border-slate-200 transition-colors"
+                                    >
+                                      <div className="flex-1">
+                                        <div className="text-sm font-medium text-slate-900">
+                                          {product.retailer === 'Home Depot' && '🏠'}
+                                          {product.retailer === "Lowe's" && '🔨'}
+                                          {product.retailer === 'Amazon' && '📦'}
+                                          {' '}{product.retailer}
+                                        </div>
+                                        {product.product_name && product.product_name !== item.item && (
+                                          <div className="text-xs text-slate-600 truncate">{product.product_name}</div>
+                                        )}
+                                      </div>
+                                      <div className="flex items-center gap-2">
+                                        {product.price !== null && (
+                                          <div className="text-sm font-bold text-slate-900">
+                                            ${(product.price || 0).toFixed(2)}
+                                          </div>
+                                        )}
+                                        {product.in_stock !== null && (
+                                          <div className={`text-xs px-2 py-1 rounded ${product.in_stock
+                                            ? 'bg-green-100 text-green-700'
+                                            : 'bg-red-100 text-red-700'
+                                            }`}>
+                                            {product.in_stock ? 'In Stock' : 'Out of Stock'}
+                                          </div>
+                                        )}
+                                        <svg className="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                                        </svg>
+                                      </div>
+                                    </a>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Cost Estimate */}
+            {report.cost_estimate && (
+              <div className="bg-gradient-to-br from-yellow-50 to-orange-50 border border-yellow-200 rounded-lg p-6">
+                <h2 className="text-2xl font-bold text-orange-900 mb-4 flex items-center gap-2">
+                  <span>💰</span>
+                  <span>Cost Estimate</span>
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                  <div className="bg-white p-4 rounded-lg">
+                    <div className="text-sm text-slate-600">Materials</div>
+                    <div className="text-lg font-bold text-slate-900">
+                      ${(report.cost_estimate.material_cost_range?.low ?? 0).toFixed(0)} - ${(report.cost_estimate.material_cost_range?.high ?? 0).toFixed(0)}
+                    </div>
+                  </div>
+                  <div className="bg-white p-4 rounded-lg">
+                    <div className="text-sm text-slate-600">Tools & Supplies</div>
+                    <div className="text-lg font-bold text-slate-900">
+                      ${(report.cost_estimate.supplies_tools_cost_range?.low ?? 0).toFixed(0)} - ${(report.cost_estimate.supplies_tools_cost_range?.high ?? 0).toFixed(0)}
+                    </div>
+                  </div>
+                  <div className="bg-orange-100 p-4 rounded-lg border-2 border-orange-400">
+                    <div className="text-sm text-orange-700 font-medium">Total Estimate</div>
+                    <div className="text-xl font-bold text-orange-900">
+                      ${(report.cost_estimate.total_cost_range?.low ?? 0).toFixed(0)} - ${(report.cost_estimate.total_cost_range?.high ?? 0).toFixed(0)}
+                    </div>
+                  </div>
+                </div>
+                <div className="text-xs text-slate-600 italic">
+                  {report.cost_estimate.notes}
+                </div>
+              </div>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

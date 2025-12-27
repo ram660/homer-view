@@ -8,7 +8,11 @@ import {
   Briefcase,
   Bell,
   Settings,
-  Image
+  Image,
+  FileText,
+  Wrench,
+  Lightbulb,
+  Sparkles
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -20,6 +24,10 @@ export const TopNavigation: React.FC = () => {
   const navItems = [
     { id: 'chat', label: 'Chat', icon: MessageSquare, path: '/dashboard/chat' },
     { id: 'studio', label: 'Design Studio', icon: Palette, path: '/dashboard/studio' },
+    { id: 'unified-plan', label: 'Unified Plan', icon: FileText, path: '/dashboard/unified-plan' },
+    { id: 'fix-repair', label: 'Fix & Repair', icon: Wrench, path: '/dashboard/fix-repair' },
+    { id: 'fill-space', label: 'Fill Space', icon: Lightbulb, path: '/dashboard/fill-space' },
+    { id: 'design-ideas', label: 'Design Ideas', icon: Sparkles, path: '/dashboard/design-ideas' },
     { id: 'gallery', label: 'Gallery', icon: Image, path: '/dashboard/gallery' },
     { id: 'explore', label: 'Explore', icon: Compass, path: '/dashboard/explore' },
     { id: 'community', label: 'Community', icon: Users, path: '/dashboard/community' },
@@ -59,8 +67,8 @@ export const TopNavigation: React.FC = () => {
               onClick={() => navigate(item.path)}
               className={`
                 flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-200
-                ${isActive 
-                  ? 'bg-primary-50 text-primary-600 shadow-sm ring-1 ring-primary-100' 
+                ${isActive
+                  ? 'bg-primary-50 text-primary-600 shadow-sm ring-1 ring-primary-100'
                   : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                 }
               `}
@@ -81,9 +89,9 @@ export const TopNavigation: React.FC = () => {
         <button className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-50 rounded-full transition-colors">
           <Settings className="w-5 h-5" />
         </button>
-        
+
         <div className="h-8 w-px bg-slate-200 mx-1" />
-        
+
         <div className="flex items-center gap-2 pl-1 cursor-pointer hover:bg-slate-50 p-1 rounded-lg transition-colors">
           <div className="w-8 h-8 rounded-full bg-gradient-to-r from-blue-100 to-indigo-100 flex items-center justify-center text-primary-700 font-semibold text-sm border border-slate-200">
             {user?.email?.[0].toUpperCase() || 'U'}

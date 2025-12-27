@@ -1,11 +1,14 @@
 /**
  * ADK API Service
- * 
+ *
  * Client-side service for interacting with ADK workflow endpoints.
  * Handles SSE streaming and HITL confirmations.
  */
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+import { parseSSEStream } from '../utils/sseParser';
+
+// Use relative path in development to leverage Vite proxy (avoids CORS)
+const API_BASE = import.meta.env.VITE_API_URL?.replace('/api/v1', '') || '';
 
 export interface ADKStreamEvent {
   type: string;
@@ -46,20 +49,20 @@ export class ADKService {
     }
   ): () => void {
     let aborted = false;
-    
+
     const formData = new FormData();
     formData.append('user_id', userId);
     formData.append('project_type', projectType);
     formData.append('user_prompt', userPrompt);
-    
+
     if (options.zipCode) {
       formData.append('zip_code', options.zipCode);
     }
-    
+
     if (options.budgetCap) {
       formData.append('budget_cap_cad', options.budgetCap.toString());
     }
-    
+
     images.forEach((image) => {
       formData.append('images', image);
     });
@@ -74,57 +77,34 @@ export class ADKService {
           throw new Error(`HTTP error! status: ${response.status}`);
         }
 
-        if (!response.body) {
-          throw new Error('No response body');
-        }
+        // Parse SSE stream using shared utility
+        for await (const event of parseSSEStream(response)) {
+          if (aborted) break;
 
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = '';
+          const data = event.data;
 
-        while (!aborted) {
-          const { done, value } = await reader.read();
-          
-          if (done) {
+          // Handle special [DONE] marker
+          if (data === '[DONE]') {
             if (options.onComplete) {
               options.onComplete();
             }
-            break;
+            return;
           }
 
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split('\n');
-          
-          // Keep the last incomplete line in the buffer
-          buffer = lines.pop() || '';
+          options.onEvent(data as ADKStreamEvent);
 
-          for (const line of lines) {
-            if (line.startsWith('data: ')) {
-              const data = line.slice(6); // Remove 'data: ' prefix
-              
-              if (data === '[DONE]') {
-                if (options.onComplete) {
-                  options.onComplete();
-                }
-                return;
-              }
-
-              try {
-                const event: ADKStreamEvent = JSON.parse(data);
-                options.onEvent(event);
-                
-                // Check for workflow completion
-                if (event.type === 'workflow_complete' || event.type === 'error') {
-                  if (options.onComplete) {
-                    options.onComplete();
-                  }
-                  return;
-                }
-              } catch (err) {
-                console.error('Failed to parse SSE event:', data, err);
-              }
+          // Check for workflow completion
+          if (data.type === 'workflow_complete' || data.type === 'error') {
+            if (options.onComplete) {
+              options.onComplete();
             }
+            return;
           }
+        }
+
+        // Stream completed
+        if (!aborted && options.onComplete) {
+          options.onComplete();
         }
       })
       .catch((error) => {
@@ -147,11 +127,11 @@ export class ADKService {
    */
   static async getSessionState(sessionId: string): Promise<SessionState> {
     const response = await fetch(`${API_BASE}/api/v1/adk/sessions/${sessionId}`);
-    
+
     if (!response.ok) {
       throw new Error(`Failed to get session: ${response.statusText}`);
     }
-    
+
     return response.json();
   }
 

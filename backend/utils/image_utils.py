@@ -15,28 +15,28 @@ GENERATED_IMAGES_DIR = Path("backend/generated_images")
 GENERATED_IMAGES_DIR.mkdir(parents=True, exist_ok=True)
 
 
-def save_generated_image(image_bytes: bytes, session_id: str, image_type: str = "after") -> str:
+def save_generated_image(image_bytes: bytes, session_id: str, image_type: str = "after") -> Optional[str]:
     """
     Save generated image to disk.
-    
+
     Args:
         image_bytes: Image data
         session_id: Session identifier
         image_type: Type of image (e.g., "after", "inpaint", "variation")
-        
+
     Returns:
-        Relative path to saved image
+        Relative path to saved image, or None if save failed
     """
     try:
         filename = f"{session_id}_{image_type}.jpg"
         filepath = GENERATED_IMAGES_DIR / filename
-        
+
         with open(filepath, "wb") as f:
             f.write(image_bytes)
-        
+
         logger.info(f"💾 Saved {image_type} image: {filepath}")
         return str(filepath)
-        
+
     except Exception as e:
         logger.error(f"Failed to save image: {e}")
         return None

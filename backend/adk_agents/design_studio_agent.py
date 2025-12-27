@@ -18,6 +18,7 @@ import base64
 from datetime import datetime
 
 from models.project_state import ProjectState, MaterialSpec, DesignArtifact
+from prompt_configs.prompts_config import PROMPTS
 
 logger = logging.getLogger(__name__)
 
@@ -262,27 +263,224 @@ class DesignStudioAgent:
     
     def _build_transformation_prompt(self, project_state: ProjectState) -> str:
         """Build the visual transformation prompt for Gemini 3 Pro Image"""
-        
+
         # Extract key requirements
         room_type = project_state.project_type
         user_vision = project_state.user_prompt
-        
+
         # Incorporate compliance constraints
         constraints = []
         for finding in project_state.compliance_findings:
             if "clearance" in finding.requirement.lower():
                 constraints.append(finding.requirement)
-        
+
         compliance_text = ', '.join(constraints) if constraints else 'N/A'
-        
+
         prompt = PROMPTS.design_studio.transformation_builder.format(
             room_type=room_type,
             user_vision=user_vision,
             compliance_constraints=compliance_text,
             area_sqft=project_state.dimensions.total_area_sqft if project_state.dimensions else 'unknown'
         )
-        
+
         return prompt
+
+    async def _calculate_flooring_with_code(
+        self,
+        room_length_ft: float,
+        room_width_ft: float
+    ) -> Dict[str, Any]:
+        """
+        Calculate flooring quantities using code execution for accuracy.
+
+        Args:
+            room_length_ft: Room length in feet
+            room_width_ft: Room width in feet
+
+        Returns:
+            Dict with total_sqft, code, and calculation details
+        """
+        prompt = f"""Calculate the exact flooring quantity needed for a room:
+- Room length: {room_length_ft} feet
+- Room width: {room_width_ft} feet
+
+Requirements:
+1. Calculate base area in square feet
+2. Add 10% waste factor for cuts and mistakes
+3. Subtract standard doorway area (3 feet × 0.25 feet per doorway, assume 1 doorway)
+4. Round up to nearest whole number
+
+Write Python code to calculate the exact flooring quantity needed.
+Return the final quantity in square feet."""
+
+        try:
+            from google.genai import types
+
+            response = self.client.models.generate_content(
+                model="gemini-2.5-flash",
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    tools=[types.Tool(code_execution=types.ToolCodeExecution())],
+                    temperature=0.1  # Low temperature for deterministic calculations
+                )
+            )
+
+            # Extract code and results
+            code_executed = None
+            code_result = None
+
+            for part in response.candidates[0].content.parts:
+                if hasattr(part, 'executable_code') and part.executable_code:
+                    code_executed = part.executable_code.code
+                if hasattr(part, 'code_execution_result') and part.code_execution_result:
+                    code_result = part.code_execution_result.output
+
+            # Extract the final quantity from the response text or code result
+            total_sqft = self._extract_quantity_from_result(response.text, code_result)
+
+            logger.info(f"✅ Flooring calculation: {total_sqft} sqft (code execution)")
+
+            return {
+                "total_sqft": total_sqft,
+                "code": code_executed,
+                "result": code_result,
+                "calculation_method": "code_execution",
+                "accuracy": "high"
+            }
+
+        except Exception as e:
+            logger.warning(f"Code execution failed for flooring: {e}, using fallback")
+            # Fallback to static formula
+            total_sqft = (room_length_ft * room_width_ft) * 1.10
+            return {
+                "total_sqft": total_sqft,
+                "code": None,
+                "result": None,
+                "calculation_method": "static_formula",
+                "accuracy": "medium"
+            }
+
+    async def _calculate_paint_with_code(
+        self,
+        room_length_ft: float,
+        room_width_ft: float,
+        ceiling_height_ft: float
+    ) -> Dict[str, Any]:
+        """
+        Calculate paint quantities using code execution for accuracy.
+
+        Args:
+            room_length_ft: Room length in feet
+            room_width_ft: Room width in feet
+            ceiling_height_ft: Ceiling height in feet
+
+        Returns:
+            Dict with gallons_needed, code, and calculation details
+        """
+        prompt = f"""Calculate the exact paint quantity needed for a room:
+- Room length: {room_length_ft} feet
+- Room width: {room_width_ft} feet
+- Ceiling height: {ceiling_height_ft} feet
+
+Requirements:
+1. Calculate total wall area: (length + width) × 2 × ceiling_height
+2. Subtract standard door area (21 sqft per door, assume 1 door)
+3. Subtract standard window area (15 sqft per window, assume 2 windows)
+4. Apply 2 coats of paint
+5. Paint coverage: 400 sqft per gallon
+6. Add 5% waste factor
+7. Round up to nearest 0.5 gallon
+
+Write Python code to calculate the exact paint quantity needed.
+Return the final quantity in gallons."""
+
+        try:
+            from google.genai import types
+
+            response = self.client.models.generate_content(
+                model="gemini-2.5-flash",
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    tools=[types.Tool(code_execution=types.ToolCodeExecution())],
+                    temperature=0.1  # Low temperature for deterministic calculations
+                )
+            )
+
+            # Extract code and results
+            code_executed = None
+            code_result = None
+
+            for part in response.candidates[0].content.parts:
+                if hasattr(part, 'executable_code') and part.executable_code:
+                    code_executed = part.executable_code.code
+                if hasattr(part, 'code_execution_result') and part.code_execution_result:
+                    code_result = part.code_execution_result.output
+
+            # Extract the final quantity from the response text or code result
+            gallons_needed = self._extract_quantity_from_result(response.text, code_result)
+
+            logger.info(f"✅ Paint calculation: {gallons_needed} gallons (code execution)")
+
+            return {
+                "gallons_needed": gallons_needed,
+                "code": code_executed,
+                "result": code_result,
+                "calculation_method": "code_execution",
+                "accuracy": "high"
+            }
+
+        except Exception as e:
+            logger.warning(f"Code execution failed for paint: {e}, using fallback")
+            # Fallback to static formula
+            wall_area = (room_length_ft + room_width_ft) * 2 * ceiling_height_ft
+            gallons_needed = (wall_area * 2) / 400
+            return {
+                "gallons_needed": gallons_needed,
+                "code": None,
+                "result": None,
+                "calculation_method": "static_formula",
+                "accuracy": "medium"
+            }
+
+    def _extract_quantity_from_result(self, response_text: str, code_result: Optional[str]) -> float:
+        """
+        Extract numerical quantity from response text or code execution result.
+
+        Args:
+            response_text: The full response text from Gemini
+            code_result: The code execution result output
+
+        Returns:
+            Extracted quantity as float
+        """
+        import re
+
+        # Try to extract from code result first (most reliable)
+        if code_result:
+            # Look for numbers in the code result
+            numbers = re.findall(r'\d+\.?\d*', code_result)
+            if numbers:
+                return float(numbers[-1])  # Take the last number (usually the final result)
+
+        # Fallback to extracting from response text
+        if response_text:
+            # Look for patterns like "X sqft" or "X gallons" or "X.X"
+            patterns = [
+                r'(\d+\.?\d*)\s*(?:square feet|sqft|sq ft)',
+                r'(\d+\.?\d*)\s*(?:gallons?|gal)',
+                r'final.*?(\d+\.?\d*)',
+                r'total.*?(\d+\.?\d*)',
+                r'(\d+\.?\d*)'
+            ]
+
+            for pattern in patterns:
+                matches = re.findall(pattern, response_text.lower())
+                if matches:
+                    return float(matches[-1])
+
+        # If all else fails, return 0
+        logger.warning("Could not extract quantity from result, returning 0")
+        return 0.0
 
 
 # ============================================================================

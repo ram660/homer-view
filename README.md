@@ -65,7 +65,7 @@ Built on **Google Agent Development Kit (ADK)** with a hub-and-spoke agent patte
 ### One-Command Setup (Windows)
 
 ```powershell
-.\start.ps1
+.\scripts\start.ps1
 ```
 
 This starts both backend (port 8000) and frontend (port 3000).
@@ -307,7 +307,7 @@ See **[docs/TESTING.md](docs/TESTING.md)** for comprehensive testing guide.
 ### Local Development
 
 ```powershell
-.\start.ps1  # Starts backend + frontend
+.\scripts\start.ps1  # Starts backend + frontend
 ```
 
 ### Production (Google Cloud Run)

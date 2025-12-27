@@ -1,0 +1,10 @@
+{
+  "image_url": "<base64 image, 674430 chars>",
+  "seed": null,
+  "metadata": {
+    "prompt": "Modern white kitchen with marble countertops",
+    "creativity": 0.7,
+    "has_mask": false,
+    "reference_count": 0
+  }
+}

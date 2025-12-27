@@ -9,14 +9,14 @@ We keep routing cheap/fast: thinking disabled and low temperature.
 
 from __future__ import annotations
 
-import json
 import logging
 import asyncio
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
+from typing import List, Optional
 
 from config import settings
 from utils.gemini_generate_config import build_generate_config
+from utils.json_parser import extract_json_from_response
 
 logger = logging.getLogger(__name__)
 
@@ -95,20 +95,20 @@ USER MESSAGE:
 """
 
     def _parse_decision(self, text: str) -> RouteDecision:
-        # Remove common markdown wrappers.
-        cleaned = text.strip()
-        cleaned = cleaned.replace("```json", "").replace("```", "").strip()
+        # Use shared JSON parser utility
+        data = extract_json_from_response(text, fallback_schema={
+            "domain": "general",
+            "task_type": "general_qa",
+            "safety_risk": "low",
+            "wants_image_generation": False,
+            "needs_clarification": False,
+            "clarification_question": "",
+            "reasoning": ""
+        })
 
-        try:
-            data = json.loads(cleaned)
-        except Exception:
-            # Try to extract JSON object substring.
-            start = cleaned.find("{")
-            end = cleaned.rfind("}")
-            if start >= 0 and end > start:
-                data = json.loads(cleaned[start : end + 1])
-            else:
-                raise
+        if not data:
+            # Fallback to default decision
+            return RouteDecision()
 
         return RouteDecision(
             domain=str(data.get("domain", "general")),

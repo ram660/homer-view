@@ -3,6 +3,31 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    /* HomerView.AI Brand Colors */
+    --brand-cyan: #00D4FF;
+    --brand-blue: #0099FF;
+    --brand-purple: #9D4EDD;
+    --brand-magenta: #FF006E;
+    --brand-coral: #FF7C43;
+    
+    /* Primary Brand Gradient (Logo) */
+    --brand-gradient: linear-gradient(90deg, 
+      var(--brand-cyan) 0%, 
+      var(--brand-blue) 25%, 
+      var(--brand-purple) 50%, 
+      var(--brand-magenta) 75%, 
+      var(--brand-coral) 100%
+    );
+    
+    /* Gradient Backgrounds (subtle) */
+    --brand-gradient-light: linear-gradient(135deg, 
+      rgba(0, 212, 255, 0.05) 0%, 
+      rgba(157, 78, 221, 0.05) 50%, 
+      rgba(255, 124, 67, 0.05) 100%
+    );
+  }
+
   body {
     @apply bg-slate-50 text-slate-900 antialiased;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
@@ -10,6 +35,42 @@
 }
 
 @layer utilities {
+  /* Brand Gradient Text */
+  .text-gradient-brand {
+    background: var(--brand-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  
+  /* Brand Gradient Background */
+  .bg-gradient-brand {
+    background: var(--brand-gradient);
+  }
+  
+  /* Primary Gradient (Blue to Purple) */
+  .bg-gradient-primary {
+    background: linear-gradient(90deg, var(--brand-blue), var(--brand-purple));
+  }
+  
+  /* Accent Gradient (Magenta to Coral) */
+  .bg-gradient-accent {
+    background: linear-gradient(90deg, var(--brand-magenta), var(--brand-coral));
+  }
+  
+  /* Gradient Border */
+  .border-gradient-brand {
+    border: 2px solid transparent;
+    background-origin: border-box;
+    background-clip: padding-box, border-box;
+    background-image: linear-gradient(white, white), var(--brand-gradient);
+  }
+  
+  /* Subtle Background Gradient */
+  .bg-gradient-subtle {
+    background: var(--brand-gradient-light);
+  }
+
   .text-balance {
     text-wrap: balance;
   }

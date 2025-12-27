@@ -4,6 +4,16 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { parseSSEStream, type SSEEvent } from '../utils/sseParser';
+import type {
+  SafetyItem,
+  Tool,
+  Material,
+  DIYStep,
+  TroubleshootingItem,
+  Reference,
+  StreamingEventData,
+} from '../types/streaming';
 
 // Types matching backend streaming models
 export interface ThinkingStep {
@@ -55,36 +65,36 @@ export interface DIYGuide {
   estimated_cost_professional: number;
   source_images?: ImageContext[];
   dimensions?: ProjectDimensions;
-  safety_overview: any[];
+  safety_overview: SafetyItem[];
   required_ppe: string[];
-  tools: any[];
-  materials: any[];
-  steps: any[];
-  troubleshooting: any[];
+  tools: Tool[];
+  materials: Material[];
+  steps: DIYStep[];
+  troubleshooting: TroubleshootingItem[];
   quality_checks: string[];
-  references?: any[];
+  references?: Reference[];
   building_codes_checked?: string[];
   thinking_process?: ThinkingStep[];
   generated_ui_components?: GeneratedUIComponent[];
   generation_metadata?: Record<string, any>;
-  
+
   // Professional DIY Guide Features
   things_you_need?: {
-    materials?: any[];
-    tools?: any[];
-    safety_equipment?: any[];
+    materials?: Material[];
+    tools?: Tool[];
+    safety_equipment?: string[];
     estimated_total_cost?: number;
   };
   skill_level_required?: string;
   permits_required?: boolean;
   permit_details?: string;
   when_to_call_professional?: string[];
-  
+
   // Transformation Features
   transformation_before_image?: string;
   transformation_after_image?: string;
   transformation_prompt?: string;
-  
+
   // Progress Visualization
   progress_images?: Array<{
     stage: string;
@@ -94,11 +104,7 @@ export interface DIYGuide {
   }>;
 }
 
-export interface StreamingUpdate {
-  type: string;
-  phase?: string;
-  message?: string;
-  data?: any;
+export interface StreamingUpdate extends StreamingEventData {
   progress: number;
   timestamp: number;
 }
@@ -107,8 +113,9 @@ interface UseDIYStreamingOptions {
   images: File[];
   transformationPrompt: string;
   projectType: string;
-  materials?: any[];
-  context?: Record<string, any>;
+  materials?: Material[];
+  context?: Record<string, unknown>;
+  guideSessionId?: string | null;  // NEW: Import from Studio session
 }
 
 interface UseDIYStreamingResult {
@@ -133,7 +140,8 @@ export function useDIYStreaming({
   transformationPrompt,
   projectType,
   materials = [],
-  context
+  context,
+  guideSessionId = null
 }: UseDIYStreamingOptions): UseDIYStreamingResult {
   const [guide, setGuide] = useState<DIYGuide | null>(null);
   const [isStreaming, setIsStreaming] = useState(false);
@@ -201,9 +209,15 @@ export function useDIYStreaming({
       if (materials.length > 0) {
         formData.append('materials', JSON.stringify(materials));
       }
-      
+
       if (context) {
         formData.append('context', JSON.stringify(context));
+      }
+
+      // NEW: Add guide_session_id for Studio → Guide import
+      if (guideSessionId) {
+        formData.append('guide_session_id', guideSessionId);
+        console.log('📥 Importing Studio data from session:', guideSessionId);
       }
 
       abortControllerRef.current = new AbortController();
@@ -230,71 +244,21 @@ export function useDIYStreaming({
         throw new Error(`HTTP error! status: ${response.status}`);
       }
 
-      // Create EventSource for SSE
-      // Note: EventSource doesn't support POST, so we need to handle streaming differently
-      // We'll read the response body as a stream
-      const reader = response.body?.getReader();
-      const decoder = new TextDecoder();
-      
-      if (!reader) {
-        throw new Error('No response body');
+      // Parse SSE stream using shared utility
+      for await (const event of parseSSEStream(response, abortControllerRef.current?.signal)) {
+        handleStreamingUpdate(event.data as StreamingUpdate, event.type);
       }
 
-      let buffer = '';
+      // Stream completed successfully
+      setIsStreaming(false);
+      setIsComplete(true);
 
-      while (true) {
-        const { done, value } = await reader.read();
-        
-        if (done) {
-          setIsStreaming(false);
-          setIsComplete(true);
-          break;
-        }
-
-        buffer += decoder.decode(value, { stream: true });
-        
-        // Process complete SSE messages
-        const messages = buffer.split('\n\n');
-        buffer = messages.pop() || ''; // Keep incomplete message in buffer
-        
-        for (const message of messages) {
-          if (!message.trim()) continue;
-          
-          // Parse SSE message
-          const lines = message.split('\n');
-          let eventType = 'message';
-          let data = '';
-          
-          for (const line of lines) {
-            if (line.startsWith('event:')) {
-              eventType = line.substring(6).trim();
-            } else if (line.startsWith('data:')) {
-              data = line.substring(5).trim();
-            }
-          }
-          
-          if (!data) continue;
-          
-          try {
-            const update: StreamingUpdate = JSON.parse(data);
-            
-            // Fix: Use payload type if SSE event is generic
-            if (eventType === 'message' && update.type) {
-               eventType = update.type;
-            }
-
-            handleStreamingUpdate(update, eventType);
-          } catch (e) {
-            console.error('Error parsing SSE data:', e, data);
-          }
-        }
-      }
-
-    } catch (err: any) {
-      if (err.name === 'AbortError') {
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === 'AbortError') {
         setCurrentMessage('Streaming cancelled');
       } else {
-        setError(err.message || 'Failed to generate guide');
+        const errorMessage = err instanceof Error ? err.message : 'Failed to generate guide';
+        setError(errorMessage);
       }
       setIsStreaming(false);
     }
@@ -304,11 +268,11 @@ export function useDIYStreaming({
     console.log(`📡 SSE Received [${eventType}]:`, { phase: update.phase, message: update.message });
 
     setProgress(update.progress);
-    
+
     if (update.phase) {
       setCurrentPhase(update.phase);
     }
-    
+
     if (update.message) {
       setCurrentMessage(update.message);
     }
@@ -339,7 +303,7 @@ export function useDIYStreaming({
             transformation_after_image: update.data.after_image,
             transformation_prompt: update.data.transformation_prompt
           } as DIYGuide));
-          
+
           // Set dimensions and contexts from transformation
           if (update.data.dimensions) {
             setDimensions(update.data.dimensions);
@@ -347,7 +311,7 @@ export function useDIYStreaming({
           if (update.data.image_contexts) {
             setImageContexts(update.data.image_contexts);
           }
-          
+
           setCurrentMessage('Transformation ready! Generating DIY guide...');
           setProgress(20); // Show we're 20% done
         }
@@ -393,12 +357,12 @@ export function useDIYStreaming({
 
           // Update guide progressively
           setGuide(prev => {
-             const newGuide = {
-               ...prev,
-               ...update.data
-             } as DIYGuide;
-             console.log('📦 Updating Guide State:', Object.keys(newGuide));
-             return newGuide;
+            const newGuide = {
+              ...prev,
+              ...update.data
+            } as DIYGuide;
+            console.log('📦 Updating Guide State:', Object.keys(newGuide));
+            return newGuide;
           });
 
           // Handle specific sections
@@ -433,8 +397,8 @@ export function useDIYStreaming({
           // Update guide with new image
           setGuide(prev => {
             if (!prev) return prev;
-            const updated = {...prev};
-            
+            const updated = { ...prev };
+
             // Add to progress_images array
             if (!updated.progress_images) {
               updated.progress_images = [];
@@ -445,7 +409,7 @@ export function useDIYStreaming({
               description: update.message || '',
               completion_percentage: Math.round(update.progress * 100)
             });
-            
+
             return updated;
           });
         }
@@ -463,7 +427,7 @@ export function useDIYStreaming({
         setIsComplete(true);
         setCurrentMessage('DIY guide complete!');
         break;
-        
+
       default:
         console.warn('❓ Unknown event type:', eventType);
     }

@@ -1,0 +1,382 @@
+{
+  "project_summary": {
+    "project_type": "Exterior Stairway and Retaining Wall Construction",
+    "room_type": "Exterior",
+    "complexity_level": "L4_FULL_CONTRACTOR",
+    "confidence_level": "MEDIUM",
+    "image_limitations": "Strong perspective distortion affects horizontal measurements. Estimates for width and depth are averaged. On-site verification is crucial."
+  },
+  "spatial_analysis": {
+    "reference_anchor_used": "Exterior door: 84 inches height",
+    "anchor_pixel_measurement": "300 pixels",
+    "scale_factor": "3.57 pixels/inch",
+    "dimensions": {
+      "length": "35 ft 0 in (total excavation length)",
+      "width": "11 ft 6 in (average excavation width)",
+      "total_area": "402.5 sq ft (approximate footprint of concrete structure)",
+      "calculation_notes": "Scale derived from exterior door height. Stairway estimated at 14 treads (15 risers), with 11.2 inch tread depth and 7.0 inch riser height. Total rise 8.75 ft, total run 13.07 ft. Stair width tapers from ~5.8 ft at bottom to ~4.6 ft at top, averaged to 5.25 ft. Excavation depth estimated at 9.75 ft (8.75 ft rise + 1 ft base). Retaining walls run the full length of the excavation on both sides."
+    }
+  },
+  "material_takeoff": [
+    {
+      "item_category": "Structural",
+      "item_name": "Excavation & Soil Disposal",
+      "specifications": "Deep trench excavation, haul away soil",
+      "quantity_base": "145.2 cu yd",
+      "waste_factor_applied": "0% (included in volume)",
+      "quantity_with_waste": "145.2 cu yd",
+      "purpose": "Preparation for stairway and retaining wall footings",
+      "budget_unit_cost": 30.0,
+      "mid_range_unit_cost": 50.0,
+      "premium_unit_cost": 70.0
+    },
+    {
+      "item_category": "Structural",
+      "item_name": "Gravel Base (Crushed Stone)",
+      "specifications": "3/4\" crushed aggregate for sub-base",
+      "quantity_base": "7.46 cu yd",
+      "waste_factor_applied": "10%",
+      "quantity_with_waste": "8.21 cu yd",
+      "purpose": "Drainage and stable foundation under concrete",
+      "budget_unit_cost": 40.0,
+      "mid_range_unit_cost": 60.0,
+      "premium_unit_cost": 80.0
+    },
+    {
+      "item_category": "Structural",
+      "item_name": "Concrete (Ready-Mix)",
+      "specifications": "3000-4000 psi, delivered",
+      "quantity_base": "25.19 cu yd",
+      "waste_factor_applied": "10%",
+      "quantity_with_waste": "27.71 cu yd",
+      "purpose": "Stairway structure and retaining walls",
+      "budget_unit_cost": 150.0,
+      "mid_range_unit_cost": 200.0,
+      "premium_unit_cost": 250.0
+    },
+    {
+      "item_category": "Structural",
+      "item_name": "Formwork Plywood",
+      "specifications": "3/4\" CDX Plywood sheets (4x8 ft)",
+      "quantity_base": "51.26 sheets",
+      "waste_factor_applied": "15%",
+      "quantity_with_waste": "59.0 sheets",
+      "purpose": "Molding concrete for stairs and retaining walls",
+      "budget_unit_cost": 50.0,
+      "mid_range_unit_cost": 60.0,
+      "premium_unit_cost": 70.0
+    },
+    {
+      "item_category": "Structural",
+      "item_name": "Formwork Lumber (2x4s)",
+      "specifications": "SPF 2x4x12' for bracing and stakes",
+      "quantity_base": "1000 linear ft",
+      "waste_factor_applied": "15%",
+      "quantity_with_waste": "1150 linear ft",
+      "purpose": "Bracing and support for concrete forms",
+      "budget_unit_cost": 3.0,
+      "mid_range_unit_cost": 3.5,
+      "premium_unit_cost": 4.0
+    },
+    {
+      "item_category": "Structural",
+      "item_name": "Rebar (#4 and #5)",
+      "specifications": "Steel reinforcing bars",
+      "quantity_base": "1275.0 linear ft",
+      "waste_factor_applied": "10%",
+      "quantity_with_waste": "1402.5 linear ft",
+      "purpose": "Reinforcement for concrete stairs and retaining walls",
+      "budget_unit_cost": 0.75,
+      "mid_range_unit_cost": 1.0,
+      "premium_unit_cost": 1.25
+    },
+    {
+      "item_category": "Fastener",
+      "item_name": "Formwork Fasteners & Ties",
+      "specifications": "Nails, screws, form ties, snap ties",
+      "quantity_base": "1.0 lot",
+      "waste_factor_applied": "0%",
+      "quantity_with_waste": "1.0 lot",
+      "purpose": "Securing concrete forms",
+      "budget_unit_cost": 100.0,
+      "mid_range_unit_cost": 150.0,
+      "premium_unit_cost": 200.0
+    },
+    {
+      "item_category": "Structural",
+      "item_name": "Drainage System",
+      "specifications": "Perforated pipe, filter fabric, drain rock",
+      "quantity_base": "70 linear ft",
+      "waste_factor_applied": "10%",
+      "quantity_with_waste": "77.0 linear ft",
+      "purpose": "Behind retaining walls to prevent hydrostatic pressure",
+      "budget_unit_cost": 5.0,
+      "mid_range_unit_cost": 7.0,
+      "premium_unit_cost": 10.0
+    }
+  ],
+  "cost_estimates": {
+    "budget": {
+      "material_total": "$18807.25 CAD",
+      "price_per_unit": "$46.72/sq ft (footprint)",
+      "regional_multiplier_applied": "1.18x for Vancouver, BC, Canada"
+    },
+    "mid_range": {
+      "material_total": "$21957.10 CAD",
+      "price_per_unit": "$54.55/sq ft (footprint)"
+    },
+    "premium": {
+      "material_total": "$28041.43 CAD",
+      "price_per_unit": "$69.66/sq ft (footprint)"
+    },
+    "cost_breakdown_notes": "Material costs include excavation, gravel, concrete, formwork lumber, rebar, fasteners, and drainage. Pricing reflects Vancouver, BC market rates. Unit price is based on the approximate concrete footprint area."
+  },
+  "labor_costs": {
+    "diy_option": {
+      "estimated_hours": 0,
+      "skill_level_required": "advanced",
+      "time_commitment": "Not recommended for DIY due to complexity, heavy equipment, and safety risks.",
+      "difficulty_rating": "5 (Extremely Difficult - Requires specialized skills, heavy machinery, and permits)",
+      "learning_curve": "Steep learning curve for excavation, concrete forming, rebar tying, and pouring. High risk of structural failure or injury without professional experience."
+    },
+    "professional_option": {
+      "estimated_cost_low": 9440.0,
+      "estimated_cost_high": 18300.0,
+      "typical_hourly_rate": 100.0,
+      "estimated_hours": 120.0,
+      "contractor_type": "Licensed Excavation and Concrete Contractor"
+    },
+    "cost_comparison": {
+      "diy_savings": 0.0,
+      "diy_savings_percentage": 0.0,
+      "recommendation": "Professional installation is highly recommended for this project due to its structural nature, deep excavation, safety hazards, and permit requirements. DIY is not feasible or safe."
+    }
+  },
+  "tool_costs": {
+    "required_tools": [
+      {
+        "tool_name": "Excavator/Skid Steer",
+        "purchase_cost": 0.0,
+        "rental_cost_per_day": 500.0,
+        "rental_recommended": true,
+        "already_owned_likely": false,
+        "notes": "Required for deep excavation and backfilling. Includes operator for professional jobs."
+      },
+      {
+        "tool_name": "Concrete Vibrator",
+        "purchase_cost": 0.0,
+        "rental_cost_per_day": 75.0,
+        "rental_recommended": true,
+        "already_owned_likely": false,
+        "notes": "Essential for removing air bubbles from concrete for strength and finish."
+      },
+      {
+        "tool_name": "Power Saws (Circular/Miter)",
+        "purchase_cost": 200.0,
+        "rental_cost_per_day": 40.0,
+        "rental_recommended": false,
+        "already_owned_likely": true,
+        "notes": "For cutting formwork lumber and plywood."
+      },
+      {
+        "tool_name": "Drill/Impact Driver",
+        "purchase_cost": 150.0,
+        "rental_cost_per_day": 30.0,
+        "rental_recommended": false,
+        "already_owned_likely": true,
+        "notes": "For assembling formwork."
+      },
+      {
+        "tool_name": "Rebar Bender/Cutter",
+        "purchase_cost": 0.0,
+        "rental_cost_per_day": 50.0,
+        "rental_recommended": true,
+        "already_owned_likely": false,
+        "notes": "For shaping and cutting rebar to specification."
+      },
+      {
+        "tool_name": "Concrete Finishing Tools",
+        "purchase_cost": 100.0,
+        "rental_cost_per_day": 20.0,
+        "rental_recommended": false,
+        "already_owned_likely": false,
+        "notes": "Trowels, floats, edgers for concrete surface finishing."
+      }
+    ],
+    "total_tool_cost": {
+      "purchase_all": 450.0,
+      "rental_recommended": 695.0,
+      "assuming_basic_tools": 695.0
+    },
+    "basic_tools_assumed": [
+      "hammer",
+      "tape measure",
+      "level",
+      "shovels",
+      "wheelbarrow"
+    ],
+    "specialty_tools_needed": [
+      "Excavator/Skid Steer",
+      "Concrete Vibrator",
+      "Rebar Bender/Cutter",
+      "Concrete Finishing Tools"
+    ]
+  },
+  "additional_costs": {
+    "permits_and_fees": [
+      {
+        "item": "Building Permit (Structural)",
+        "estimated_cost_low": 500.0,
+        "estimated_cost_high": 2000.0,
+        "required": true,
+        "notes": "Required for structural work, deep excavation, and retaining walls. Will require engineered drawings and multiple inspections. Costs vary by municipality and project value in BC."
+      }
+    ],
+    "disposal_and_cleanup": {
+      "low": 2904.0,
+      "high": 7260.0,
+      "notes": "Estimated for 145.2 cubic yards of excavated soil. Costs depend on soil type (clean fill vs. contaminated) and local disposal fees in Vancouver, BC. May require multiple dump truck loads."
+    },
+    "delivery_and_shipping": {
+      "low": 200.0,
+      "high": 500.0,
+      "notes": "Costs for concrete ready-mix delivery, gravel, and bulk lumber/rebar. Multiple deliveries likely."
+    },
+    "contingency": {
+      "low": 0.15,
+      "high": 0.2,
+      "notes": "Recommended 15-20% contingency for unforeseen conditions, such as unstable soil, encountering utilities, or weather delays."
+    }
+  },
+  "total_project_cost": {
+    "budget_diy": {
+      "low": 0.0,
+      "high": 0.0,
+      "currency": "CAD"
+    },
+    "budget_professional": {
+      "low": 36398.94,
+      "high": 55640.7,
+      "currency": "CAD"
+    },
+    "mid_range_diy": {
+      "low": 0.0,
+      "high": 0.0,
+      "currency": "CAD"
+    },
+    "mid_range_professional": {
+      "low": 40021.26,
+      "high": 59420.52,
+      "currency": "CAD"
+    },
+    "premium_professional": {
+      "low": 47018.24,
+      "high": 66721.72,
+      "currency": "CAD"
+    },
+    "notes": "Total project costs include materials, professional labor, permits, disposal, delivery, and a contingency. DIY options are not provided due to the complexity and safety risks of this project."
+  },
+  "timeline_estimate": {
+    "diy": "Not recommended for DIY.",
+    "professional": "3-5 weeks (includes excavation, forming, concrete pour, curing, backfill, and potential permit/inspection delays).",
+    "factors_affecting_timeline": [
+      "Weather conditions (rain can delay excavation and concrete work)",
+      "Material availability (especially ready-mix concrete scheduling)",
+      "Permit approval and inspection schedules",
+      "Site access and logistics for heavy equipment",
+      "Soil conditions (unexpected rock or unstable soil)"
+    ],
+    "notes": "This is a significant construction project requiring careful planning and coordination."
+  },
+  "product_sourcing": {
+    "search_queries": [
+      "Ready-mix concrete delivery Vancouver BC",
+      "Rebar suppliers Vancouver BC",
+      "Crushed gravel aggregate Vancouver BC",
+      "3/4 CDX plywood RONA Vancouver",
+      "Excavation contractor Vancouver BC"
+    ],
+    "suggested_retailers": "Home Depot Canada (Vancouver, BC), RONA (Surrey, BC), Windsor Plywood (Burnaby, BC), Local aggregate and concrete suppliers.",
+    "online_options": [
+      "BuildDirect.com (for bulk materials, check local availability)",
+      "Local construction supply companies with online catalogs"
+    ]
+  },
+  "safety_observations": {
+    "immediate_hazards": [
+      "Deep excavation without visible shoring: CRITICAL - High risk of trench collapse. Requires immediate shoring or sloping to ensure worker safety. OSHA/WorkSafeBC regulations must be strictly followed.",
+      "Risk of falls: CRITICAL - Deep trench poses a significant fall hazard. Proper guardrails, covers, or safety nets are required around the perimeter."
+    ],
+    "potential_issues": [
+      "Unstable soil conditions: HIGH - The exposed soil appears loose and rocky, increasing the risk of cave-ins. Geotechnical assessment may be required.",
+      "Lack of safe access/egress: HIGH - No visible ladders or ramps for safe entry and exit from the trench. This is a WorkSafeBC violation.",
+      "Potential for underground utilities: MEDIUM - Excavation of this depth always carries a risk of hitting unmarked utilities (gas, water, electrical, sewer). Call BC One Call before digging."
+    ],
+    "testing_recommended": [
+      "Soil stability testing (geotechnical report) for deep excavation and retaining wall design."
+    ],
+    "ppe_required": [
+      "Hard hat",
+      "Safety glasses",
+      "High-visibility clothing",
+      "Steel-toed boots",
+      "Work gloves",
+      "Hearing protection (during excavation/concrete pour)"
+    ]
+  },
+  "alternatives": [
+    {
+      "material_substitution": "Precast Concrete Stair Units",
+      "cost_savings": "Variable, potentially higher initial material cost but lower labor/formwork",
+      "trade_offs": "Requires crane for installation, limited design flexibility, faster installation time.",
+      "recommended_for": "Projects with tight timelines or where on-site forming is difficult."
+    },
+    {
+      "material_substitution": "Segmental Retaining Wall Blocks",
+      "cost_savings": "-$10-20/sq ft of wall face (compared to poured concrete)",
+      "trade_offs": "Different aesthetic, requires proper base and drainage, may not be suitable for extreme heights without engineering.",
+      "recommended_for": "Homeowners seeking a more DIY-friendly option for retaining walls (though still complex at this height) or a different aesthetic."
+    }
+  ],
+  "observations": {
+    "visible_conditions": [
+      "Deep, open trench excavation with steep, un-shored walls.",
+      "Existing wooden formwork for a multi-level concrete stairway.",
+      "Gravel base visible under the lowest stair treads.",
+      "Orange safety fencing partially installed around the perimeter of the excavation.",
+      "New or recently constructed house in the background."
+    ],
+    "image_quality": "Good lighting and clarity, but the strong perspective from the bottom of the trench looking up introduces significant distortion for accurate horizontal measurements. Vertical measurements are more reliable.",
+    "recommended_next_steps": [
+      "Immediately address trench safety with proper shoring, sloping, and safe access/egress points as per WorkSafeBC regulations.",
+      "Engage a licensed structural engineer to design the stairway and retaining walls, ensuring compliance with BC Building Code.",
+      "Obtain all necessary permits from the local municipality (e.g., City of Vancouver, District of North Vancouver) before proceeding with any further work.",
+      "Contact BC One Call (or equivalent) to locate and mark all underground utilities before any excavation.",
+      "Obtain multiple detailed quotes from licensed excavation and concrete contractors specializing in structural work."
+    ],
+    "accuracy_disclaimer": "This is a preliminary visual estimate based on image analysis only. All measurements have \u00b110-15% accuracy for HIGH confidence estimates, \u00b120%+ for MEDIUM/LOW confidence. Professional on-site measurement REQUIRED before purchasing materials. Labor costs, permits, disposal, and unforeseen condition allowances are estimates only and may vary significantly by location and project specifics. Verify all material compatibility with existing conditions. Follow manufacturer instructions and local building codes. For L3+ complexity projects, consultation with licensed professionals is mandatory.",
+    "accuracy_note": "All measurements and pricing are estimates based on image analysis. Professional on-site measurement required before purchasing. \u00b110-15% variance expected for HIGH confidence, \u00b120%+ for MEDIUM/LOW confidence estimates. Verify all local code requirements and permits."
+  },
+  "project_description": "Exterior stairway construction with wooden treads and deep excavation for retaining walls",
+  "project_analysis": {
+    "project_type": "unknown",
+    "complexity_level": "unknown",
+    "estimated_square_footage": "unknown",
+    "key_tasks": [],
+    "skill_level_required": "unknown",
+    "difficulty_factors": [],
+    "project_category": "unknown",
+    "scope_assessment": "Unable to generate estimate (fallback)"
+  },
+  "material_costs": {
+    "primary_materials": [],
+    "secondary_materials": [],
+    "total_material_cost": {
+      "low": 0.0,
+      "high": 0.0,
+      "currency": "USD"
+    },
+    "cost_breakdown_notes": "Estimates unavailable; please get local quotes."
+  },
+  "product_search_queries": []
+}

@@ -174,19 +174,19 @@ class IntakeVisionAgent:
             
             pil_images = [Image.open(BytesIO(img_bytes)) for img_bytes in images]
             
-            # Use context caching if enabled (97% cost reduction)
+            # Use context caching if enabled (cost reduction via implicit/explicit caching)
             if self.use_context_caching and self.cache_service:
                 # Create cache on first call
                 if not self._dimension_cache_key:
                     self._dimension_cache_key = await self.cache_service.create_cache(
                         prompt=prompt,
-                        model="gemini-2.5-flash",
+                        model="models/gemini-2.5-flash",  # Use models/ prefix
                         ttl_seconds=3600  # 1 hour cache
                     )
                     logger.info(f"📦 Created dimension extraction cache: {self._dimension_cache_key}")
-                
-                # Generate with cache
-                logger.info(f"🎯 Using cached dimension extraction (97% cost reduction)")
+
+                # Generate with cache (97% reduction if explicit, automatic if implicit)
+                logger.info(f"🎯 Using cached dimension extraction")
                 response = await self.cache_service.generate_with_cache(
                     cache_name=self._dimension_cache_key,
                     image_data=images[0],  # First image for context
@@ -301,19 +301,19 @@ class IntakeVisionAgent:
             
             pil_images = [Image.open(BytesIO(img_bytes)) for img_bytes in images]
             
-            # Use context caching if enabled (97% cost reduction)
+            # Use context caching if enabled (cost reduction via implicit/explicit caching)
             if self.use_context_caching and self.cache_service:
                 # Create cache on first call
                 if not self._hazard_cache_key:
                     self._hazard_cache_key = await self.cache_service.create_cache(
                         prompt=prompt,
-                        model="gemini-2.5-flash",
+                        model="models/gemini-2.5-flash",  # Use models/ prefix
                         ttl_seconds=3600  # 1 hour cache
                     )
                     logger.info(f"📦 Created hazard detection cache: {self._hazard_cache_key}")
-                
-                # Generate with cache
-                logger.info(f"🎯 Using cached hazard detection (97% cost reduction)")
+
+                # Generate with cache (97% reduction if explicit, automatic if implicit)
+                logger.info(f"🎯 Using cached hazard detection")
                 response = await self.cache_service.generate_with_cache(
                     cache_name=self._hazard_cache_key,
                     image_data=images[0],  # First image for context
@@ -561,6 +561,275 @@ Only include categories visible in the images. Return "null" for unseen items.
         except Exception as e:
             logger.error(f"❌ Error identifying materials: {e}")
             return {}
+    
+    # ========================================================================
+    # STUDIO-SPECIFIC METHODS (Virtual Staging, Segmentation, etc.)
+    # ========================================================================
+    
+    async def detect_furniture(
+        self,
+        image: bytes,
+        room_type: Optional[str] = None
+    ) -> List[Dict[str, Any]]:
+        """
+        Detect all furniture items in an image for virtual staging workflows.
+        
+        Returns list of furniture with bounding boxes, dimensions, style, condition.
+        Used for: Virtual staging, furniture removal, furniture finder.
+        """
+        logger.info(f"🪑 Detecting furniture in {room_type or 'unknown room'}")
+        
+        prompt = f"""Analyze this image and detect ALL furniture items.
+
+For each item, provide:
+1. Item name (e.g., "sofa", "coffee table", "armchair")
+2. Approximate dimensions in meters (width x depth x height)
+3. Location in room (e.g., "against left wall", "center", "near window")
+4. Style (modern, traditional, rustic, etc.)
+5. Condition (excellent, good, fair, poor)
+6. Color/material description
+7. Estimated value (low, medium, high)
+
+Room type: {room_type or "unknown"}
+
+Return as JSON array:
+[
+  {{
+    "item": "sectional sofa",
+    "dimensions_m": {{"width": 2.8, "depth": 1.6, "height": 0.85}},
+    "location": "against left wall",
+    "style": "modern",
+    "condition": "good",
+    "color": "gray fabric",
+    "value_tier": "medium"
+  }},
+  ...
+]"""
+
+        try:
+            # Convert image bytes to Gemini format
+            import base64
+            image_b64 = base64.b64encode(image).decode('utf-8')
+            
+            response = await self.client.generate_content([
+                prompt,
+                {"mime_type": "image/jpeg", "data": image_b64}
+            ])
+            
+            from utils.json_parser import extract_json_from_response
+            furniture_list = extract_json_from_response(response.text)
+            
+            logger.info(f"✅ Detected {len(furniture_list)} furniture items")
+            return furniture_list
+            
+        except Exception as e:
+            logger.error(f"❌ Furniture detection failed: {e}")
+            return []
+    
+    async def analyze_empty_space(
+        self,
+        image: bytes,
+        room_type: str
+    ) -> Dict[str, Any]:
+        """
+        Analyze an empty room for virtual staging.
+        
+        Returns spatial data needed to generate appropriate furniture placement.
+        """
+        logger.info(f"📏 Analyzing empty space for {room_type} staging")
+        
+        prompt = f"""Analyze this empty {room_type} for virtual staging.
+
+Provide:
+1. Room dimensions (estimate using reference objects)
+2. Empty wall spaces (suitable for furniture placement)
+3. Natural light sources (windows, direction)
+4. Existing architectural features (fireplace, built-ins, etc.)
+5. Flooring type and condition
+6. Wall color and finish
+7. Style hints from existing finishes
+8. Recommended furniture layout zones
+
+Return as JSON:
+{{
+  "dimensions": {{
+    "length_m": 4.2,
+    "width_m": 3.8,
+    "ceiling_height_m": 2.7,
+    "floor_area_m2": 16.0
+  }},
+  "empty_walls": [
+    {{"position": "north wall", "length_m": 4.2, "suitable_for": "sofa or media console"}},
+    {{"position": "east wall", "length_m": 3.8, "suitable_for": "accent chair or bookshelf"}}
+  ],
+  "lighting": {{
+    "natural_light": "large window on south wall",
+    "quality": "abundant",
+    "direction": "south-facing"
+  }},
+  "features": ["crown molding", "hardwood floors"],
+  "flooring": {{"type": "hardwood", "color": "medium oak", "condition": "good"}},
+  "walls": {{"color": "off-white", "finish": "matte"}},
+  "style_hints": "traditional architectural details suggest classic or transitional style",
+  "recommended_zones": [
+    {{"zone": "main seating", "location": "north wall", "furniture": "sofa + coffee table"}},
+    {{"zone": "accent seating", "location": "corner", "furniture": "armchair + side table"}}
+  ]
+}}"""
+
+        try:
+            import base64
+            image_b64 = base64.b64encode(image).decode('utf-8')
+            
+            response = await self.client.generate_content([
+                prompt,
+                {"mime_type": "image/jpeg", "data": image_b64}
+            ])
+            
+            from utils.json_parser import extract_json_from_response
+            empty_space_data = extract_json_from_response(response.text)
+            
+            logger.info(f"✅ Empty space analysis complete: {empty_space_data.get('dimensions', {})}")
+            return empty_space_data
+            
+        except Exception as e:
+            logger.error(f"❌ Empty space analysis failed: {e}")
+            return {}
+    
+    async def generate_segmentation_mask(
+        self,
+        image: bytes,
+        target_objects: List[str]
+    ) -> bytes:
+        """
+        Generate segmentation mask for specific objects (for Nano Banana inpainting).
+        
+        Uses Gemini Vision to identify object boundaries, then creates binary mask.
+        White (255) = areas to edit, Black (0) = areas to preserve.
+        
+        Args:
+            image: Original image bytes
+            target_objects: List of objects to segment (e.g., ["sofa", "coffee table"])
+            
+        Returns:
+            Binary mask image (PNG bytes)
+        """
+        logger.info(f"🎭 Generating segmentation mask for: {target_objects}")
+        
+        prompt = f"""Identify the EXACT pixel boundaries of these objects in the image:
+{', '.join(target_objects)}
+
+For each object, provide:
+1. Bounding box coordinates (x, y, width, height) as percentage of image
+2. Rough shape outline points (for better mask accuracy)
+
+Return as JSON:
+{{
+  "objects": [
+    {{
+      "name": "sofa",
+      "bbox": {{"x_pct": 10, "y_pct": 40, "width_pct": 60, "height_pct": 45}},
+      "shape_type": "rectangular"  // or "curved", "complex"
+    }}
+  ],
+  "image_width": 1920,
+  "image_height": 1080
+}}"""
+
+        try:
+            import base64
+            from PIL import Image, ImageDraw
+            import io
+            
+            image_b64 = base64.b64encode(image).decode('utf-8')
+            
+            response = await self.client.generate_content([
+                prompt,
+                {"mime_type": "image/jpeg", "data": image_b64}
+            ])
+            
+            from utils.json_parser import extract_json_from_response
+            mask_data = extract_json_from_response(response.text)
+            
+            # Create binary mask
+            img = Image.open(io.BytesIO(image))
+            mask_img = Image.new('L', img.size, 0)  # Start with black (preserve)
+            draw = ImageDraw.Draw(mask_img)
+            
+            # Draw white rectangles for each target object
+            for obj in mask_data.get("objects", []):
+                bbox = obj["bbox"]
+                x1 = int(bbox["x_pct"] / 100 * img.width)
+                y1 = int(bbox["y_pct"] / 100 * img.height)
+                x2 = x1 + int(bbox["width_pct"] / 100 * img.width)
+                y2 = y1 + int(bbox["height_pct"] / 100 * img.height)
+                
+                draw.rectangle([x1, y1, x2, y2], fill=255)  # White = edit
+            
+            # Convert mask to bytes
+            mask_bytes = io.BytesIO()
+            mask_img.save(mask_bytes, format='PNG')
+            mask_bytes = mask_bytes.getvalue()
+            
+            logger.info(f"✅ Segmentation mask generated ({len(target_objects)} objects)")
+            return mask_bytes
+            
+        except Exception as e:
+            logger.error(f"❌ Segmentation mask generation failed: {e}")
+            # Return empty mask (all black = preserve everything)
+            from PIL import Image
+            import io
+            img = Image.open(io.BytesIO(image))
+            mask_img = Image.new('L', img.size, 0)
+            mask_bytes = io.BytesIO()
+            mask_img.save(mask_bytes, format='PNG')
+            return mask_bytes.getvalue()
+    
+    async def identify_furniture_in_generated_image(
+        self,
+        staged_image: bytes,
+        room_type: str
+    ) -> List[Dict[str, Any]]:
+        """
+        Identify furniture items in a virtually staged image (for furniture finder).
+        
+        Used after Nano Banana generates a staged room, to find purchasable matches.
+        """
+        logger.info(f"🔍 Identifying furniture in generated staging for {room_type}")
+        
+        prompt = f"""This is a virtually staged {room_type}. Identify all furniture items shown.
+
+For each item, provide detailed specifications for product matching:
+1. Item type (sofa, chair, table, etc.)
+2. Style (modern, mid-century, traditional, etc.)
+3. Approximate dimensions (W x D x H in inches)
+4. Color/finish
+5. Material (fabric, leather, wood, metal, etc.)
+6. Key features (e.g., "tufted back", "tapered legs", "brass hardware")
+7. Price tier estimate (budget, mid-range, luxury)
+
+This will be used to find real purchasable products that match.
+
+Return as JSON array with detailed specs."""
+
+        try:
+            import base64
+            image_b64 = base64.b64encode(staged_image).decode('utf-8')
+            
+            response = await self.client.generate_content([
+                prompt,
+                {"mime_type": "image/jpeg", "data": image_b64}
+            ])
+            
+            from utils.json_parser import extract_json_from_response
+            furniture_specs = extract_json_from_response(response.text)
+            
+            logger.info(f"✅ Identified {len(furniture_specs)} furniture items for matching")
+            return furniture_specs
+            
+        except Exception as e:
+            logger.error(f"❌ Furniture identification failed: {e}")
+            return []
 
 
 # ============================================================================

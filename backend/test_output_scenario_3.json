@@ -1,0 +1,99 @@
+{
+  "project_description": "I want to rebuild my front stairs myself - they're doing excavation for drainage around the walkway",
+  "project_analysis": {
+    "project_type": "unknown",
+    "complexity_level": "unknown",
+    "estimated_square_footage": "unknown",
+    "key_tasks": [],
+    "skill_level_required": "unknown",
+    "difficulty_factors": [],
+    "project_category": "unknown",
+    "scope_assessment": "Unable to generate estimate (fallback)"
+  },
+  "material_costs": {
+    "primary_materials": [],
+    "secondary_materials": [],
+    "total_material_cost": {
+      "low": 0.0,
+      "high": 0.0,
+      "currency": "USD"
+    },
+    "cost_breakdown_notes": "Estimates unavailable; please get local quotes."
+  },
+  "labor_costs": {
+    "diy_option": {
+      "estimated_hours": 0,
+      "skill_level_required": "unknown",
+      "time_commitment": "unknown",
+      "difficulty_rating": "unknown",
+      "learning_curve": "unknown"
+    },
+    "professional_option": {
+      "estimated_cost_low": 0.0,
+      "estimated_cost_high": 0.0,
+      "typical_hourly_rate": 0.0,
+      "estimated_hours": 0.0,
+      "contractor_type": "unknown"
+    },
+    "cost_comparison": {
+      "diy_savings": 0.0,
+      "diy_savings_percentage": 0.0,
+      "recommendation": "Get at least 2 quotes from local contractors."
+    }
+  },
+  "tool_costs": {
+    "required_tools": [],
+    "total_tool_cost": {
+      "purchase_all": 0.0,
+      "rental_recommended": 0.0,
+      "assuming_basic_tools": 0.0
+    },
+    "basic_tools_assumed": [],
+    "specialty_tools_needed": []
+  },
+  "additional_costs": {
+    "permits_and_fees": [],
+    "disposal_and_cleanup": {
+      "low": 0.0,
+      "high": 0.0
+    },
+    "delivery_and_shipping": {
+      "low": 0.0,
+      "high": 0.0
+    },
+    "contingency": {
+      "low": 0.0,
+      "high": 0.0
+    },
+    "notes": "Add contingency for unknown conditions."
+  },
+  "total_project_cost": {
+    "budget": {
+      "low": 0.0,
+      "high": 0.0,
+      "currency": "USD"
+    },
+    "mid_range": {
+      "low": 0.0,
+      "high": 0.0,
+      "currency": "USD"
+    },
+    "premium": {
+      "low": 0.0,
+      "high": 0.0,
+      "currency": "USD"
+    },
+    "notes": "Fallback totals."
+  },
+  "timeline_estimate": {
+    "diy": "unknown",
+    "professional": "unknown",
+    "notes": "Timeline depends on scope and availability."
+  },
+  "product_search_queries": [],
+  "observations": {
+    "visible_hazards": [],
+    "image_limitations": [],
+    "recommended_next_steps": []
+  }
+}

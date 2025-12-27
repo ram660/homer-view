@@ -1,0 +1,43 @@
+{
+  "dataset_size": 200,
+  "analysis_date": "2025-12-25",
+  "workflow_results": {
+    "Fix & Repair": {
+      "count": 73,
+      "pct": 36.5
+    },
+    "Installation Assessment": {
+      "count": 48,
+      "pct": 24.0
+    },
+    "Product Comparison": {
+      "count": 73,
+      "pct": 36.5
+    },
+    "Material Calculator": {
+      "count": 17,
+      "pct": 8.5
+    },
+    "Cost Estimator": {
+      "count": 16,
+      "pct": 8.0
+    },
+    "Design Studio": {
+      "count": 17,
+      "pct": 8.5
+    },
+    "Buyer Report": {
+      "count": 44,
+      "pct": 22.0
+    },
+    "Space Filler": {
+      "count": 12,
+      "pct": 6.0
+    }
+  },
+  "top_3": [
+    "Fix & Repair",
+    "Product Comparison",
+    "Installation Assessment"
+  ]
+}

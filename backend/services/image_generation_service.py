@@ -29,6 +29,14 @@ from services.context_cache_manager import context_cache_manager
 from services.search_grounding_service import search_grounding_service
 from models.prompt_models import PromptMode, GuideMetadata, SafetyLabel
 
+# Import upscaling service for quality enhancement
+try:
+    from services.image_upscaling_service import get_upscaling_service
+    UPSCALING_AVAILABLE = True
+except ImportError:
+    UPSCALING_AVAILABLE = False
+    logger.warning("Image upscaling service not available (opencv not installed)")
+
 logger = logging.getLogger(__name__)
 
 
@@ -44,7 +52,17 @@ class ImageGenerationService:
         # Initialize Gemini client
         self.client = genai.Client(api_key=settings.gemini_api_key)
         
-        logger.info("✅ Gemini API client initialized for image generation")
+        # Initialize upscaling service if available
+        if UPSCALING_AVAILABLE:
+            try:
+                self.upscaling_service = get_upscaling_service()
+                logger.info("✅ Gemini API + Image Upscaling initialized")
+            except Exception as e:
+                logger.warning(f"Failed to initialize upscaling: {e}")
+                self.upscaling_service = None
+        else:
+            self.upscaling_service = None
+            logger.info("✅ Gemini API client initialized (upscaling disabled)")
         
         # Also initialize old genai for backward compatibility with text models
         old_genai.configure(api_key=settings.gemini_api_key)
@@ -76,6 +94,88 @@ class ImageGenerationService:
                 logger.info(f"GCS Storage initialized: {settings.gcp_bucket_name}")
             except Exception as e:
                 logger.warning(f"Failed to initialize GCS client: {e}")
+        
+        # Path to logo for watermarking
+        import os
+        self.logo_path = os.path.join(os.path.dirname(__file__), '..', 'static', 'logo.png')
+        logger.info(f"Logo path for watermarking: {self.logo_path}")
+    
+    def add_logo_watermark(self, image_bytes: bytes, logo_opacity: float = 0.7) -> bytes:
+        """
+        Add HomerView.AI logo watermark to bottom-right corner of image.
+        
+        Args:
+            image_bytes: Original image bytes
+            logo_opacity: Opacity of logo (0.0 to 1.0), default 0.7
+            
+        Returns:
+            Image bytes with watermark added
+        """
+        try:
+            import os
+            from PIL import Image, ImageDraw
+            
+            # Check if logo exists
+            if not os.path.exists(self.logo_path):
+                logger.warning(f"Logo not found at {self.logo_path}, skipping watermark")
+                return image_bytes
+            
+            # Open images
+            image = Image.open(io.BytesIO(image_bytes))
+            logo = Image.open(self.logo_path)
+            
+            # Convert to RGBA for transparency
+            if image.mode != 'RGBA':
+                image = image.convert('RGBA')
+            if logo.mode != 'RGBA':
+                logo = logo.convert('RGBA')
+            
+            # Calculate logo size (10% of image width, maintain aspect ratio)
+            img_width, img_height = image.size
+            logo_width = int(img_width * 0.10)  # 10% of image width
+            logo_aspect = logo.size[1] / logo.size[0]
+            logo_height = int(logo_width * logo_aspect)
+            
+            # Resize logo
+            logo_resized = logo.resize((logo_width, logo_height), Image.Resampling.LANCZOS)
+            
+            # Apply opacity to logo
+            logo_with_opacity = logo_resized.copy()
+            alpha = logo_with_opacity.split()[3]  # Get alpha channel
+            alpha = alpha.point(lambda p: int(p * logo_opacity))  # Reduce opacity
+            logo_with_opacity.putalpha(alpha)
+            
+            # Calculate position (bottom-right corner with 20px padding)
+            padding = 20
+            position = (
+                img_width - logo_width - padding,
+                img_height - logo_height - padding
+            )
+            
+            # Create a transparent layer for compositing
+            watermark_layer = Image.new('RGBA', image.size, (0, 0, 0, 0))
+            watermark_layer.paste(logo_with_opacity, position, logo_with_opacity)
+            
+            # Composite the watermark onto the image
+            watermarked = Image.alpha_composite(image, watermark_layer)
+            
+            # Convert back to RGB if original was RGB
+            if image_bytes[:4] == b'\xff\xd8\xff\xe0':  # JPEG signature
+                watermarked = watermarked.convert('RGB')
+            
+            # Save to bytes
+            output = io.BytesIO()
+            format = 'PNG' if image_bytes[:8] == b'\x89PNG\r\n\x1a\n' else 'JPEG'
+            watermarked.save(output, format=format, quality=95)
+            watermarked_bytes = output.getvalue()
+            
+            logger.info(f"✅ Added logo watermark ({logo_width}x{logo_height} at {logo_opacity:.0%} opacity)")
+            return watermarked_bytes
+            
+        except Exception as e:
+            logger.warning(f"Failed to add watermark: {e}, returning original image")
+            return image_bytes
+
 
     async def upload_to_gcs(self, image_bytes: bytes, destination_blob_name: str, content_type: str = "image/png") -> Optional[str]:
         """Uploads image bytes to GCS and returns signed URL."""
@@ -108,8 +208,19 @@ class ImageGenerationService:
         encoded = base64.b64encode(image_bytes).decode('utf-8')
         return f"data:image/png;base64,{encoded}"
     
-    async def save_image(self, image_bytes: bytes, prefix: str = "generated") -> Dict[str, str]:
-        """Save image using configured strategy (auto/base64/gcs)."""
+    async def save_image(self, image_bytes: bytes, prefix: str = "generated", add_watermark: bool = True) -> Dict[str, str]:
+        """
+        Save image using configured strategy (auto/base64/gcs).
+        
+        Args:
+            image_bytes: Image data
+            prefix: Filename prefix
+            add_watermark: Whether to add logo watermark (default: True)
+        """
+        # Add watermark if enabled
+        if add_watermark:
+            image_bytes = self.add_logo_watermark(image_bytes)
+        
         filename = f"{prefix}_{uuid.uuid4()}.png"
         image_size_kb = len(image_bytes) / 1024
         
@@ -461,34 +572,73 @@ Output: 1024x1024 image"""
         style: str = None,
         resolution: str = "2048x2048"
     ) -> str:
-        """Build comprehensive transformation prompt with strict preservation constraints"""
+        """Build comprehensive transformation prompt with STRICT preservation constraints"""
         
         style_guidance = f" in {style} style" if style else ""
         
         
         prompt = f"""Transform this room image: {transformation_description}{style_guidance}.
 
-❌ ABSOLUTELY NO CHANGES TO:
-1. Room dimensions (length, width, height)
-2. Window locations, sizes, and quantities
-3. Door locations, sizes, and quantities  
-4. Ceiling height and structure
-5. Floor plan layout
-6. Wall positions and angles
-7. Furniture placement (unless explicitly requested)
-8. Camera perspective and viewing angle
+🚫 CRITICAL RULES - ABSOLUTELY NO VIOLATIONS:
 
-✅ ONLY CHANGE (if requested):
-- Surface colors (walls, cabinets, furniture)
-- Surface materials (paint, tile, countertops)
-- Surface textures and patterns
-- Lighting fixture styles (not positions)
-- Decorative elements (curtains, art, accessories)
+1. EXACT ROOM DIMENSIONS:
+   - Keep EXACT same room size (do NOT expand or add floor space)
+   - Maintain EXACT wall positions and angles
+   - Keep EXACT ceiling height
+   - Preserve room shape and layout EXACTLY
+
+2. NO STRUCTURAL CHANGES:
+   - Window locations, sizes, quantities = UNCHANGED
+   - Door locations, sizes, quantities = UNCHANGED
+   - Built-ins, cabinets, fixtures = SAME positions
+   - Floor plan = IDENTICAL layout
+
+3. FURNITURE STRICT RULES:
+   - Count existing furniture pieces
+   - Show SAME NUMBER of furniture pieces (not more, not less)
+   - If 1 chair exists, show 1 chair (NOT 2 or 3)
+   - If 1 sofa exists, show 1 sofa in same general location
+   - DO NOT add extra seating, tables, or furniture
+   - Replace existing pieces only with similar-sized alternatives
+
+4. CAMERA & PERSPECTIVE:
+   - Keep EXACT same viewing angle
+   - Same perspective and framing
+   - Do NOT change room appearance through camera tricks
+
+✅ ONLY THESE CHANGES ALLOWED:
+- Paint colors on walls
+- Cabinet finishes and colors
+- Countertop materials
+- Flooring materials (same layout)
+- Window treatments (curtains, blinds)
+- Light fixture styles (same positions)
+- Fabric/upholstery on existing furniture
+- Artwork and decorative accessories within existing space
+
+❌ FORBIDDEN - WILL CAUSE ERRORS:
+- Adding square footage
+- Expanding room boundaries
+- Adding furniture that wasn't there
+- Creating extra chairs/sofas/tables
+- Making room look bigger
+- Changing furniture count
+- Moving walls or windows
+- Altering room shape
+
+VERIFICATION CHECKLIST:
+□ Room size = exactly same
+□ Furniture count = exactly same
+□ No extra space created
+□ No new furniture added
+□ Walls in same positions
+□ Windows/doors unchanged
 
 Resolution: {resolution}
-Quality: Maximum detail and realism
+Quality: Maximum realism
+Style: {style_guidance if style else "Maintain existing style"}
 
-Generate the transformation following ALL preservation rules strictly."""
+Generate transformation that strictly follows ALL preservation rules. Focus ONLY on interior finishes and design within the exact existing space."""
         
         return prompt
     

@@ -1,0 +1,176 @@
+{
+  "summary": {
+    "total_conversations": 953,
+    "category_breakdown": {
+      "plumbing": 371,
+      "walls_ceiling": 124,
+      "hvac": 117,
+      "general": 108,
+      "doors_windows": 89,
+      "electrical": 84,
+      "flooring": 37,
+      "outdoor": 9,
+      "kitchen_bathroom": 9,
+      "structural": 5
+    },
+    "pattern_breakdown": {
+      "advice_seeking": 641,
+      "how_to": 185,
+      "troubleshooting": 67,
+      "problem_description": 37,
+      "product_recommendation": 23
+    },
+    "subreddit_breakdown": {
+      "fixit": 221,
+      "HomeMaintenance": 210,
+      "Plumbing": 190,
+      "HomeImprovement": 170,
+      "DIY": 162
+    },
+    "workflow_mapping": {
+      "Fix & Repair": 251,
+      "Design Ideas": 88,
+      "Unclear / Other": 283,
+      "Installation Assessment": 67,
+      "Material Calculator": 25,
+      "Cost Estimator": 45,
+      "Fix & Repair (How-To)": 121,
+      "NEW: Design Ideas - Compare Mode": 17,
+      "Product Search / Fill Space": 39,
+      "VALIDATION/ASSESSMENT (Gap?)": 17
+    },
+    "keyword_insights": {
+      "urgency": 35,
+      "diy_interest": 82,
+      "validation_seeking": 163,
+      "cost_concern": 119,
+      "decision": 94
+    },
+    "question_type_distribution": {
+      "Urgency / Severity": 14,
+      "Diagnosis / Identification": 25,
+      "Cost / Budget": 47,
+      "Product Recommendation": 78,
+      "Decision / Comparison": 99,
+      "How-To / Instructions": 343,
+      "General Advice": 342,
+      "Validation / Reassurance": 5
+    },
+    "top_examples_by_question_type": {
+      "Urgency / Severity": [
+        "What I\u2019ve Learned After 10 Years Working in Garage Door Repair",
+        "New driveway issues\u2014advice?",
+        "Help! Why is there a little cup filled up with water from a pipe coming out of m",
+        "Overpressure appears to have broken things. Could use some help on next steps",
+        "Buying first home, chimney repairs needed, how urgent is this?"
+      ],
+      "Diagnosis / Identification": [
+        "Screws are all falling out of flat pack shelving as I'm building it - HELP?",
+        "Help with underfloor balancing issue",
+        "Lake facing concrete bulkhead repair? What is my way forward on this?",
+        "Need help identifying brass fitting before ball valve on 1 1/4\u201d well manifold an",
+        "Help Identifying Plumbing Components"
+      ],
+      "Cost / Budget": [
+        "Help! My washing machine is STILL staining my clothes.",
+        "Help! My washing machine is STILL staining my clothes.",
+        "Bought a 75 year old house\u2026that needs some help",
+        "Fence dispute/question (it hasn\u2019t even been built yet)",
+        "Help with pex pipe that goes through garage wall (I think)?"
+      ],
+      "Product Recommendation": [
+        "Help diagnosing/fixing Pocket Door",
+        "Recommendation for initial grooves for cable channel in hard plaster (not \"plast",
+        "Structural integrity and feedback on my bookshelf project",
+        "Trying to figure out lifting speed rack in chest freezer design, help needed",
+        "Crawlspace Nightmare- Please Help"
+      ],
+      "Decision / Comparison": [
+        "Advice on sewer scope inspection for a house we\u2019re buying",
+        "Help ensuring structural integrity of garage addition roof.",
+        "Help with newly installed pipes humming (water hammer?) (second post)",
+        "How to warm our back sunroom/addition",
+        "Need help fixing my kitchen faucet"
+      ],
+      "How-To / Instructions": [
+        "How can this door frame repair make it appear as though nothing has happened or ",
+        "How to make my gym floors sticky?",
+        "Removing plaster and drywalling - need advice",
+        "How to make my floors sticky?",
+        "How to fire my contractor?"
+      ],
+      "General Advice": [
+        "House, specifically, basement is trapping any source of heat easily - please hel",
+        "Help installing new flange",
+        "Help installing washer/dryer combo.",
+        "Floor Sloping Question",
+        "Are these big ticket repairs ($100k) or more manageable ($25k)"
+      ],
+      "Validation / Reassurance": [
+        "Advice needed. Is this salvageable or what can I do to fix this?",
+        "Need advice before a possible fire starts please",
+        "Advice needed for water pressure",
+        "Help! New crack in the ceiling",
+        "Help with hot water tank"
+      ]
+    }
+  },
+  "top_examples_by_question": {
+    "Urgency / Severity": [
+      "What I\u2019ve Learned After 10 Years Working in Garage Door Repair",
+      "New driveway issues\u2014advice?",
+      "Help! Why is there a little cup filled up with water from a pipe coming out of m",
+      "Overpressure appears to have broken things. Could use some help on next steps",
+      "Buying first home, chimney repairs needed, how urgent is this?"
+    ],
+    "Diagnosis / Identification": [
+      "Screws are all falling out of flat pack shelving as I'm building it - HELP?",
+      "Help with underfloor balancing issue",
+      "Lake facing concrete bulkhead repair? What is my way forward on this?",
+      "Need help identifying brass fitting before ball valve on 1 1/4\u201d well manifold an",
+      "Help Identifying Plumbing Components"
+    ],
+    "Cost / Budget": [
+      "Help! My washing machine is STILL staining my clothes.",
+      "Help! My washing machine is STILL staining my clothes.",
+      "Bought a 75 year old house\u2026that needs some help",
+      "Fence dispute/question (it hasn\u2019t even been built yet)",
+      "Help with pex pipe that goes through garage wall (I think)?"
+    ],
+    "Product Recommendation": [
+      "Help diagnosing/fixing Pocket Door",
+      "Recommendation for initial grooves for cable channel in hard plaster (not \"plast",
+      "Structural integrity and feedback on my bookshelf project",
+      "Trying to figure out lifting speed rack in chest freezer design, help needed",
+      "Crawlspace Nightmare- Please Help"
+    ],
+    "Decision / Comparison": [
+      "Advice on sewer scope inspection for a house we\u2019re buying",
+      "Help ensuring structural integrity of garage addition roof.",
+      "Help with newly installed pipes humming (water hammer?) (second post)",
+      "How to warm our back sunroom/addition",
+      "Need help fixing my kitchen faucet"
+    ],
+    "How-To / Instructions": [
+      "How can this door frame repair make it appear as though nothing has happened or ",
+      "How to make my gym floors sticky?",
+      "Removing plaster and drywalling - need advice",
+      "How to make my floors sticky?",
+      "How to fire my contractor?"
+    ],
+    "General Advice": [
+      "House, specifically, basement is trapping any source of heat easily - please hel",
+      "Help installing new flange",
+      "Help installing washer/dryer combo.",
+      "Floor Sloping Question",
+      "Are these big ticket repairs ($100k) or more manageable ($25k)"
+    ],
+    "Validation / Reassurance": [
+      "Advice needed. Is this salvageable or what can I do to fix this?",
+      "Need advice before a possible fire starts please",
+      "Advice needed for water pressure",
+      "Help! New crack in the ceiling",
+      "Help with hot water tank"
+    ]
+  }
+}

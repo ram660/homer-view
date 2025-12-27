@@ -3,7 +3,8 @@
  * Handles communication with PlumbingDiagnosticAgent backend
  */
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+// Use relative path in development to leverage Vite proxy (avoids CORS)
+const API_BASE = import.meta.env.VITE_API_URL?.replace('/api/v1', '') || '';
 
 export interface PlumbingMessage {
   role: 'user' | 'assistant';
@@ -29,11 +30,11 @@ export const plumbingChatAPI = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ user_id: userId })
     });
-    
+
     if (!response.ok) {
       throw new Error('Failed to start session');
     }
-    
+
     return response.json();
   },
 
@@ -48,22 +49,22 @@ export const plumbingChatAPI = {
     const formData = new FormData();
     formData.append('session_id', sessionId);
     formData.append('message', message);
-    
+
     if (images) {
       images.forEach((img, idx) => {
         formData.append('images', img);
       });
     }
-    
+
     const response = await fetch(`${API_BASE}/api/v1/plumbing/message`, {
       method: 'POST',
       body: formData
     });
-    
+
     if (!response.ok) {
       throw new Error('Failed to send message');
     }
-    
+
     return response.json();
   },
 
@@ -74,11 +75,11 @@ export const plumbingChatAPI = {
     const response = await fetch(`${API_BASE}/api/v1/plumbing/repair-guide/${sessionId}`, {
       method: 'POST'
     });
-    
+
     if (!response.ok) {
       throw new Error('Failed to get repair guide');
     }
-    
+
     return response.json();
   },
 
@@ -89,11 +90,11 @@ export const plumbingChatAPI = {
     const response = await fetch(`${API_BASE}/api/v1/plumbing/safety-assessment/${sessionId}`, {
       method: 'POST'
     });
-    
+
     if (!response.ok) {
       throw new Error('Failed to get safety assessment');
     }
-    
+
     return response.json();
   }
 };

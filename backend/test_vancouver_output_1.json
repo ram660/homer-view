@@ -1,0 +1,346 @@
+{
+  "project_summary": {
+    "project_type": "Hardwood Flooring Installation",
+    "room_type": "Living Room",
+    "complexity_level": "L3_PRO_ASSISTED",
+    "confidence_level": "LOW",
+    "image_limitations": "No photos provided. Estimates based on typical dimensions and industry standards. On-site measurement is critical."
+  },
+  "spatial_analysis": {
+    "reference_anchor_used": "Not applicable - no image provided.",
+    "anchor_pixel_measurement": "Not applicable.",
+    "scale_factor": "Not applicable.",
+    "dimensions": {
+      "length": "15 ft",
+      "width": "12 ft",
+      "total_area": "180 sq ft (ESTIMATE)",
+      "calculation_notes": "Room dimensions (12x15 ft) provided by user. No visual reference for verification. On-site measurement is critical. No obstacle deductions applied as specific room layout is unknown. Waste factors applied per material type."
+    }
+  },
+  "material_takeoff": [
+    {
+      "item_category": "Surface",
+      "item_name": "Hardwood Flooring",
+      "specifications": "Prefinished engineered or solid hardwood planks",
+      "quantity_base": "180.0 sq ft",
+      "waste_factor_applied": "12%",
+      "quantity_with_waste": "201.6 sq ft",
+      "purpose": "Primary flooring material for living room",
+      "budget_unit_cost": 4.0,
+      "mid_range_unit_cost": 7.5,
+      "premium_unit_cost": 12.5
+    },
+    {
+      "item_category": "Surface",
+      "item_name": "Flooring Underlayment",
+      "specifications": "Moisture barrier and/or sound-dampening pad",
+      "quantity_base": "201.6 sq ft",
+      "waste_factor_applied": "10%",
+      "quantity_with_waste": "221.76 sq ft",
+      "purpose": "Provides moisture protection, sound absorption, and minor subfloor leveling",
+      "budget_unit_cost": 0.3,
+      "mid_range_unit_cost": 0.65,
+      "premium_unit_cost": 1.25
+    },
+    {
+      "item_category": "Fastener",
+      "item_name": "Flooring Fasteners/Adhesive",
+      "specifications": "Flooring nails/staples or wood flooring adhesive",
+      "quantity_base": "1.0 unit (per project)",
+      "waste_factor_applied": "0%",
+      "quantity_with_waste": "1.0 unit",
+      "purpose": "Secure hardwood planks to subfloor",
+      "budget_unit_cost": 60.0,
+      "mid_range_unit_cost": 100.0,
+      "premium_unit_cost": 175.0
+    },
+    {
+      "item_category": "Surface",
+      "item_name": "Baseboards/Trim",
+      "specifications": "MDF, pine, or custom wood baseboards",
+      "quantity_base": "54.0 linear ft (perimeter)",
+      "waste_factor_applied": "10%",
+      "quantity_with_waste": "60.0 linear ft",
+      "purpose": "Finishes the edges of the room, covers expansion gaps",
+      "budget_unit_cost": 2.0,
+      "mid_range_unit_cost": 4.0,
+      "premium_unit_cost": 8.0
+    },
+    {
+      "item_category": "Surface",
+      "item_name": "Transition Strips",
+      "specifications": "T-molding or reducer strips",
+      "quantity_base": "6.0 linear ft (2 doorways)",
+      "waste_factor_applied": "10%",
+      "quantity_with_waste": "8.0 linear ft",
+      "purpose": "Connects hardwood flooring to adjacent flooring types at doorways",
+      "budget_unit_cost": 12.5,
+      "mid_range_unit_cost": 20.0,
+      "premium_unit_cost": 32.5
+    }
+  ],
+  "cost_estimates": {
+    "budget": {
+      "material_total": "$1,360 CAD",
+      "price_per_unit": "$7.56/sq ft",
+      "regional_multiplier_applied": "1.18x for Vancouver, BC"
+    },
+    "mid_range": {
+      "material_total": "$2,156 CAD",
+      "price_per_unit": "$11.98/sq ft"
+    },
+    "premium": {
+      "material_total": "$3,712 CAD",
+      "price_per_unit": "$20.62/sq ft"
+    },
+    "cost_breakdown_notes": "Material costs include hardwood flooring, underlayment, fasteners/adhesive, baseboards, and transition strips. Prices are estimates and subject to change. Regional multiplier applied to Budget tier materials for Vancouver, BC. Mid-range and Premium tiers reflect higher quality materials and are less impacted by regional multipliers."
+  },
+  "labor_costs": {
+    "diy_option": {
+      "estimated_hours": 100,
+      "skill_level_required": "intermediate",
+      "time_commitment": "3-4 weekends (approx. 80-120 hours)",
+      "difficulty_rating": "3/5 - Requires precision, patience, and proper tool usage. Subfloor preparation can add significant complexity.",
+      "learning_curve": "Moderate - Basic carpentry skills are beneficial. Learning to use a flooring nailer/stapler, miter saw, and dealing with tricky cuts around doorways/obstacles is required."
+    },
+    "professional_option": {
+      "estimated_cost_low": 4130.0,
+      "estimated_cost_high": 6832.0,
+      "typical_hourly_rate": 65.0,
+      "estimated_hours": 70.0,
+      "contractor_type": "Licensed Flooring Installer"
+    },
+    "cost_comparison": {
+      "diy_savings": 5837.4,
+      "diy_savings_percentage": 63.55,
+      "recommendation": "For a project of this size, DIY is feasible for experienced individuals, but professional installation ensures quality and speed, especially with solid hardwood or complex patterns. Consider professional installation for premium materials to protect your investment."
+    }
+  },
+  "tool_costs": {
+    "required_tools": [
+      {
+        "tool_name": "Flooring Nailer/Stapler",
+        "purchase_cost": 400.0,
+        "rental_cost_per_day": 60.0,
+        "rental_recommended": true,
+        "already_owned_likely": false,
+        "notes": "Essential for solid hardwood installation. Can be rented for significant savings."
+      },
+      {
+        "tool_name": "Miter Saw",
+        "purchase_cost": 300.0,
+        "rental_cost_per_day": 50.0,
+        "already_owned_likely": false,
+        "rental_recommended": true,
+        "notes": "For precise cuts on flooring planks and trim."
+      },
+      {
+        "tool_name": "Jigsaw",
+        "purchase_cost": 100.0,
+        "rental_cost_per_day": 20.0,
+        "rental_recommended": false,
+        "already_owned_likely": true,
+        "notes": "For intricate cuts around obstacles and doorways."
+      },
+      {
+        "tool_name": "Pry Bar & Rubber Mallet",
+        "purchase_cost": 40.0,
+        "rental_cost_per_day": 5.0,
+        "rental_recommended": false,
+        "already_owned_likely": true,
+        "notes": "For removing old flooring (if applicable) and tapping new planks into place."
+      },
+      {
+        "tool_name": "Tapping Block & Spacers",
+        "purchase_cost": 30.0,
+        "rental_cost_per_day": 0.0,
+        "rental_recommended": false,
+        "already_owned_likely": false,
+        "notes": "Used to create expansion gaps and ensure tight plank fit."
+      },
+      {
+        "tool_name": "Safety Glasses, Dust Mask, Knee Pads",
+        "purchase_cost": 50.0,
+        "rental_cost_per_day": 0.0,
+        "rental_recommended": false,
+        "already_owned_likely": true,
+        "notes": "Essential personal protective equipment."
+      }
+    ],
+    "total_tool_cost": {
+      "purchase_all": 920.0,
+      "rental_recommended": 430.0,
+      "assuming_basic_tools": 380.0
+    },
+    "basic_tools_assumed": [
+      "tape measure",
+      "level",
+      "utility knife",
+      "hammer",
+      "drill"
+    ],
+    "specialty_tools_needed": [
+      "flooring nailer/stapler",
+      "miter saw",
+      "tapping block",
+      "spacers"
+    ]
+  },
+  "additional_costs": {
+    "permits_and_fees": [
+      {
+        "item": "Building Permit",
+        "estimated_cost_low": 0.0,
+        "estimated_cost_high": 0.0,
+        "required": false,
+        "notes": "A permit is typically not required for installing new flooring unless structural changes are being made to the subfloor or joists, or if it's part of a larger renovation that requires a permit. Always check with your local Vancouver building authority."
+      }
+    ],
+    "disposal_and_cleanup": {
+      "low": 100.0,
+      "high": 300.0,
+      "notes": "Cost for disposing of old flooring (if any) and new material waste. This could involve curbside pickup, dumpster bag, or small dumpster rental."
+    },
+    "delivery_and_shipping": {
+      "low": 50.0,
+      "high": 150.0,
+      "notes": "Cost for bulk delivery of hardwood flooring and other materials from the retailer to your home."
+    },
+    "contingency": {
+      "low": 10.0,
+      "high": 20.0,
+      "notes": "Recommended percentage of total project cost to cover unforeseen issues like subfloor repairs, unexpected material damage, or additional tools."
+    }
+  },
+  "total_project_cost": {
+    "budget_diy": {
+      "low": 2079.0,
+      "high": 2244.0,
+      "currency": "CAD"
+    },
+    "budget_professional": {
+      "low": 6204.0,
+      "high": 6314.0,
+      "currency": "CAD"
+    },
+    "mid_range_diy": {
+      "low": 3261.4,
+      "high": 3433.9,
+      "currency": "CAD"
+    },
+    "mid_range_professional": {
+      "low": 7573.9,
+      "high": 10796.2,
+      "currency": "CAD"
+    },
+    "premium_professional": {
+      "low": 9950.4,
+      "high": 13192.8,
+      "currency": "CAD"
+    },
+    "notes": "Total project costs include materials, labor (DIY assumes tool rental/purchase, Pro assumes contractor labor), disposal, delivery, and a contingency fund. These are estimates and can vary based on specific material choices, subfloor conditions, and contractor rates."
+  },
+  "timeline_estimate": {
+    "diy": "3-4 weekends (approx. 80-120 hours total, including subfloor prep and trim work)",
+    "professional": "3-5 business days (assuming clear access and prepared subfloor)",
+    "factors_affecting_timeline": [
+      "Subfloor preparation (leveling, repairs)",
+      "Acclimation time for hardwood (typically 3-7 days)",
+      "Material availability and delivery schedules",
+      "Complexity of room layout (angles, obstacles)",
+      "Drying time for any adhesives or finishes (if site-finished)"
+    ],
+    "notes": "The timeline assumes a clear workspace. Subfloor issues or complex layouts will extend the project duration."
+  },
+  "product_sourcing": {
+    "search_queries": [
+      "engineered hardwood flooring Vancouver BC Home Depot",
+      "solid oak flooring RONA Vancouver",
+      "hardwood flooring suppliers Vancouver Windsor Plywood"
+    ],
+    "suggested_retailers": "Home Depot Canada (Vancouver, BC), RONA (Vancouver, BC), Windsor Plywood (Vancouver, BC)",
+    "online_options": [
+      "BuildDirect.com - bulk flooring discounts",
+      "Wayfair.ca - wide selection of flooring",
+      "LL Flooring (Lumber Liquidators) - check Canadian availability"
+    ]
+  },
+  "safety_observations": {
+    "immediate_hazards": null,
+    "potential_issues": [
+      "Potential for lead paint if existing trim is disturbed (pre-1978 home).",
+      "Asbestos risk if existing flooring (e.g., old vinyl tiles, linoleum backing) is disturbed (pre-1985 home).",
+      "Uneven or damaged subfloor can lead to tripping hazards or flooring failure.",
+      "Dust from cutting wood can be an irritant; ensure proper ventilation."
+    ],
+    "testing_recommended": [
+      "Test existing flooring/subfloor for asbestos if house built before 1985, especially if removal is planned.",
+      "Test existing paint for lead if house built before 1978 and trim will be removed/sanded."
+    ],
+    "ppe_required": [
+      "Safety glasses",
+      "Hearing protection (for saws/nailers)",
+      "N95 dust mask",
+      "Work gloves",
+      "Knee pads"
+    ]
+  },
+  "alternatives": [
+    {
+      "material_substitution": "Luxury Vinyl Plank (LVP) Flooring",
+      "cost_savings": "-$2.00 to -$10.00/sq ft (material only)",
+      "trade_offs": "LVP is more water-resistant, often easier to install (DIY-friendly), and generally more durable against scratches. However, it may not offer the same resale value or natural aesthetic as genuine hardwood.",
+      "recommended_for": "DIY Enthusiast, Homeowner (seeking durability and lower maintenance)"
+    },
+    {
+      "material_substitution": "Laminate Flooring",
+      "cost_savings": "-$3.00 to -$8.00/sq ft (material only)",
+      "trade_offs": "Laminate is a cost-effective option with good scratch resistance and a wide range of styles. It's generally less water-resistant than LVP and can sound hollow underfoot. Resale value is typically lower than hardwood.",
+      "recommended_for": "DIY Enthusiast, Homeowner (budget-conscious)"
+    },
+    {
+      "material_substitution": "Carpet",
+      "cost_savings": "-$5.00 to -$15.00/sq ft (material only, including installation)",
+      "trade_offs": "Carpet offers warmth, sound absorption, and comfort underfoot at a significantly lower cost. However, it is less durable, harder to clean, and generally has a shorter lifespan than hard surface flooring. Not ideal for high-traffic areas or allergy sufferers.",
+      "recommended_for": "Homeowner (seeking comfort and lowest initial cost)"
+    }
+  ],
+  "observations": {
+    "visible_conditions": [
+      "Project involves installing hardwood flooring in a 12x15 living room.",
+      "No existing conditions visible, assuming a stable subfloor for estimation purposes."
+    ],
+    "image_quality": "Not applicable - no image provided.",
+    "recommended_next_steps": [
+      "Conduct a thorough on-site measurement of the room, including doorways and any obstacles, to confirm dimensions.",
+      "Inspect the existing subfloor for levelness, moisture, and structural integrity. Address any issues before installation.",
+      "Obtain samples of desired hardwood flooring to assess color, finish, and quality in your home's lighting.",
+      "Get multiple quotes from licensed flooring professionals if considering professional installation.",
+      "Verify local building codes and permit requirements with the City of Vancouver."
+    ],
+    "accuracy_disclaimer": "This is a preliminary visual estimate based on image analysis only. All measurements have \u00b110-15% accuracy for HIGH confidence estimates, \u00b120%+ for MEDIUM/LOW confidence. Professional on-site measurement REQUIRED before purchasing materials. Labor costs, permits, disposal, and unforeseen condition allowances are estimates only and may vary significantly by location and project specifics. Verify all material compatibility with existing conditions. Follow manufacturer instructions and local building codes. For L3+ complexity projects, consultation with licensed professionals is mandatory.",
+    "accuracy_note": "All measurements and pricing are estimates based on image analysis. Professional on-site measurement required before purchasing. \u00b110-15% variance expected for HIGH confidence, \u00b120%+ for MEDIUM/LOW confidence estimates. Verify all local code requirements and permits."
+  },
+  "project_description": "Install hardwood flooring in a 12x15 living room",
+  "project_analysis": {
+    "project_type": "unknown",
+    "complexity_level": "unknown",
+    "estimated_square_footage": "unknown",
+    "key_tasks": [],
+    "skill_level_required": "unknown",
+    "difficulty_factors": [],
+    "project_category": "unknown",
+    "scope_assessment": "Unable to generate estimate (fallback)"
+  },
+  "material_costs": {
+    "primary_materials": [],
+    "secondary_materials": [],
+    "total_material_cost": {
+      "low": 0.0,
+      "high": 0.0,
+      "currency": "USD"
+    },
+    "cost_breakdown_notes": "Estimates unavailable; please get local quotes."
+  },
+  "product_search_queries": []
+}

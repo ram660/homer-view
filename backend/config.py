@@ -41,9 +41,11 @@ class Settings(BaseSettings):
     youtube_api_key: str = ""
     
     # Gemini thinking (google-genai SDK)
-    # - Gemini 2.5: use thinking_budget (0=off, -1=dynamic)
+    # NOTE: ThinkingConfig is ONLY supported by Gemini 3 Pro models
+    # Gemini 2.5 Flash does NOT support ThinkingConfig - these settings are ignored
+    # - Gemini 2.5: ThinkingConfig not supported (will cause API errors if used)
     # - Gemini 3 Pro: use thinking_level ("low"|"high")
-    enable_thinking_mode: bool = True
+    enable_thinking_mode: bool = False  # Disabled for Gemini 2.5 Flash
     gemini_include_thought_summaries: bool = False  # Do not expose chain-of-thought by default
     gemini_thinking_budget_quick: int = 0
     gemini_thinking_budget_medium: int = 1024
@@ -115,10 +117,32 @@ class Settings(BaseSettings):
     enable_diy_streaming: bool = True
     diy_context_ttl_seconds: int = 3600
     supported_project_types: List[str] = [
-        "kitchen", "bathroom", "garage", "basement", 
+        "kitchen", "bathroom", "garage", "basement",
         "exterior", "flooring", "painting", "general"
     ]
-    
+
+    # Service Timeouts and Retries
+    youtube_timeout: float = 60.0  # YouTube API timeout in seconds
+    max_tutorial_steps: int = 20  # Maximum tutorial steps to extract
+    cache_ttl: int = 3600  # Context cache TTL in seconds
+    max_retries: int = 3  # Maximum retries for API calls
+    retry_delay: float = 1.0  # Delay between retries in seconds
+
+    # Cost Prediction
+    default_labor_rate: float = 75.0  # Default labor rate per hour (CAD)
+
+    # Compliance Loop
+    compliance_max_iterations: int = 5  # Maximum compliance check iterations
+    compliance_confidence_threshold: float = 0.9  # Minimum confidence to pass
+
+    # Transformation Service
+    transformation_timeout: float = 120.0  # Image transformation timeout
+    transformation_max_retries: int = 3  # Max retries for transformations
+
+    # Session Management
+    session_ttl_seconds: int = 3600  # Session TTL (1 hour)
+    session_cleanup_interval: int = 300  # Cleanup old sessions every 5 minutes
+
     @property
     def cors_origins_list(self) -> list[str]:
         """Get CORS origins as a list"""

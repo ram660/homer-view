@@ -63,3 +63,12 @@ logs/
 .coverage
 htmlcov/
 .pytest_cache/
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Temporary reorganization files
+PROJECT_REORGANIZATION_PLAN.md
+REORGANIZATION_CHECKLIST.md

@@ -1,0 +1,119 @@
+{
+  "generated_at": "2025-12-25T14:05:59.616376",
+  "total_conversations": 953,
+  "data_sources": {
+    "reddit": 953
+  },
+  "workflow_priorities": [
+    {
+      "workflow": "Fix & Repair",
+      "percentage": 75.23609653725079,
+      "weighted_percentage": 75.23609653725079,
+      "priority": "CRITICAL"
+    },
+    {
+      "workflow": "Installation Assessment",
+      "percentage": 52.885624344176286,
+      "weighted_percentage": 52.885624344176286,
+      "priority": "CRITICAL"
+    },
+    {
+      "workflow": "Product Comparison",
+      "percentage": 30.325288562434416,
+      "weighted_percentage": 30.325288562434416,
+      "priority": "HIGH"
+    },
+    {
+      "workflow": "Buyer Report",
+      "percentage": 23.71458551941238,
+      "weighted_percentage": 23.71458551941238,
+      "priority": "MEDIUM"
+    },
+    {
+      "workflow": "Cost Estimator",
+      "percentage": 12.277019937040922,
+      "weighted_percentage": 12.277019937040922,
+      "priority": "STANDARD"
+    },
+    {
+      "workflow": "Space Filler",
+      "percentage": 11.85729275970619,
+      "weighted_percentage": 11.85729275970619,
+      "priority": "STANDARD"
+    },
+    {
+      "workflow": "Design Studio",
+      "percentage": 8.289611752360965,
+      "weighted_percentage": 8.289611752360965,
+      "priority": "STANDARD"
+    },
+    {
+      "workflow": "Material Calculator",
+      "percentage": 3.987408184679958,
+      "weighted_percentage": 3.987408184679958,
+      "priority": "STANDARD"
+    }
+  ],
+  "pain_points": [
+    {
+      "pain_point": "Uncertainty",
+      "count": 511,
+      "percentage": 53.62014690451207
+    },
+    {
+      "pain_point": "Fear of Mistakes",
+      "count": 82,
+      "percentage": 8.604407135362015
+    },
+    {
+      "pain_point": "Cost Concerns",
+      "count": 62,
+      "percentage": 6.505771248688353
+    },
+    {
+      "pain_point": "Material Waste",
+      "count": 38,
+      "percentage": 3.987408184679958
+    },
+    {
+      "pain_point": "DIY vs Pro",
+      "count": 0,
+      "percentage": 0.0
+    }
+  ],
+  "recommendations": {
+    "workflow_showcase_order": [
+      "Fix & Repair",
+      "Installation Assessment",
+      "Product Comparison"
+    ],
+    "hero_messaging": "Stop Guessing. Start Planning.",
+    "content_priorities": [
+      {
+        "workflow": "Fix & Repair",
+        "content_idea": "How to use Fix & Repair for home projects",
+        "priority": 75.23609653725079
+      },
+      {
+        "workflow": "Installation Assessment",
+        "content_idea": "How to use Installation Assessment for home projects",
+        "priority": 52.885624344176286
+      },
+      {
+        "workflow": "Product Comparison",
+        "content_idea": "How to use Product Comparison for home projects",
+        "priority": 30.325288562434416
+      },
+      {
+        "workflow": "Buyer Report",
+        "content_idea": "How to use Buyer Report for home projects",
+        "priority": 23.71458551941238
+      },
+      {
+        "workflow": "Cost Estimator",
+        "content_idea": "How to use Cost Estimator for home projects",
+        "priority": 12.277019937040922
+      }
+    ]
+  }
+}

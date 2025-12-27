@@ -4,7 +4,15 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        // Using Slate for a premium, technical neutral look
+        // HomerView.AI Brand Colors (from logo gradient)
+        brand: {
+          cyan: '#00D4FF',
+          blue: '#0099FF',
+          purple: '#9D4EDD',
+          magenta: '#FF006E',
+          coral: '#FF7C43',
+        },
+        // Using Slate for neutral grays (unchanged)
         slate: {
           50: '#F8FAFC',
           100: '#F1F5F9',
@@ -18,17 +26,44 @@ module.exports = {
           900: '#0F172A',
           950: '#020617',
         },
+        // Primary: Electric Blue (from logo)
         primary: {
-          50: "#EFF6FF",
-          100: "#DBEAFE",
-          200: "#BFDBFE",
-          300: "#93C5FD",
-          400: "#60A5FA",
-          500: "#3B82F6",
-          600: "#2563EB",
-          700: "#1D4ED8",
-          800: "#1E40AF",
-          900: "#1E3A8A",
+          50: "#E6F7FF",
+          100: "#CCEFFF",
+          200: "#99DFFF",
+          300: "#66CFFF",
+          400: "#33BFFF",
+          500: "#0099FF", // Brand Blue
+          600: "#0080DD",
+          700: "#0066BB",
+          800: "#004D99",
+          900: "#003377",
+        },
+        // Secondary: Purple (from logo)
+        secondary: {
+          50: "#F5EBFF",
+          100: "#EBD7FF",
+          200: "#D7AFFF",
+          300: "#C387FF",
+          400: "#AF5FFF",
+          500: "#9D4EDD", // Brand Purple
+          600: "#8B3BCF",
+          700: "#7928C1",
+          800: "#6720A3",
+          900: "#551885",
+        },
+        // Accent: Coral Orange (from logo)
+        accent: {
+          50: "#FFF3ED",
+          100: "#FFE7DB",
+          200: "#FFCFB7",
+          300: "#FFB793",
+          400: "#FF9F6F",
+          500: "#FF7C43", // Brand Coral
+          600: "#FF6621",
+          700: "#F05000",
+          800: "#CC4400",
+          900: "#A83800",
         },
         success: {
           50: '#ECFDF5',

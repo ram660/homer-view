@@ -12,6 +12,7 @@ import io
 import logging
 import json
 import re
+from utils.json_parser import extract_json_from_response
 
 logger = logging.getLogger(__name__)
 
@@ -155,38 +156,34 @@ Return ONLY valid JSON (no markdown):
     def _parse_classification_response(self, response_text: str) -> Dict:
         """
         Parse JSON from Gemini response, handling markdown code blocks.
-        
+
         Args:
             response_text: Raw response from Gemini
-            
+
         Returns:
             Parsed classification dict
         """
         try:
-            # Remove markdown code blocks if present
-            cleaned = response_text.strip()
-            if cleaned.startswith("```"):
-                # Extract content between ```json and ```
-                match = re.search(r'```(?:json)?\s*(\{.*?\})\s*```', cleaned, re.DOTALL)
-                if match:
-                    cleaned = match.group(1)
-                else:
-                    # Try to find any JSON object
-                    match = re.search(r'\{.*\}', cleaned, re.DOTALL)
-                    if match:
-                        cleaned = match.group(0)
-            
-            # Parse JSON
-            result = json.loads(cleaned)
-            
-            # Validate required fields
-            required = ["category", "dimension_score", "quality_score", "confidence", "reasoning"]
-            for field in required:
-                if field not in result:
-                    raise ValueError(f"Missing required field: {field}")
-            
-            return result
-            
+            # Use shared JSON parser utility
+            result = extract_json_from_response(response_text, fallback_schema={
+                "category": "unknown",
+                "dimension_score": 5,
+                "quality_score": 5,
+                "confidence": 0,
+                "reasoning": "Failed to parse response"
+            })
+
+            if result:
+                # Validate required fields
+                required = ["category", "dimension_score", "quality_score", "confidence", "reasoning"]
+                for field in required:
+                    if field not in result:
+                        raise ValueError(f"Missing required field: {field}")
+
+                return result
+            else:
+                raise ValueError("No result from JSON parser")
+
         except Exception as e:
             logger.warning(f"⚠️ Failed to parse classification JSON: {e}")
             logger.debug(f"Raw response: {response_text[:200]}...")

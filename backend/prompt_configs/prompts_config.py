@@ -23,7 +23,7 @@ class PromptTemplate:
     """Template for a prompt with metadata"""
     template: str
     description: str
-    model: str = "gemini-2.0-flash"
+    model: str = "gemini-2.5-flash"  # Updated to 2.5 Flash for Gemini-Native MVP
     temperature: float = 0.3
     max_tokens: Optional[int] = None
     
@@ -37,7 +37,7 @@ class IntakeVisionPrompts:
     
     dimension_extraction = PromptTemplate(
         description="Extract comprehensive room dimensions and spatial data using reference objects - supports multiple images",
-        model="gemini-2.0-flash",
+        model="gemini-2.5-flash-flash",
         temperature=0.2,
         template="""
 You are a **Precision Measurement & Spatial Analysis Specialist** analyzing these {room_type} image(s).
@@ -336,7 +336,7 @@ You are a **Precision Measurement & Spatial Analysis Specialist** analyzing thes
     
     hazard_detection = PromptTemplate(
         description="Comprehensive safety hazard detection for renovation projects - supports multiple images",
-        model="gemini-2.0-flash",
+        model="gemini-2.5-flash-flash",
         temperature=0.2,
         template="""
 You are a **Certified Home Inspector & Safety Auditor** (ASHI/InterNACHI standards) conducting a comprehensive safety assessment.
@@ -615,7 +615,7 @@ If NO hazards visible in any image, return:
     
     condition_assessment = PromptTemplate(
         description="Comprehensive condition assessment across all systems - supports multiple images",
-        model="gemini-2.0-flash",
+        model="gemini-2.5-flash-flash",
         temperature=0.2,
         template="""
 You are a **Senior Property Inspector & Building Analyst** (20+ years experience) conducting detailed condition assessment.
@@ -844,10 +844,10 @@ You are a **Senior Property Inspector & Building Analyst** (20+ years experience
         "cost_cad": <estimate>
       }}
     ],
-    "short_term_1_year": [{{"item": "", "cost_cad": 0}}],
-    "medium_term_1_3_years": [{{"item": "", "cost_cad": 0}}],
-    "long_term_3_plus_years": [{{"item": "", "cost_cad": 0}}],
-    "cosmetic_improvements": [{{"item": "", "cost_cad": 0}}]
+    "short_term_1_year": [{"item": "", "cost_cad": 0}],
+    "medium_term_1_3_years": [{"item": "", "cost_cad": 0}],
+    "long_term_3_plus_years": [{"item": "", "cost_cad": 0}],
+    "cosmetic_improvements": [{"item": "", "cost_cad": 0}]
   }},
   "value_impact_analysis": {{
     "current_condition_impact_on_value": "<positive|neutral|negative>",
@@ -903,7 +903,7 @@ class VisualTransformationPrompts:
     
     transformation_base = PromptTemplate(
         description="Base template for room transformation with dimension preservation",
-        model="gemini-2.0-flash",
+        model="gemini-2.5-flash-flash",
         temperature=0.3,
         template="""
 {dimension_lock}
@@ -949,7 +949,7 @@ The output image dimensions must exactly match the input image dimensions.
     
     dimension_lock_template = PromptTemplate(
         description="Dimension preservation constraints (with known dimensions)",
-        model="gemini-2.0-flash",
+        model="gemini-2.5-flash-flash",
         temperature=0.0,
         template="""
 DIMENSION LOCK (maintain these exact measurements):
@@ -963,7 +963,7 @@ DIMENSION LOCK (maintain these exact measurements):
     
     dimension_lock_no_measurements = PromptTemplate(
         description="Dimension preservation constraints (no known dimensions)",
-        model="gemini-2.0-flash",
+        model="gemini-2.5-flash-flash",
         temperature=0.0,
         template="""
 DIMENSION LOCK:
@@ -975,7 +975,7 @@ DIMENSION LOCK:
     
     camera_position_standard = PromptTemplate(
         description="Standard camera position for transformations",
-        model="gemini-2.0-flash",
+        model="gemini-2.5-flash-flash",
         temperature=0.0,
         template="""
 CAMERA POSITION:
@@ -988,7 +988,7 @@ CAMERA POSITION:
     
     lighting_natural_day = PromptTemplate(
         description="Natural daylight lighting requirements",
-        model="gemini-2.0-flash",
+        model="gemini-2.5-flash-flash",
         temperature=0.0,
         template="""
 LIGHTING:
@@ -1002,7 +1002,7 @@ LIGHTING:
     
     image_analysis = PromptTemplate(
         description="Comprehensive multi-image analysis for spatial data, materials, objects, and renovation planning",
-        model="gemini-2.0-flash",
+        model="gemini-2.5-flash-flash",
         temperature=0.2,
         template="""
 You are a **Visual Analysis AI Specialist** trained in interior design, construction estimation, and spatial measurement.
@@ -1180,7 +1180,7 @@ If brands visible:
     }},
     "room_layout": {{
       "shape": "<rectangular|L-shaped|galley|U-shaped|irregular>",
-      "nooks_alcoves": [{{"type": "", "dimensions": ""}}],
+      "nooks_alcoves": [{"type": "", "dimensions": ""}],
       "traffic_flow_rating": "excellent|good|fair|poor",
       "usable_space_percentage": <0-100>
     }},
@@ -1280,7 +1280,7 @@ If brands visible:
       "market_data": {{
         "availability": "readily_available|specialty_order|discontinued|vintage",
         "cost_indicator": "$|$$|$$$|$$$$",
-        "typical_price_range_cad_per_sqft": {{"low": <>, "high": <>}},
+        "typical_price_range_cad_per_sqft": {"low": <>, "high": <>},
         "installation_complexity": "DIY_friendly|intermediate|professional_required"
       }},
       "replacement_compatibility": {{
@@ -1307,7 +1307,7 @@ If brands visible:
         "undertones": "<warm|cool|neutral>"
       }}
     ],
-    "accent_colors": [{{"color_name": "", "hex_code": ""}}],
+    "accent_colors": [{"color_name": "", "hex_code": ""}],
     "color_scheme_type": "<monochromatic|analogous|complementary|triadic|neutral>",
     "color_temperature": "<warm|cool|balanced>",
     "color_harmony_score": <0-10>,
@@ -1389,7 +1389,7 @@ If brands visible:
       "efficiency_score": <0-10>,
       "workflow_analysis": "<description of how space functions>",
       "ergonomic_concerns": ["<issues with comfort/usability>"],
-      "wasted_space": [{{"location": "", "area_m2": "", "potential_use": ""}}]
+      "wasted_space": [{"location": "", "area_m2": "", "potential_use": ""}]
     }},
     "storage_analysis": {{
       "storage_adequacy": "abundant|adequate|limited|insufficient",
@@ -1425,8 +1425,8 @@ If brands visible:
         "roi_potential": "high|medium|low"
       }}
     ],
-    "medium_projects": [{{"project": "", "cost_cad": 0, "time_weeks": 0}}],
-    "major_renovations": [{{"project": "", "cost_cad": 0, "time_weeks": 0}}],
+    "medium_projects": [{"project": "", "cost_cad": 0, "time_weeks": 0}],
+    "major_renovations": [{"project": "", "cost_cad": 0, "time_weeks": 0}],
     "layout_reconfiguration_possibilities": [
       {{
         "modification": "<remove wall|add island|etc>",
@@ -1474,7 +1474,7 @@ class CompliancePrompts:
     
     code_search_query = PromptTemplate(
         description="Generate Google Search query for building codes",
-        model="gemini-2.0-flash",
+        model="gemini-2.5-flash-flash",
         temperature=0.1,
         template="""
 Generate a precise Google Search query to find {code_category} building codes for {location}.
@@ -1489,7 +1489,7 @@ Return ONLY the search query text (no explanation):
     
     code_validation = PromptTemplate(
         description="Validate project against building codes",
-        model="gemini-2.0-flash",
+        model="gemini-2.5-flash-flash",
         temperature=0.2,
         template="""
 You are a **Building Code Compliance Officer** reviewing this {project_type} project.
@@ -1529,7 +1529,7 @@ class CostEstimationPrompts:
     
     material_calculation = PromptTemplate(
         description="Comprehensive material quantity calculations with multi-trade coordination - uses code execution",
-        model="gemini-2.0-flash",
+        model="gemini-2.5-flash-flash",
         temperature=0.1,
         template="""
 You are a **Professional Construction Estimator & Quantity Surveyor** with 15+ years experience calculating precise material takeoffs.
@@ -2221,7 +2221,7 @@ Based on code execution results, apply these unit costs:
     
     pricing_validation = PromptTemplate(
         description="Validate material pricing against market rates",
-        model="gemini-2.0-flash",
+        model="gemini-2.5-flash-flash",
         temperature=0.1,
         template="""
 You are a **Procurement Specialist** validating material pricing.
@@ -2265,7 +2265,7 @@ class ProductSourcingPrompts:
     
     product_search_query = PromptTemplate(
         description="Generate retailer search URLs for materials",
-        model="gemini-2.0-flash",
+        model="gemini-2.5-flash-flash",
         temperature=0.1,
         template="""
 Generate search URLs for finding "{material_name}" at major retailers.
@@ -2287,7 +2287,7 @@ Return JSON with retailer links:
     
     tutorial_recommendations = PromptTemplate(
         description="Recommend DIY tutorial videos",
-        model="gemini-2.0-flash",
+        model="gemini-2.5-flash-flash",
         temperature=0.2,
         template="""
 Recommend top 3 DIY tutorial videos for: {task_description}
@@ -2325,7 +2325,7 @@ class ValidationPrompts:
     
     dimension_accuracy_check = PromptTemplate(
         description="Validate extracted dimensions for accuracy",
-        model="gemini-2.0-flash",
+        model="gemini-2.5-flash-flash",
         temperature=0.1,
         template="""
 Review these extracted dimensions for accuracy:
@@ -2358,7 +2358,7 @@ class DesignStudioPrompts:
     
     transformation_builder = PromptTemplate(
         description="Build transformation prompt with compliance constraints",
-        model="gemini-2.0-flash",
+        model="gemini-2.5-flash-flash",
         temperature=0.3,
         template="""
 Transform this {room_type} according to: {user_vision}
@@ -2500,7 +2500,7 @@ class CostAnalysisPrompts:
     
     renovation_cost_estimate = PromptTemplate(
         description="Analyze before/after images for cost estimation (Vancouver, BC market)",
-        model="gemini-2.0-flash",
+        model="gemini-2.5-flash-flash",
         temperature=0.3,
         template="""You are a professional renovation cost estimator specializing in the Vancouver, BC market. Analyze these before and after images, BUT PRIORITIZE THE USER'S DESCRIPTION.
 
@@ -2580,7 +2580,7 @@ Provide a detailed renovation analysis in the following JSON format:
     
     palette_extraction = PromptTemplate(
         description="Extract color palette and materials from room image",
-        model="gemini-2.0-flash",
+        model="gemini-2.5-flash-flash",
         temperature=0.2,
         template="""Analyze this interior space and extract:
 1. Color palette (list 5-7 dominant colors with names and hex codes)

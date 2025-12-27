@@ -29,13 +29,13 @@ class TestPromptTemplate:
         """Test creating a PromptTemplate"""
         template = PromptTemplate(
             description="Test prompt",
-            model="gemini-2.0-flash",
+            model="gemini-2.5-flash-flash",
             temperature=0.5,
             template="Hello {name}, welcome to {location}!"
         )
         
         assert template.description == "Test prompt"
-        assert template.model == "gemini-2.0-flash"
+        assert template.model == "gemini-2.5-flash-flash"
         assert template.temperature == 0.5
         assert "{name}" in template.template
     
@@ -43,7 +43,7 @@ class TestPromptTemplate:
         """Test formatting a prompt with variables"""
         template = PromptTemplate(
             description="Greeting",
-            model="gemini-2.0-flash",
+            model="gemini-2.5-flash-flash",
             temperature=0.3,
             template="Hello {name}, you are in {location}."
         )
@@ -55,7 +55,7 @@ class TestPromptTemplate:
         """Test that missing variables raise KeyError"""
         template = PromptTemplate(
             description="Test",
-            model="gemini-2.0-flash",
+            model="gemini-2.5-flash-flash",
             temperature=0.3,
             template="Hello {name}"
         )
@@ -110,7 +110,7 @@ class TestIntakeVisionPrompts:
         prompt = PROMPTS.intake_vision.condition_assessment
         
         assert isinstance(prompt, PromptTemplate)
-        assert prompt.model == "gemini-2.0-flash"
+        assert prompt.model == "gemini-2.5-flash-flash"
 
 
 class TestVisualTransformationPrompts:

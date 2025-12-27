@@ -34,6 +34,8 @@ pydantic-settings>=2.1.0
 
 # Image Processing (for IntakeVisionAgent)
 Pillow>=10.1.0
+opencv-python>=4.8.0  # For blur detection in upscaling
+numpy>=1.24.0  # For image processing
 
 # Database
 sqlalchemy>=2.0.23

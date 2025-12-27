@@ -52,7 +52,7 @@ app.add_middleware(
 
 from api.adk_router import router as adk_router
 from api.upload_router import router as upload_router
-from api.compat_router import router as compat_router
+from api.guide_router import router as guide_router
 from api.image_router import router as image_router
 from api.plumbing_router import router as plumbing_router  # NEW: Plumbing chatbot
 from api.chat_router import router as chat_router  # NEW: Chat with AI agents
@@ -60,10 +60,13 @@ from api.project_router import router as project_router  # NEW: Project manageme
 from api.design_router import router as design_router  # NEW: Design, contractors, community
 from api.gallery_router import router as gallery_router  # NEW: Gallery/creations
 from api.unified_project_plan import router as unified_router  # NEW: Unified Intelligence System
+from api.studio_router import router as studio_router  # NEW: Studio workflows (staging, unstaging, etc.)
+from api.sourcing_router import router as sourcing_router  # NEW: Smart Sourcing (Gemini URL context)
+from api.workflows_router import router as workflows_router  # NEW: Specialized workflow mini-apps
 
 app.include_router(adk_router, prefix="/api/v1")
 app.include_router(upload_router, prefix="/api/v1")
-app.include_router(compat_router, prefix="/api/v1")  # Compatibility endpoints
+app.include_router(guide_router, prefix="/api/v1", tags=["guide"])  # DIY Guide generation
 app.include_router(image_router)  # Image generation endpoints (already has /api/v1 prefix)
 app.include_router(plumbing_router, prefix="/api/v1")  # NEW: Plumbing diagnostic chatbot
 app.include_router(chat_router, prefix="/api/v1")  # NEW: AI Chat service
@@ -71,6 +74,9 @@ app.include_router(project_router, prefix="/api/v1")  # NEW: Project management
 app.include_router(design_router, prefix="/api/v1")  # NEW: Design & Community
 app.include_router(gallery_router)  # NEW: Gallery (already has /api/v1 prefix)
 app.include_router(unified_router, prefix="/api/v1")  # NEW: Unified Intelligence System
+app.include_router(studio_router)  # NEW: Studio workflows (already has /api/v1 prefix)
+app.include_router(sourcing_router)  # NEW: Smart Sourcing (already has /api/v1 prefix)
+app.include_router(workflows_router)  # NEW: Workflows (already has /api/v1 prefix)
 
 logger.info("✅ ADK router registered at /api/v1/adk")
 logger.info("✅ Upload router registered at /api/v1/upload")
@@ -82,6 +88,9 @@ logger.info("✅ Project router registered at /api/v1/projects")  # NEW
 logger.info("✅ Design router registered at /api/v1/design, /api/v1/contractors, /api/v1/community")  # NEW
 logger.info("✅ Gallery router registered at /api/v1/gallery")  # NEW
 logger.info("✅ Unified Intelligence router registered at /api/v1/unified")  # NEW
+logger.info("✅ Studio router registered at /api/v1/studio")  # NEW
+logger.info("✅ Smart Sourcing router registered at /api/v1/sourcing")  # NEW
+logger.info("✅ Workflows router registered at /api/v1/workflows")  # NEW
 
 
 # ============================================================================

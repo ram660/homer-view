@@ -8,6 +8,7 @@ class Message(BaseModel):
     content: str
     timestamp: float = Field(default_factory=lambda: datetime.now().timestamp())
     images: Optional[List[str]] = None  # List of image IDs or URLs
+    image_analysis: Optional[Dict[str, Any]] = None  # Store analysis results for context persistence
 
 class ProjectState(BaseModel):
     current_phase: str = "planning"  # planning, materials, demolition, construction, finishing, complete

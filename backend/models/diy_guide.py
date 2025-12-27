@@ -95,11 +95,16 @@ class Material(BaseModel):
     quantity: str
     purpose: Optional[str] = None  # Optional since LLM might not always include it
     estimated_cost: Optional[float] = None  # LLM estimate (fallback)
-    
+
     # Real-time pricing (NEW - Phase 3)
     actual_price_range: Optional[Dict[str, float]] = None  # {min, max, avg}
     supplier_links: List[SupplierLink] = []  # Buy now links
     price_sources: List[PriceSource] = []  # Price verification
+
+    # Code Execution (NEW - Gemini-Native MVP)
+    calculation_code: Optional[str] = None  # Python code used for calculation
+    calculation_result: Optional[str] = None  # Execution result
+    calculation_method: Optional[str] = None  # "code_execution" or "llm_estimate"
     
     @classmethod
     def __get_validators__(cls):

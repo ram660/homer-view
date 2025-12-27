@@ -23,6 +23,7 @@ from models.enhanced_analysis import (
     SkillLevelAssessment
 )
 from config import settings
+from utils.json_parser import extract_json_from_response
 
 logger = logging.getLogger(__name__)
 
@@ -32,7 +33,7 @@ class EnhancedImageAnalyzer:
     
     def __init__(self):
         """Initialize analyzer with Gemini model"""
-        self.model = genai.GenerativeModel("gemini-2.0-flash-exp")
+        self.model = genai.GenerativeModel("gemini-2.5-flash-image")
         logger.info("Enhanced Image Analyzer initialized")
     
     async def analyze_comprehensive(
@@ -248,8 +249,17 @@ IMPORTANT: Return ONLY the JSON, no markdown code blocks or extra text."""
                     response_mime_type="application/json"
                 )
             )
-            
-            result = json.loads(response.text)
+
+            # Use shared JSON parser utility
+            result = extract_json_from_response(response.text, fallback_schema={
+                "scene": {},
+                "damage": {"damages": []},
+                "materials": {},
+                "safety": {},
+                "structural": {},
+                "cost_pre_estimation": {},
+                "skill_level": {}
+            })
             logger.info(f"Core analysis completed: {len(result.get('damage', {}).get('damages', []))} damages identified")
             return result
             

@@ -96,7 +96,7 @@ Format repair guides as:
         """Initialize the plumbing diagnostic agent."""
         self.client = get_gemini_client()
         self.firestore = get_firestore_service()
-        self.vision_model = "gemini-2.0-flash-exp"  # Best for vision
+        self.vision_model = "gemini-2.5-flash-image"  # Best for vision
         self.chat_model = "gemini-2.5-flash"  # Fast + context window
         
         logger.info("🔧 PlumbingDiagnosticAgent initialized")

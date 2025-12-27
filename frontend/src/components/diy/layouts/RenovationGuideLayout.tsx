@@ -1,7 +1,7 @@
 /**
  * Renovation Guide Layout
  * Optimized for renovation/remodel projects
- * Features: Before/after comparison, timeline view, material calculator
+ * Features: Before/after comparison, timeline view, material calculator, code execution display
  */
 
 import React, { useState } from 'react';
@@ -9,6 +9,10 @@ import { DIYGuide, ProjectDimensions, ImageContext } from '../../../hooks/useDIY
 import { ImageLightbox } from '../ImageLightbox';
 import { ImageAnalysisDisplay } from '../ImageAnalysisDisplay';
 import { EnhancedAnalysisCard } from '../EnhancedAnalysisCard';
+import { MaterialCardWithCode } from '../MaterialCardWithCode';
+import { BuildingCodeCard } from '../BuildingCodeCard';
+import { CostSummaryCard } from '../CostSummaryCard';
+import { Sparkles } from 'lucide-react';
 
 interface RenovationGuideLayoutProps {
   guide: DIYGuide;
@@ -18,12 +22,12 @@ interface RenovationGuideLayoutProps {
   isStreaming?: boolean;
 }
 
-export const RenovationGuideLayout: React.FC<RenovationGuideLayoutProps> = ({ 
-  guide, 
+export const RenovationGuideLayout: React.FC<RenovationGuideLayoutProps> = ({
+  guide,
   stepImages = {},
   dimensions,
   imageContexts,
-  isStreaming = false 
+  isStreaming = false
 }) => {
   const [beforeAfterSlider, setBeforeAfterSlider] = useState(50);
   const [activeDay, setActiveDay] = useState(1);
@@ -38,6 +42,24 @@ export const RenovationGuideLayout: React.FC<RenovationGuideLayoutProps> = ({
 
   return (
     <div className="renovation-guide-layout">
+      {/* Context Awareness Indicator */}
+      <div style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: '0.5rem',
+        padding: '0.5rem 1rem',
+        background: 'linear-gradient(135deg, #f3e7ff 0%, #e9d5ff 100%)',
+        borderRadius: '9999px',
+        border: '1px solid #d8b4fe',
+        marginBottom: '1.5rem',
+        width: 'fit-content'
+      }}>
+        <Sparkles style={{ width: '1rem', height: '1rem', color: '#9333ea' }} />
+        <span style={{ fontSize: '0.875rem', fontWeight: 500, color: '#7e22ce' }}>
+          Context: {guide.title || 'Renovation Project'}
+        </span>
+      </div>
+
       {/* Spatial Analysis */}
       {dimensions && (
         <div className="analysis-section" style={{ marginBottom: '2rem' }}>
@@ -66,33 +88,33 @@ export const RenovationGuideLayout: React.FC<RenovationGuideLayoutProps> = ({
             <h2 className="section-title">Your Vision: Before & After</h2>
             <div className="before-after-slider">
               <div className="image-container">
-                <img 
-                  src={guide.transformation_before_image} 
-                  alt="Before" 
+                <img
+                  src={guide.transformation_before_image}
+                  alt="Before"
                   className="before-image"
                 />
-                <div 
-                  className="after-overlay" 
+                <div
+                  className="after-overlay"
                   style={{ clipPath: `inset(0 ${100 - beforeAfterSlider}% 0 0)` }}
                 >
-                  <img 
-                    src={guide.transformation_after_image} 
-                    alt="After" 
+                  <img
+                    src={guide.transformation_after_image}
+                    alt="After"
                     className="after-image"
                   />
                 </div>
-                <div 
-                  className="slider-handle" 
+                <div
+                  className="slider-handle"
                   style={{ left: `${beforeAfterSlider}%` }}
                 >
                   <div className="handle-line" />
                   <div className="handle-circle">⟷</div>
                 </div>
               </div>
-              <input 
-                type="range" 
-                min="0" 
-                max="100" 
+              <input
+                type="range"
+                min="0"
+                max="100"
                 value={beforeAfterSlider}
                 onChange={(e) => setBeforeAfterSlider(Number(e.target.value))}
                 className="slider-input"
@@ -155,7 +177,7 @@ export const RenovationGuideLayout: React.FC<RenovationGuideLayoutProps> = ({
               <div className="timeline-step-content">
                 <h3 className="timeline-step-title">{step.title}</h3>
                 <p className="timeline-step-time">⏱️ {step.estimated_time_minutes} min</p>
-                
+
                 {stepImages[step.step_number] && (
                   <div
                     className="timeline-step-image-container clickable"
@@ -216,7 +238,7 @@ export const RenovationGuideLayout: React.FC<RenovationGuideLayoutProps> = ({
                       className="step-video-link"
                     >
                       <svg className="play-icon" width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M8 5v14l11-7z"/>
+                        <path d="M8 5v14l11-7z" />
                       </svg>
                       <span>Watch how to do this step</span>
                       <svg className="external-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
@@ -231,25 +253,14 @@ export const RenovationGuideLayout: React.FC<RenovationGuideLayoutProps> = ({
         </div>
       </div>
 
-      {/* Building Code Compliance */}
+      {/* Building Code Compliance with Clickable Sources */}
       {guide.building_codes_checked && guide.building_codes_checked.length > 0 && (
         <div className="building-codes-section">
           <h2 className="section-title">📋 Building Code Compliance</h2>
-          <p className="section-subtitle">Important code requirements for your project</p>
-          <div className="code-requirements-grid">
+          <p className="section-subtitle">Important code requirements for your project (verified with Google Search)</p>
+          <div className="code-requirements-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: '1rem' }}>
             {guide.building_codes_checked.map((code: any, idx: number) => (
-              <div key={idx} className="code-requirement-card">
-                <div className="code-reference">{code.code_reference || code}</div>
-                {code.requirement && (
-                  <div className="code-requirement">{code.requirement}</div>
-                )}
-                {code.why_it_matters && (
-                  <div className="code-reason">
-                    <span className="reason-icon">ℹ️</span>
-                    {code.why_it_matters}
-                  </div>
-                )}
-              </div>
+              <BuildingCodeCard key={idx} code={code} index={idx} />
             ))}
           </div>
         </div>
@@ -328,135 +339,25 @@ export const RenovationGuideLayout: React.FC<RenovationGuideLayoutProps> = ({
           <h2 className="section-title">🛠️ Everything You Need Before Starting</h2>
           <p className="section-subtitle">Gather these materials, tools, and safety gear before you begin</p>
 
-          {/* Cost Summary */}
+          {/* Enhanced Cost Summary */}
           {guide.things_you_need.estimated_total_cost && (
-            <div className="cost-summary-card">
-              <div className="cost-summary-content">
-                <div className="cost-item">
-                  <span className="cost-label">Total Estimated Cost:</span>
-                  <span className="cost-value">${guide.things_you_need.estimated_total_cost.toFixed(2)}</span>
-                </div>
-                <div className="cost-comparison">
-                  <div className="cost-item-small">
-                    <span className="cost-label-small">DIY:</span>
-                    <span className="cost-value-small">${guide.estimated_cost_diy.toFixed(0)}</span>
-                  </div>
-                  <div className="cost-item-small">
-                    <span className="cost-label-small">Professional:</span>
-                    <span className="cost-value-small">${guide.estimated_cost_professional.toFixed(0)}</span>
-                  </div>
-                  <div className="savings-badge">
-                    Save ${(guide.estimated_cost_professional - guide.estimated_cost_diy).toFixed(0)}!
-                  </div>
-                </div>
-              </div>
+            <div style={{ marginBottom: '2rem' }}>
+              <CostSummaryCard
+                totalCost={guide.things_you_need.estimated_total_cost}
+                diyCost={guide.estimated_cost_diy}
+                professionalCost={guide.estimated_cost_professional}
+                materials={guide.things_you_need.materials || []}
+              />
             </div>
           )}
 
-          {/* Materials */}
+          {/* Materials with Code Execution Display */}
           {guide.things_you_need.materials && guide.things_you_need.materials.length > 0 && (
             <div className="materials-subsection">
               <h3 className="subsection-title">📦 Materials</h3>
-              <div className="materials-grid">
+              <div className="materials-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1rem' }}>
                 {guide.things_you_need.materials.map((material: any, idx: number) => (
-                  <div key={idx} className="material-card">
-                    <div className="material-header">
-                      <div className="material-name">{material.item || material.name}</div>
-                      {material.estimated_cost && (
-                        <div className="material-cost">${material.estimated_cost.toFixed(2)}</div>
-                      )}
-                    </div>
-                    {material.quantity && (
-                      <div className="material-quantity">Qty: {material.quantity}</div>
-                    )}
-                    {material.purpose && (
-                      <div className="material-purpose">{material.purpose}</div>
-                    )}
-
-                    {/* Standard Product Links */}
-                    <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem', flexWrap: 'wrap' }}>
-                      <a
-                        href={`https://www.homedepot.ca/search?q=${encodeURIComponent(material.item || material.name)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{
-                          background: '#f96302',
-                          color: 'white',
-                          padding: '0.375rem 0.75rem',
-                          borderRadius: '6px',
-                          fontSize: '0.8125rem',
-                          fontWeight: '600',
-                          textDecoration: 'none',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.25rem'
-                        }}
-                      >
-                        🏠 Home Depot
-                      </a>
-                      <a
-                        href={`https://www.lowes.ca/search?searchTerm=${encodeURIComponent(material.item || material.name)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{
-                          background: '#004990',
-                          color: 'white',
-                          padding: '0.375rem 0.75rem',
-                          borderRadius: '6px',
-                          fontSize: '0.8125rem',
-                          fontWeight: '600',
-                          textDecoration: 'none',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.25rem'
-                        }}
-                      >
-                        🔨 Lowes
-                      </a>
-                      <a
-                        href={`https://www.amazon.ca/s?k=${encodeURIComponent(material.item || material.name)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{
-                          background: '#ff9900',
-                          color: '#232f3e',
-                          padding: '0.375rem 0.75rem',
-                          borderRadius: '6px',
-                          fontSize: '0.8125rem',
-                          fontWeight: '600',
-                          textDecoration: 'none',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.25rem'
-                        }}
-                      >
-                        📦 Amazon
-                      </a>
-                    </div>
-
-                    {/* Product Links */}
-                    {material.supplier_links && material.supplier_links.length > 0 && (
-                      <div className="supplier-links">
-                        <div className="supplier-links-label">Buy from:</div>
-                        {material.supplier_links.map((link: any, linkIdx: number) => (
-                          <a
-                            key={linkIdx}
-                            href={link.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="supplier-link"
-                          >
-                            <span className="supplier-name">{link.name}</span>
-                            {link.price && <span className="supplier-price">${link.price.toFixed(2)}</span>}
-                            {link.in_stock && <span className="in-stock-badge">In Stock</span>}
-                            <svg className="external-link-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                            </svg>
-                          </a>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                  <MaterialCardWithCode key={idx} material={material} index={idx} />
                 ))}
               </div>
             </div>
@@ -558,12 +459,12 @@ function calculateTimeline(steps: any[]): Array<{ day: number; steps: any[]; tot
   let currentDay = 1;
   let currentDayTime = 0;
   let currentDaySteps: any[] = [];
-  
+
   const MAX_HOURS_PER_DAY = 8;
 
   steps.forEach((step) => {
     const stepTime = step.estimated_time_minutes || 30;
-    
+
     if (currentDayTime + stepTime > MAX_HOURS_PER_DAY * 60 && currentDaySteps.length > 0) {
       timeline.push({
         day: currentDay,
@@ -574,7 +475,7 @@ function calculateTimeline(steps: any[]): Array<{ day: number; steps: any[]; tot
       currentDayTime = 0;
       currentDaySteps = [];
     }
-    
+
     currentDaySteps.push(step);
     currentDayTime += stepTime;
   });

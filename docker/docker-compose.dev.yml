@@ -1,0 +1,146 @@
+version: '3.8'
+
+services:
+  # PostgreSQL with pgvector extension
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: homeview_postgres_dev
+    environment:
+      POSTGRES_DB: homeview_memory
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: dev_password
+      POSTGRES_INITDB_ARGS: "-E UTF8"
+    ports:
+      - "5432:5432"
+    volumes:
+      # Initialize schema on first run
+      - ./docs/GCP_ALLOYDB_SCHEMA.sql:/docker-entrypoint-initdb.d/01-schema.sql
+      # Persistent data
+      - postgres_data:/var/lib/postgresql/data
+      # Custom PostgreSQL config
+      - ./config/postgresql.conf:/etc/postgresql/postgresql.conf
+    command: >
+      postgres
+      -c shared_preload_libraries=vector
+      -c max_connections=200
+      -c shared_buffers=256MB
+      -c effective_cache_size=1GB
+      -c maintenance_work_mem=64MB
+      -c checkpoint_completion_target=0.9
+      -c wal_buffers=16MB
+      -c default_statistics_target=100
+      -c random_page_cost=1.1
+      -c effective_io_concurrency=200
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d homeview_memory"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - homeview_network
+
+  # Redis for caching embeddings and session data
+  redis:
+    image: redis:7-alpine
+    container_name: homeview_redis_dev
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - homeview_network
+
+  # Firestore Emulator for session state
+  firestore:
+    image: google/cloud-sdk:latest
+    container_name: homeview_firestore_dev
+    command: >
+      sh -c "gcloud emulators firestore start
+      --host-port=0.0.0.0:8080
+      --project=homeview-dev"
+    ports:
+      - "8080:8080"
+    environment:
+      - FIRESTORE_PROJECT_ID=homeview-dev
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - homeview_network
+
+  # pgAdmin for database management (optional)
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: homeview_pgadmin_dev
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@homeview.local
+      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+    ports:
+      - "5050:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    depends_on:
+      - postgres
+    networks:
+      - homeview_network
+
+  # Redis Commander for Redis management (optional)
+  redis-commander:
+    image: rediscommander/redis-commander:latest
+    container_name: homeview_redis_commander_dev
+    environment:
+      - REDIS_HOSTS=local:redis:6379
+    ports:
+      - "8081:8081"
+    depends_on:
+      - redis
+    networks:
+      - homeview_network
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  pgadmin_data:
+    driver: local
+
+networks:
+  homeview_network:
+    driver: bridge
+
+# Usage:
+# 1. Start all services:
+#    docker-compose -f docker-compose.dev.yml up -d
+#
+# 2. View logs:
+#    docker-compose -f docker-compose.dev.yml logs -f postgres
+#
+# 3. Stop all services:
+#    docker-compose -f docker-compose.dev.yml down
+#
+# 4. Reset all data:
+#    docker-compose -f docker-compose.dev.yml down -v
+#
+# 5. Access services:
+#    - PostgreSQL: localhost:5432
+#    - Redis: localhost:6379
+#    - Firestore: localhost:8080
+#    - pgAdmin: http://localhost:5050
+#    - Redis Commander: http://localhost:8081
+#
+# 6. Connect to PostgreSQL:
+#    psql -h localhost -U postgres -d homeview_memory
+#
+# 7. Test pgvector:
+#    psql -h localhost -U postgres -d homeview_memory -c "SELECT * FROM pg_extension WHERE extname = 'vector';"
+

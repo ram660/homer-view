@@ -17,6 +17,7 @@ from typing import List, Dict, Optional, Any
 from dataclasses import dataclass
 import google.generativeai as genai
 from google.ai.generativelanguage_v1beta.types import content
+from utils.json_parser import extract_json_from_response
 
 logger = logging.getLogger(__name__)
 
@@ -73,8 +74,8 @@ class VideoAnalysisService:
         genai.configure(api_key=self.api_key)
         
         # Use Gemini 2.5 Flash by default (cost-effective)
-        self.flash_model = genai.GenerativeModel('gemini-2.0-flash-exp')
-        self.pro_model = genai.GenerativeModel('gemini-2.0-flash-exp')  # Fallback to flash for now
+        self.flash_model = genai.GenerativeModel('gemini-2.5-flash')
+        self.pro_model = genai.GenerativeModel('gemini-3.0-flash')  # Fallback to flash for now
     
     async def analyze_diy_video(
         self,
@@ -311,22 +312,25 @@ Return as JSON array:
     def _parse_analysis_response(self, response_text: str, youtube_url: str) -> Dict[str, Any]:
         """Parse the analysis response from Gemini."""
         try:
-            # Extract JSON from response
-            json_match = re.search(r'```json\s*(.*?)\s*```', response_text, re.DOTALL)
-            if json_match:
-                json_str = json_match.group(1)
-            else:
-                # Try to parse the whole response as JSON
-                json_str = response_text
-            
-            data = json.loads(json_str)
-            
+            # Use shared JSON parser utility
+            data = extract_json_from_response(response_text, fallback_schema={
+                "title": "Unknown",
+                "description": "",
+                "tools_required": [],
+                "materials_needed": [],
+                "estimated_cost_cad": {"min": 0, "max": 0},
+                "difficulty_level": "unknown",
+                "estimated_time_hours": 0,
+                "safety_warnings": [],
+                "key_tips": []
+            })
+
             # Add URL
             data['video_url'] = youtube_url
-            
+
             # Add confidence score (default 0.8 for now)
             data['confidence_score'] = 0.8
-            
+
             return data
             
         except json.JSONDecodeError as e:
@@ -348,22 +352,16 @@ Return as JSON array:
     def _parse_timeline_response(self, response_text: str) -> List[Dict[str, Any]]:
         """Parse the timeline response from Gemini."""
         try:
-            # Extract JSON array
-            json_match = re.search(r'```json\s*(.*?)\s*```', response_text, re.DOTALL)
-            if json_match:
-                json_str = json_match.group(1)
-            else:
-                json_str = response_text
-            
-            timeline = json.loads(json_str)
-            
+            # Use shared JSON parser utility
+            timeline = extract_json_from_response(response_text, fallback_schema=[])
+
             # Ensure it's a list
             if not isinstance(timeline, list):
-                timeline = [timeline]
-            
+                timeline = [timeline] if timeline else []
+
             return timeline
-            
-        except json.JSONDecodeError as e:
+
+        except Exception as e:
             logger.error(f"Failed to parse timeline JSON: {e}")
             return []
     

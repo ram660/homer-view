@@ -64,26 +64,29 @@ class RoomDimensions(BaseModel):
 
 class MaterialSpec(BaseModel):
     """Individual material item in Bill of Materials"""
-    
+
     category: str = Field(..., description="Material category (e.g., 'Flooring', 'Paint')")
     item_name: str = Field(..., description="Specific product name")
     sku: Optional[str] = Field(None, description="Product SKU if known")
-    
+
     # Quantity
     quantity_needed: float = Field(..., description="Amount needed")
     unit: str = Field("piece", description="Unit of measurement (sqft, gallon, piece)")
     waste_factor: float = Field(0.10, ge=0.0, le=0.5, description="Waste percentage (default 10%)")
-    
+
     # Pricing
     unit_price_cad: Optional[float] = Field(None, description="Price per unit in CAD")
     total_cost_cad: Optional[float] = Field(None, description="Total cost including waste")
-    
+
     # Vendor
     vendor_name: Optional[str] = None
     vendor_agent_id: Optional[str] = Field(None, description="A2A agent ID for automated ordering")
-    
+
     # Alternatives
     alternatives: List[str] = Field(default_factory=list, description="Alternative materials")
+
+    # Code Execution (NEW - Day 5-6)
+    calculation_code: Optional[str] = Field(None, description="Python code used to calculate quantity (if code execution was used)")
     
     @validator('total_cost_cad', always=True)
     def calculate_total(cls, v, values):

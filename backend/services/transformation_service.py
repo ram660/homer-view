@@ -4,6 +4,7 @@ Transformation Service - Visual room redesign and before/after generation
 Orchestrates VisualTransformationAgent and image generation for design studio features.
 """
 
+import os
 import logging
 from typing import List, Dict, Any, Optional, AsyncGenerator
 from datetime import datetime
@@ -516,7 +517,7 @@ Canon EOS R5, 24mm lens, natural lighting, 8K resolution."""
         """
         try:
             # Use Gemini vision to analyze materials
-            model = genai.GenerativeModel("gemini-2.0-flash-exp")
+            model = genai.GenerativeModel("gemini-2.5-flash-image")
             
             from PIL import Image
             from io import BytesIO
@@ -1024,8 +1025,8 @@ Natural lighting, 8K resolution, professionally staged."""
             
             # Extract materials
             materials = []
-            if comprehensive_analysis.material_analysis:
-                mat_analysis = comprehensive_analysis.material_analysis
+            if comprehensive_analysis.materials:
+                mat_analysis = comprehensive_analysis.materials
                 
                 if mat_analysis.walls:
                     materials.append({

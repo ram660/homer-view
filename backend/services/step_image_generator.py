@@ -98,7 +98,6 @@ class StepImageGenerator:
             logger.info(f"📋 Project Type: {project_type}")
             logger.info(f"🖼️  Context Image: {'Yes' if context_image else 'No'}")
             logger.info(f"📏 Dimensions: {dimensions if dimensions else 'None'}")
-            logger.info(f"🧱 Materials Detected: {detected_materials if detected_materials else 'None'}")
             
             # NEW: Select optimal images for this step (if multi-image available)
             selected_images = []

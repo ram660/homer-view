@@ -1,0 +1,413 @@
+{
+  "project_summary": {
+    "project_type": "Exterior Stairway Construction",
+    "room_type": "Exterior / Landscape",
+    "complexity_level": "L4_FULL_CONTRACTOR",
+    "confidence_level": "MEDIUM",
+    "image_limitations": "Perspective distortion makes precise depth and length measurements challenging. Estimates for excavation volume and concrete volume are based on typical construction practices and visual approximations. No direct measurement of excavation depth or total rise was possible, relying on typical step dimensions and house scale."
+  },
+  "spatial_analysis": {
+    "reference_anchor_used": "Exterior door: 84 inches height",
+    "anchor_pixel_measurement": "500 pixels",
+    "scale_factor": "5.95 pixels/inch",
+    "dimensions": {
+      "length": "28 ft 0 in (approximate total length of stairs/trench)",
+      "width": "4 ft 2 in (approximate width of stair formwork)",
+      "total_area": "N/A (complex 3D structure)",
+      "calculation_notes": "Exterior door height (84 inches) measured at 500 pixels, yielding a scale factor of 5.95 pixels/inch. Stair formwork width measured at ~250 pixels (42 inches). Total visible length of the trench/stairs measured at ~2000 pixels (336 inches or 28 ft). Total rise estimated at 15 steps * 7.5 inches/step = 112.5 inches (9.4 ft). Excavation width estimated at ~8.4 ft (100 inches). Average excavation depth estimated at 7 ft, tapering from ground level to ~9.4 ft at the house foundation. Volumes calculated based on these estimates."
+    }
+  },
+  "material_takeoff": [
+    {
+      "item_category": "Structural",
+      "item_name": "Excavation (Earthwork)",
+      "specifications": "Removal of soil for trench and retaining walls",
+      "quantity_base": "61.0 cubic yards",
+      "waste_factor_applied": "0% (removal service)",
+      "quantity_with_waste": "61.0 cubic yards",
+      "purpose": "Trench for concrete stairs and integrated retaining walls",
+      "budget_unit_cost": 25.0,
+      "mid_range_unit_cost": 35.0,
+      "premium_unit_cost": 45.0
+    },
+    {
+      "item_category": "Structural",
+      "item_name": "Crushed Gravel",
+      "specifications": "Compacted base for concrete stairs",
+      "quantity_base": "4.36 cubic yards",
+      "waste_factor_applied": "10%",
+      "quantity_with_waste": "4.8 cubic yards",
+      "purpose": "Drainage and stable base for concrete structure",
+      "budget_unit_cost": 40.0,
+      "mid_range_unit_cost": 55.0,
+      "premium_unit_cost": 70.0
+    },
+    {
+      "item_category": "Structural",
+      "item_name": "Lumber (Pressure Treated 2x8)",
+      "specifications": "For concrete riser and stringer formwork",
+      "quantity_base": "119.0 linear feet",
+      "waste_factor_applied": "12%",
+      "quantity_with_waste": "133.3 linear feet",
+      "purpose": "Formwork for concrete steps and side walls",
+      "budget_unit_cost": 1.5,
+      "mid_range_unit_cost": 2.0,
+      "premium_unit_cost": 2.5
+    },
+    {
+      "item_category": "Structural",
+      "item_name": "Lumber (Pressure Treated 2x4)",
+      "specifications": "For formwork stakes and bracing",
+      "quantity_base": "150.0 linear feet",
+      "waste_factor_applied": "12%",
+      "quantity_with_waste": "168.0 linear feet",
+      "purpose": "Stakes and bracing to support concrete formwork",
+      "budget_unit_cost": 1.0,
+      "mid_range_unit_cost": 1.3,
+      "premium_unit_cost": 1.6
+    },
+    {
+      "item_category": "Structural",
+      "item_name": "Ready-Mix Concrete",
+      "specifications": "3000-4000 psi, for structural steps and retaining walls",
+      "quantity_base": "23.0 cubic yards",
+      "waste_factor_applied": "10%",
+      "quantity_with_waste": "25.3 cubic yards",
+      "purpose": "Main structural component of the stairs and integrated retaining walls",
+      "budget_unit_cost": 120.0,
+      "mid_range_unit_cost": 140.0,
+      "premium_unit_cost": 160.0
+    },
+    {
+      "item_category": "Structural",
+      "item_name": "Rebar (#4, 1/2 inch)",
+      "specifications": "Steel reinforcement for concrete",
+      "quantity_base": "2300.0 linear feet",
+      "waste_factor_applied": "10%",
+      "quantity_with_waste": "2530.0 linear feet",
+      "purpose": "Reinforce concrete steps and retaining walls for structural integrity",
+      "budget_unit_cost": 0.7,
+      "mid_range_unit_cost": 0.9,
+      "premium_unit_cost": 1.1
+    },
+    {
+      "item_category": "Surface",
+      "item_name": "Wooden Treads",
+      "specifications": "Pressure Treated Decking (5/4x6) or Composite Decking",
+      "quantity_base": "57.75 sq ft",
+      "waste_factor_applied": "12%",
+      "quantity_with_waste": "64.7 sq ft",
+      "purpose": "Finished walking surface for concrete steps",
+      "budget_unit_cost": 3.0,
+      "mid_range_unit_cost": 6.0,
+      "premium_unit_cost": 10.0
+    },
+    {
+      "item_category": "Fastener",
+      "item_name": "Deck Screws (Exterior Grade)",
+      "specifications": "3 inch, corrosion resistant",
+      "quantity_base": "2.0 lbs",
+      "waste_factor_applied": "0%",
+      "quantity_with_waste": "2.0 lbs",
+      "purpose": "Secure wooden treads to concrete steps",
+      "budget_unit_cost": 10.0,
+      "mid_range_unit_cost": 15.0,
+      "premium_unit_cost": 20.0
+    },
+    {
+      "item_category": "Adhesive",
+      "item_name": "Construction Adhesive (Exterior Grade)",
+      "specifications": "Heavy duty, weather resistant",
+      "quantity_base": "3.0 tubes",
+      "waste_factor_applied": "0%",
+      "quantity_with_waste": "3.0 tubes",
+      "purpose": "Bond wooden treads to concrete for added stability",
+      "budget_unit_cost": 5.0,
+      "mid_range_unit_cost": 8.0,
+      "premium_unit_cost": 12.0
+    }
+  ],
+  "cost_estimates": {
+    "budget": {
+      "material_total": "$7120.96",
+      "price_per_unit": "N/A (complex project)",
+      "regional_multiplier_applied": "1.00x for US National Average"
+    },
+    "mid_range": {
+      "material_total": "$9145.04",
+      "price_per_unit": "N/A (complex project)"
+    },
+    "premium": {
+      "material_total": "$11236.80",
+      "price_per_unit": "N/A (complex project)"
+    },
+    "cost_breakdown_notes": "Material costs include excavation, gravel base, formwork lumber, ready-mix concrete, rebar, wooden treads, and fasteners/adhesive. Pricing reflects US National Average market rates. Formwork lumber is assumed to be purchased and may be partially reusable for other projects or disposed of. Excavation is a service cost included in material total."
+  },
+  "labor_costs": {
+    "diy_option": {
+      "estimated_hours": 400,
+      "skill_level_required": "advanced",
+      "time_commitment": "4-6 weeks (part-time, with significant help)",
+      "difficulty_rating": "5/5 - This project involves significant excavation, structural concrete, and complex formwork. It is highly dangerous and requires specialized knowledge, heavy equipment operation, and multiple skilled helpers. Not recommended for typical DIYers.",
+      "learning_curve": "Extremely steep. Requires understanding of excavation safety, soil mechanics, concrete engineering, formwork construction, and rebar placement. Errors can lead to structural failure or serious injury."
+    },
+    "professional_option": {
+      "estimated_cost_low": 18000.0,
+      "estimated_cost_high": 30000.0,
+      "typical_hourly_rate": 100.0,
+      "estimated_hours": 240.0,
+      "contractor_type": "Licensed General Contractor or Concrete Specialist"
+    },
+    "cost_comparison": {
+      "diy_savings": 13553.96,
+      "diy_savings_percentage": 46.2,
+      "recommendation": "Professional installation is strongly recommended due to the complexity, safety risks, and structural requirements of this project. While DIY offers significant cost savings, the required skill, time, heavy equipment, and potential for critical errors make it impractical and dangerous for most homeowners. Professional work ensures structural integrity, safety, and compliance with building codes."
+    }
+  },
+  "tool_costs": {
+    "required_tools": [
+      {
+        "tool_name": "Mini-Excavator",
+        "purchase_cost": 25000.0,
+        "rental_cost_per_day": 300.0,
+        "rental_recommended": true,
+        "already_owned_likely": false,
+        "notes": "Essential for deep excavation and moving large volumes of soil."
+      },
+      {
+        "tool_name": "Plate Compactor",
+        "purchase_cost": 800.0,
+        "rental_cost_per_day": 70.0,
+        "rental_recommended": true,
+        "already_owned_likely": false,
+        "notes": "For compacting gravel base and soil."
+      },
+      {
+        "tool_name": "Concrete Finishing Tools (Trowels, Floats, Edgers)",
+        "purchase_cost": 200.0,
+        "rental_cost_per_day": 50.0,
+        "rental_recommended": false,
+        "already_owned_likely": false,
+        "notes": "Necessary for shaping and smoothing concrete surfaces."
+      },
+      {
+        "tool_name": "Rebar Cutter/Bender",
+        "purchase_cost": 300.0,
+        "rental_cost_per_day": 50.0,
+        "rental_recommended": true,
+        "already_owned_likely": false,
+        "notes": "For custom fitting rebar reinforcement."
+      },
+      {
+        "tool_name": "Power Saw (Circular/Miter Saw)",
+        "purchase_cost": 150.0,
+        "rental_cost_per_day": 30.0,
+        "rental_recommended": false,
+        "already_owned_likely": true,
+        "notes": "For cutting formwork lumber and wooden treads."
+      },
+      {
+        "tool_name": "Drill/Driver",
+        "purchase_cost": 100.0,
+        "rental_cost_per_day": 20.0,
+        "rental_recommended": false,
+        "already_owned_likely": true,
+        "notes": "For assembling formwork and securing treads."
+      },
+      {
+        "tool_name": "Shovels, Picks, Wheelbarrows",
+        "purchase_cost": 150.0,
+        "rental_cost_per_day": 0.0,
+        "rental_recommended": false,
+        "already_owned_likely": true,
+        "notes": "For manual excavation, material handling, and cleanup."
+      }
+    ],
+    "total_tool_cost": {
+      "purchase_all": 26700.0,
+      "rental_recommended": 5200.0,
+      "assuming_basic_tools": 5200.0
+    },
+    "basic_tools_assumed": [
+      "hammer",
+      "tape measure",
+      "level",
+      "safety glasses",
+      "work gloves",
+      "drill/driver",
+      "circular saw",
+      "shovels",
+      "wheelbarrow"
+    ],
+    "specialty_tools_needed": [
+      "mini-excavator",
+      "plate compactor",
+      "concrete finishing tools",
+      "rebar cutter/bender"
+    ]
+  },
+  "additional_costs": {
+    "permits_and_fees": [
+      {
+        "item": "Building Permit (Structural)",
+        "estimated_cost_low": 500.0,
+        "estimated_cost_high": 1500.0,
+        "required": true,
+        "notes": "Required for structural changes, excavation, and retaining wall construction. Costs vary by municipality based on project value. Expect inspections at various stages."
+      },
+      {
+        "item": "Grading Permit",
+        "estimated_cost_low": 100.0,
+        "estimated_cost_high": 500.0,
+        "required": false,
+        "notes": "May be required depending on the volume of earth moved and local regulations. Check with local planning department."
+      }
+    ],
+    "disposal_and_cleanup": {
+      "low": 900.0,
+      "high": 2700.0,
+      "notes": "Disposal of approximately 61 cubic yards of excavated soil (90+ tons). Costs vary significantly based on local landfill fees and hauling distances. Also includes disposal of used formwork lumber and general construction debris."
+    },
+    "delivery_and_shipping": {
+      "low": 300.0,
+      "high": 500.0,
+      "notes": "Costs for delivery of ready-mix concrete, gravel, and bulk lumber. May include fuel surcharges."
+    },
+    "contingency": {
+      "low": 2512.1,
+      "high": 7647.36,
+      "notes": "Recommended 10-20% of total material and labor costs for unforeseen conditions (e.g., unexpected soil conditions, weather delays, material price fluctuations, minor design changes)."
+    }
+  },
+  "total_project_cost": {
+    "budget_diy": {
+      "low": 15779.1,
+      "high": 22074.05,
+      "currency": "USD"
+    },
+    "budget_professional": {
+      "low": 29333.06,
+      "high": 38539.1,
+      "currency": "USD"
+    },
+    "mid_range_diy": {
+      "low": 18395.04,
+      "high": 25000.0,
+      "currency": "USD"
+    },
+    "mid_range_professional": {
+      "low": 31559.54,
+      "high": 50924.05,
+      "currency": "USD"
+    },
+    "premium_professional": {
+      "low": 42822.32,
+      "high": 53434.16,
+      "currency": "USD"
+    },
+    "notes": "Total project costs include materials, estimated labor (for professional options), tool rental (for DIY options), permits, disposal, delivery, and a contingency fund. These are estimates and can vary based on specific material choices, contractor rates, and site conditions."
+  },
+  "timeline_estimate": {
+    "diy": "4-6 weeks (part-time, 400-600 hours total, assuming significant help and equipment rental)",
+    "professional": "2-3 weeks (10-15 business days for a dedicated crew)",
+    "factors_affecting_timeline": [
+      "Weather conditions (rain can delay excavation and concrete work)",
+      "Material availability and delivery schedules",
+      "Permit approval process and inspection scheduling",
+      "Soil conditions (rocky soil will slow excavation)",
+      "Crew size and efficiency"
+    ],
+    "notes": "Professional timelines assume continuous work without major delays. DIY timelines are significantly longer due to learning curve, manual labor, and part-time commitment."
+  },
+  "product_sourcing": {
+    "search_queries": [
+      "Ready-mix concrete delivery cost US",
+      "Pressure treated 2x8 lumber prices Home Depot",
+      "Composite decking for stairs Lowe's",
+      "Rebar #4 price per foot US",
+      "Gravel base material cost per cubic yard"
+    ],
+    "suggested_retailers": "Home Depot, Lowe's, Local lumber yards (e.g., 84 Lumber, Parr Lumber), Local concrete suppliers, Local aggregate suppliers",
+    "online_options": [
+      "BuildDirect.com (for decking materials)",
+      "Amazon.com (for fasteners and smaller tools)"
+    ]
+  },
+  "safety_observations": {
+    "immediate_hazards": [
+      "Deep excavation: Significant fall hazard for anyone near the trench. The orange safety fence is present but does not fully enclose the immediate work area, especially at the house end. [SEVERITY: CRITICAL]",
+      "Unstable soil: The bare earth trench walls show signs of loose soil and potential for collapse, especially if exposed to rain or vibration. [SEVERITY: HIGH]"
+    ],
+    "potential_issues": [
+      "Heavy machinery operation: Excavation requires heavy equipment, posing risks of injury if not operated by trained personnel. [SEVERITY: HIGH]",
+      "Concrete handling: Wet concrete can cause chemical burns. Heavy lifting is involved during placement. [SEVERITY: MEDIUM]",
+      "Lumber handling: Risk of splinters and cuts during formwork construction. [SEVERITY: LOW]"
+    ],
+    "testing_recommended": [
+      "Soil stability test: Recommended to assess the load-bearing capacity and stability of the excavated soil, especially for retaining wall design."
+    ],
+    "ppe_required": [
+      "Hard hat",
+      "Safety glasses",
+      "Steel-toe boots",
+      "Work gloves",
+      "High-visibility clothing (especially near excavation)",
+      "Dust mask (for gravel/concrete dust)"
+    ]
+  },
+  "alternatives": [
+    {
+      "material_substitution": "Precast Concrete Steps",
+      "cost_savings": "Variable, potentially higher initial material cost but lower labor",
+      "trade_offs": "Faster installation, consistent quality, but limited design flexibility and requires heavy lifting equipment for placement. May not integrate as well with retaining walls.",
+      "recommended_for": "Homeowner, Contractor (seeking faster installation)"
+    },
+    {
+      "material_substitution": "Segmental Retaining Wall Blocks (for side walls)",
+      "cost_savings": "Potentially lower than poured concrete for retaining walls only",
+      "trade_offs": "Different aesthetic, requires separate construction from stairs, may not be suitable for very deep excavations without engineering. Stairs would still be concrete or wood.",
+      "recommended_for": "Homeowner, Contractor (seeking modular approach)"
+    }
+  ],
+  "observations": {
+    "visible_conditions": [
+      "Deep trench excavation is complete, exposing bare earth walls.",
+      "Gravel base is laid at the bottom of the trench.",
+      "Lumber formwork for concrete steps is partially installed.",
+      "Orange safety fencing is present around the perimeter of the excavation.",
+      "The house appears to be new construction or recently renovated, suggesting modern building standards."
+    ],
+    "image_quality": "Good lighting and resolution. The perspective is slightly angled but provides a clear view of the excavation and formwork. Depth perception is challenging due to the long, narrow trench.",
+    "recommended_next_steps": [
+      "Consult with a licensed structural engineer for final design and load calculations for the stairs and retaining walls.",
+      "Obtain all necessary permits from local authorities before proceeding with concrete pour.",
+      "Ensure proper shoring or sloping of excavation walls to prevent collapse, especially if workers will be in the trench.",
+      "Schedule concrete delivery and a professional concrete crew.",
+      "Verify all measurements on-site with a laser level and tape measure before ordering materials."
+    ],
+    "accuracy_disclaimer": "This is a preliminary visual estimate based on image analysis only. All measurements have \u00b110-15% accuracy for HIGH confidence estimates, \u00b120%+ for MEDIUM/LOW confidence. Professional on-site measurement REQUIRED before purchasing materials. Labor costs, permits, disposal, and unforeseen condition allowances are estimates only and may vary significantly by location and project specifics. Verify all material compatibility with existing conditions. Follow manufacturer instructions and local building codes. For L3+ complexity projects, consultation with licensed professionals is mandatory.",
+    "accuracy_note": "All measurements and pricing are estimates based on image analysis. Professional on-site measurement required before purchasing. \u00b110-15% variance expected for HIGH confidence, \u00b120%+ for MEDIUM/LOW confidence estimates. Verify all local code requirements and permits."
+  },
+  "project_description": "Exterior stairway construction with wooden treads and deep excavation for retaining walls",
+  "project_analysis": {
+    "project_type": "unknown",
+    "complexity_level": "unknown",
+    "estimated_square_footage": "unknown",
+    "key_tasks": [],
+    "skill_level_required": "unknown",
+    "difficulty_factors": [],
+    "project_category": "unknown",
+    "scope_assessment": "Unable to generate estimate (fallback)"
+  },
+  "material_costs": {
+    "primary_materials": [],
+    "secondary_materials": [],
+    "total_material_cost": {
+      "low": 0.0,
+      "high": 0.0,
+      "currency": "USD"
+    },
+    "cost_breakdown_notes": "Estimates unavailable; please get local quotes."
+  },
+  "product_search_queries": []
+}
