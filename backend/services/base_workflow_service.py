@@ -22,6 +22,9 @@ from config import settings
 from utils.json_parser import extract_json_from_response
 from utils.gemini_generate_config import build_generate_config
 
+# Opik observability
+from services.opik_service import get_opik_service, track
+
 logger = logging.getLogger(__name__)
 
 
@@ -52,14 +55,22 @@ class BaseWorkflowService(ABC):
     """
     
     def __init__(self):
-        """Initialize Gemini clients"""
+        """Initialize Gemini clients with Opik observability"""
+        # Initialize base Gemini clients
         self.gemini_client = get_gemini_client()
-        self.genai_sdk_client = genai_sdk.Client(api_key=settings.gemini_api_key)
+        base_genai_sdk_client = genai_sdk.Client(api_key=settings.gemini_api_key)
         genai.configure(api_key=settings.gemini_api_key)
         self.model = genai.GenerativeModel('gemini-2.0-flash-exp')
         
+        # Wrap with Opik observability
         service_name = self.__class__.__name__
-        logger.info(f"✅ {service_name} initialized with BaseWorkflowService")
+        opik_service = get_opik_service()
+        self.genai_sdk_client = opik_service.wrap_genai_client(
+            base_genai_sdk_client,
+            project_name=f"homerview-{service_name.lower()}"
+        )
+        
+        logger.info(f"✅ {service_name} initialized with BaseWorkflowService + Opik observability")
     
     async def _llm_call(
         self,

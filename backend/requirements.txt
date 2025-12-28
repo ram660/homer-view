@@ -13,10 +13,11 @@ google-auth>=2.23.0
 google-auth-oauthlib>=1.1.0
 google-auth-httplib2>=0.1.1
 
-# Observability (OpenTelemetry for ADK tracing)
+# Observability (OpenTelemetry for ADK tracing + Opik for LLM monitoring)
 opentelemetry-api==1.28.2
 opentelemetry-sdk==1.28.2
 opentelemetry-exporter-otlp==1.28.2
+opik>=0.2.0  # LLM observability and evaluation
 
 # FastAPI & Web
 fastapi>=0.104.1

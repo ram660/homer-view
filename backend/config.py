@@ -101,6 +101,11 @@ class Settings(BaseSettings):
     enable_cost_estimation: bool = True
     dev_mode: bool = True  # Authentication disabled - open to all users
     
+    # Opik Observability
+    opik_api_key: Optional[str] = None
+    opik_workspace: str = "homerview-ai"
+    opik_enabled: bool = True  # Enable/disable Opik observability
+    
     # Business Logic
     canadian_tax_rate: float = 0.12
     default_currency: str = "CAD"

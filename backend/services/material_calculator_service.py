@@ -37,6 +37,9 @@ from services.canadian_product_search import canadian_product_search_service
 from services.youtube_helper import add_material_calc_videos
 from utils.json_parser import extract_json_from_response
 
+# Opik observability
+from services.opik_service import get_opik_service, track
+
 logger = logging.getLogger(__name__)
 
 
@@ -285,14 +288,23 @@ class MaterialCalculatorService:
         """Initialize the service with Gemini AI clients"""
         try:
             self.gemini_client = get_gemini_client()
-            self.genai_sdk_client = genai_sdk.Client(api_key=settings.gemini_api_key)
+            base_genai_sdk_client = genai_sdk.Client(api_key=settings.gemini_api_key)
             genai.configure(api_key=settings.gemini_api_key)
             self.model = genai.GenerativeModel('gemini-2.5-flash')
-            logger.info("✅ Material Calculator Service initialized successfully")
+            
+            # Wrap with Opik observability
+            opik_service = get_opik_service()
+            self.genai_sdk_client = opik_service.wrap_genai_client(
+                base_genai_sdk_client,
+                project_name="homerview-material-calculator"
+            )
+            
+            logger.info("✅ Material Calculator Service initialized with Opik observability")
         except Exception as e:
             logger.error(f"Failed to initialize Material Calculator Service: {e}")
             raise
     
+    @track
     async def analyze_room_only(
         self,
         image_bytes_list: List[bytes],
@@ -382,6 +394,7 @@ class MaterialCalculatorService:
             logger.error(f"Room analysis failed: {e}")
             raise
 
+    @track
     async def calculate_from_analysis(
         self,
         room_analysis: Dict[str, Any],
