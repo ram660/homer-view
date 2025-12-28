@@ -33,6 +33,9 @@ from config import settings
 from PIL import Image
 import re
 
+# Opik observability
+from services.opik_service import get_opik_service, track
+
 logger = logging.getLogger(__name__)
 
 
@@ -42,14 +45,22 @@ class ChatService:
     def __init__(self):
         """Initialize chat service with AI agents."""
         # Use the Google GenAI SDK client (google-genai) so we can enable thinking.
-        self.gemini_client = get_gemini_client()
+        base_gemini_client = get_gemini_client()
+        
+        # Wrap with Opik observability
+        opik_service = get_opik_service()
+        self.gemini_client = opik_service.wrap_genai_client(
+            base_gemini_client,
+            project_name="homerview-chat-studio"
+        )
+        
         self.router = HomeRouter(self.gemini_client)
         self.urgency_agent = UrgencyTriageAgent(self.gemini_client)
         self.intake_agent = IntakeVisionAgent(self.gemini_client)
         self.image_gen_service = image_generation_service
         self.video_analysis_service = VideoAnalysisService()
         self.search_grounding_service = get_search_grounding_service(enabled=True)
-        logger.info("Chat service initialized with AI agents")
+        logger.info("✅ Chat service initialized with Opik observability")
 
     async def _generate_text(
         self,
@@ -494,6 +505,7 @@ User: {message}
 
         return "general_qa"
 
+    @track
     async def process_multimodal_message(
         self,
         message: str,
@@ -656,6 +668,7 @@ User: {message}
                 "content": f"⚠️ I encountered an issue generating images: {str(e)}\n\nLet me provide text guidance instead."
             }
 
+    @track
     async def _handle_contextual_response(
         self,
         message: str,
