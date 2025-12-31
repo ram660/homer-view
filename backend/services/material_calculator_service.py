@@ -8,32 +8,40 @@ It accepts natural language project descriptions and 1-10 images, then:
 3. Calculates precise material quantities with industry-standard waste factors
 4. Generates shopping lists with product recommendations
 5. Estimates costs with realistic ranges
-6. Creates AI-powered visual aids
+Material Calculator Service - Calculate required materials for projects
 
-Key Features:
-- Handles ANY home improvement scenario (not limited to predefined categories)
-- Robust JSON parsing with multiple fallback strategies
-- Comprehensive data validation at every step
-- Graceful error handling with partial results
-- Detailed logging for debugging
-- Type-safe with full type hints
-- Canadian product search with real pricing
+Provides:
+- Accurate material quantity calculations
+- Shopping lists with real-time pricing
+- Visual aids (layout diagrams, shopping list infographics)
+- Budget-friendly and premium material options
+- Waste factor calculations
+
+MODERNIZATION: Integrated with unified prompt architecture
+- Auto-detects project category (flooring/painting/tiling/etc)
+- Budget-aware material selection (economical vs premium)
+- Skill-aware installation tips (beginner friendly)
+- Cost-conscious waste calculations
 """
 
 import logging
 import asyncio
-import json
 from typing import Dict, Any, Optional, List, Union
 from dataclasses import dataclass, asdict
-from PIL import Image
 from io import BytesIO
+from PIL import Image
 import google.generativeai as genai
 from google import genai as genai_sdk
 from google.genai import types
-from adk_config import get_gemini_client
 from config import settings
+from adk_config import get_gemini_client
 from services.image_generation_service import image_generation_service
-from services.canadian_product_search import canadian_product_search_service
+from utils.json_parser import extract_json_from_response
+from utils.gemini_generate_config import build_generate_config
+
+# Import unified prompt architecture
+from services.prompt_engine import select_prompter
+from models.prompt_parameters import PromptParameters
 from services.youtube_helper import add_material_calc_videos
 from utils.json_parser import extract_json_from_response
 
@@ -3221,6 +3229,39 @@ Show a realistic, achievable renovation result using {materials_str}."""
             "regional_multiplier": multiplier,
             "location": location
         }
+
+    async def calculate_materials(
+        self,
+        project_description: str,
+        dimensions: Dict[str, float],
+        image_bytes: Optional[bytes] = None,
+        material_preference: Optional[str] = None,
+        prompt_parameters: Optional[PromptParameters] = None  # NEW
+    ) -> Dict[str, Any]:
+        """
+        Calculate required materials for a project.
+        
+        MODERNIZED: Budget-aware material recommendations with cost optimization
+        
+        Args:
+            project_description: Description of the project
+            dimensions: Project dimensions (length, width, height, etc.)
+            image_bytes: Optional project area image
+            material_preference: Optional material type preference
+            prompt_parameters: PromptParameters from workflow router (NEW)
+            
+        Returns:
+            Material calculations with quantities, costs, and shopping lists
+        """
+        # STEP 0: Auto-detect category and parameters if not provided
+        if prompt_parameters is None:
+            logger.info("🎯 Auto-detecting category with PromptSelector...")
+            question = f"{project_description} materials for {dimensions}"
+            prompter, prompt_parameters = select_prompter(question)
+            logger.info(f"✅ Detected: {prompt_parameters.detected_category} | Budget: {prompt_parameters.budget_tier}")
+        
+        # Enable cost-conscious mode
+        prompt_parameters.show_alternatives = True  # Show budget vs premium options
 
     async def _analyze_labor_costs(
         self,

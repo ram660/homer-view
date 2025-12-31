@@ -50,23 +50,25 @@ Stores user authentication and profile information.
 
 **Schema**:
 
-| Column | Type | Constraints | Description |
-|--------|------|-------------|-------------|
-| `id` | TEXT | PRIMARY KEY | Unique user identifier (UUID) |
-| `email` | TEXT | UNIQUE, NOT NULL | User email address |
-| `name` | TEXT | | User display name |
-| `created_at` | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Account creation date |
-| `updated_at` | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Last profile update |
-| `is_active` | BOOLEAN | DEFAULT TRUE | Account status |
-| `subscription_tier` | TEXT | DEFAULT 'free' | free, pro, enterprise |
+| Column              | Type      | Constraints               | Description                   |
+| ------------------- | --------- | ------------------------- | ----------------------------- |
+| `id`                | TEXT      | PRIMARY KEY               | Unique user identifier (UUID) |
+| `email`             | TEXT      | UNIQUE, NOT NULL          | User email address            |
+| `name`              | TEXT      |                           | User display name             |
+| `created_at`        | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Account creation date         |
+| `updated_at`        | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Last profile update           |
+| `is_active`         | BOOLEAN   | DEFAULT TRUE              | Account status                |
+| `subscription_tier` | TEXT      | DEFAULT 'free'            | free, pro, enterprise         |
 
 **Indexes**:
+
 ```sql
 CREATE UNIQUE INDEX idx_users_email ON users(email);
 CREATE INDEX idx_users_created_at ON users(created_at DESC);
 ```
 
 **Example Row**:
+
 ```json
 {
   "id": "user_a1b2c3d4",
@@ -80,6 +82,7 @@ CREATE INDEX idx_users_created_at ON users(created_at DESC);
 ```
 
 **Usage**:
+
 ```python
 from models.user import User
 
@@ -104,21 +107,22 @@ Stores renovation project metadata (pre-ADK workflow).
 
 **Schema**:
 
-| Column | Type | Constraints | Description |
-|--------|------|-------------|-------------|
-| `id` | TEXT | PRIMARY KEY | Project UUID |
-| `user_id` | TEXT | FOREIGN KEY → users(id) | Project owner |
-| `title` | TEXT | NOT NULL | Project name |
-| `description` | TEXT | | Project details |
-| `project_type` | TEXT | | kitchen, bathroom, living_room, etc. |
-| `status` | TEXT | DEFAULT 'planning' | planning, in_progress, completed, cancelled |
-| `budget_cad` | DECIMAL(10,2) | | Budget in CAD |
-| `start_date` | DATE | | Project start date |
-| `end_date` | DATE | | Project completion date |
-| `created_at` | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Record creation |
-| `updated_at` | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Last update |
+| Column         | Type          | Constraints               | Description                                 |
+| -------------- | ------------- | ------------------------- | ------------------------------------------- |
+| `id`           | TEXT          | PRIMARY KEY               | Project UUID                                |
+| `user_id`      | TEXT          | FOREIGN KEY → users(id)   | Project owner                               |
+| `title`        | TEXT          | NOT NULL                  | Project name                                |
+| `description`  | TEXT          |                           | Project details                             |
+| `project_type` | TEXT          |                           | kitchen, bathroom, living_room, etc.        |
+| `status`       | TEXT          | DEFAULT 'planning'        | planning, in_progress, completed, cancelled |
+| `budget_cad`   | DECIMAL(10,2) |                           | Budget in CAD                               |
+| `start_date`   | DATE          |                           | Project start date                          |
+| `end_date`     | DATE          |                           | Project completion date                     |
+| `created_at`   | TIMESTAMP     | DEFAULT CURRENT_TIMESTAMP | Record creation                             |
+| `updated_at`   | TIMESTAMP     | DEFAULT CURRENT_TIMESTAMP | Last update                                 |
 
 **Indexes**:
+
 ```sql
 CREATE INDEX idx_projects_user_id ON projects(user_id);
 CREATE INDEX idx_projects_status ON projects(status);
@@ -126,11 +130,13 @@ CREATE INDEX idx_projects_created_at ON projects(created_at DESC);
 ```
 
 **Relationships**:
+
 - **user**: `projects.user_id → users.id` (Many-to-One)
 - **images**: `images.project_id → projects.id` (One-to-Many)
 - **transformations**: `transformations.project_id → projects.id` (One-to-Many)
 
 **Example Row**:
+
 ```json
 {
   "id": "proj_abc123",
@@ -139,7 +145,7 @@ CREATE INDEX idx_projects_created_at ON projects(created_at DESC);
   "description": "Modern white cabinets with quartz countertops",
   "project_type": "kitchen",
   "status": "in_progress",
-  "budget_cad": 15000.00,
+  "budget_cad": 15000.0,
   "start_date": "2025-12-15",
   "end_date": null,
   "created_at": "2025-12-01T10:30:00Z",
@@ -148,6 +154,7 @@ CREATE INDEX idx_projects_created_at ON projects(created_at DESC);
 ```
 
 **Usage**:
+
 ```python
 from models.project import Project
 
@@ -177,21 +184,22 @@ Stores metadata for uploaded room images.
 
 **Schema**:
 
-| Column | Type | Constraints | Description |
-|--------|------|-------------|-------------|
-| `id` | TEXT | PRIMARY KEY | Image UUID |
-| `project_id` | TEXT | FOREIGN KEY → projects(id), NULLABLE | Associated project (if any) |
-| `user_id` | TEXT | FOREIGN KEY → users(id) | Image uploader |
-| `file_path` | TEXT | NOT NULL | GCS path or local path |
-| `storage_type` | TEXT | DEFAULT 'gcs' | gcs, local, base64 |
-| `mime_type` | TEXT | | image/jpeg, image/png |
-| `width` | INTEGER | | Image width in pixels |
-| `height` | INTEGER | | Image height in pixels |
-| `file_size_bytes` | INTEGER | | File size |
-| `image_type` | TEXT | | original, transformed, reference |
-| `created_at` | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Upload timestamp |
+| Column            | Type      | Constraints                          | Description                      |
+| ----------------- | --------- | ------------------------------------ | -------------------------------- |
+| `id`              | TEXT      | PRIMARY KEY                          | Image UUID                       |
+| `project_id`      | TEXT      | FOREIGN KEY → projects(id), NULLABLE | Associated project (if any)      |
+| `user_id`         | TEXT      | FOREIGN KEY → users(id)              | Image uploader                   |
+| `file_path`       | TEXT      | NOT NULL                             | GCS path or local path           |
+| `storage_type`    | TEXT      | DEFAULT 'gcs'                        | gcs, local, base64               |
+| `mime_type`       | TEXT      |                                      | image/jpeg, image/png            |
+| `width`           | INTEGER   |                                      | Image width in pixels            |
+| `height`          | INTEGER   |                                      | Image height in pixels           |
+| `file_size_bytes` | INTEGER   |                                      | File size                        |
+| `image_type`      | TEXT      |                                      | original, transformed, reference |
+| `created_at`      | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP            | Upload timestamp                 |
 
 **Indexes**:
+
 ```sql
 CREATE INDEX idx_images_project_id ON images(project_id);
 CREATE INDEX idx_images_user_id ON images(user_id);
@@ -200,16 +208,18 @@ CREATE INDEX idx_images_image_type ON images(image_type);
 ```
 
 **Relationships**:
+
 - **project**: `images.project_id → projects.id` (Many-to-One)
 - **user**: `images.user_id → users.id` (Many-to-One)
 
 **Example Row**:
+
 ```json
 {
   "id": "img_xyz789",
   "project_id": "proj_abc123",
   "user_id": "user_a1b2c3d4",
-  "file_path": "gs://homeview-images/2025/12/img_xyz789.jpg",
+  "file_path": "gs://homerview-images/2025/12/img_xyz789.jpg",
   "storage_type": "gcs",
   "mime_type": "image/jpeg",
   "width": 2048,
@@ -221,6 +231,7 @@ CREATE INDEX idx_images_image_type ON images(image_type);
 ```
 
 **Usage**:
+
 ```python
 from models.image import Image
 
@@ -252,21 +263,22 @@ Stores transformation history and metadata from Design Studio.
 
 **Schema**:
 
-| Column | Type | Constraints | Description |
-|--------|------|-------------|-------------|
-| `id` | TEXT | PRIMARY KEY | Transformation UUID |
-| `user_id` | TEXT | FOREIGN KEY → users(id) | User who created |
-| `project_id` | TEXT | FOREIGN KEY → projects(id), NULLABLE | Associated project |
-| `original_image_id` | TEXT | FOREIGN KEY → images(id) | Input image |
-| `transformed_image_id` | TEXT | FOREIGN KEY → images(id) | Output image |
-| `style` | TEXT | | modern, rustic, coastal, etc. |
-| `user_prompt` | TEXT | | Custom transformation instructions |
-| `metadata` | JSONB | | Spatial analysis, cost estimate, etc. |
-| `status` | TEXT | DEFAULT 'completed' | pending, processing, completed, failed |
-| `error_message` | TEXT | NULLABLE | Error details if failed |
-| `created_at` | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Transformation timestamp |
+| Column                 | Type      | Constraints                          | Description                            |
+| ---------------------- | --------- | ------------------------------------ | -------------------------------------- |
+| `id`                   | TEXT      | PRIMARY KEY                          | Transformation UUID                    |
+| `user_id`              | TEXT      | FOREIGN KEY → users(id)              | User who created                       |
+| `project_id`           | TEXT      | FOREIGN KEY → projects(id), NULLABLE | Associated project                     |
+| `original_image_id`    | TEXT      | FOREIGN KEY → images(id)             | Input image                            |
+| `transformed_image_id` | TEXT      | FOREIGN KEY → images(id)             | Output image                           |
+| `style`                | TEXT      |                                      | modern, rustic, coastal, etc.          |
+| `user_prompt`          | TEXT      |                                      | Custom transformation instructions     |
+| `metadata`             | JSONB     |                                      | Spatial analysis, cost estimate, etc.  |
+| `status`               | TEXT      | DEFAULT 'completed'                  | pending, processing, completed, failed |
+| `error_message`        | TEXT      | NULLABLE                             | Error details if failed                |
+| `created_at`           | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP            | Transformation timestamp               |
 
 **Indexes**:
+
 ```sql
 CREATE INDEX idx_transformations_user_id ON transformations(user_id, created_at DESC);
 CREATE INDEX idx_transformations_project_id ON transformations(project_id);
@@ -275,12 +287,14 @@ CREATE INDEX idx_transformations_status ON transformations(status);
 ```
 
 **Relationships**:
+
 - **user**: `transformations.user_id → users.id` (Many-to-One)
 - **project**: `transformations.project_id → projects.id` (Many-to-One)
 - **original_image**: `transformations.original_image_id → images.id` (Many-to-One)
 - **transformed_image**: `transformations.transformed_image_id → images.id` (Many-to-One)
 
 **Metadata Structure** (JSONB):
+
 ```json
 {
   "spatial_analysis": {
@@ -299,12 +313,12 @@ CREATE INDEX idx_transformations_status ON transformations(status);
         "name": "Ceramic Tile",
         "quantity": 45.0,
         "unit": "sq ft",
-        "cost_cad": 157.50
+        "cost_cad": 157.5
       }
     ],
-    "total_material_cost": 2340.00,
+    "total_material_cost": 2340.0,
     "labor_hours": 16,
-    "total_labor_cost": 1200.00
+    "total_labor_cost": 1200.0
   },
   "product_links": {
     "home_depot": "https://...",
@@ -320,6 +334,7 @@ CREATE INDEX idx_transformations_status ON transformations(status);
 ```
 
 **Example Row**:
+
 ```json
 {
   "id": "trans_def456",
@@ -329,7 +344,9 @@ CREATE INDEX idx_transformations_status ON transformations(status);
   "transformed_image_id": "img_rst345",
   "style": "modern",
   "user_prompt": "Add indoor plants and change lighting",
-  "metadata": { /* see structure above */ },
+  "metadata": {
+    /* see structure above */
+  },
   "status": "completed",
   "error_message": null,
   "created_at": "2025-12-13T10:30:00Z"
@@ -337,6 +354,7 @@ CREATE INDEX idx_transformations_status ON transformations(status);
 ```
 
 **Usage**:
+
 ```python
 from models.transformation import Transformation
 
@@ -371,18 +389,19 @@ Stores detailed logs of ADK agent execution for debugging and analytics.
 
 **Schema**:
 
-| Column | Type | Constraints | Description |
-|--------|------|-------------|-------------|
-| `id` | SERIAL | PRIMARY KEY | Auto-incrementing log ID |
-| `session_id` | TEXT | NOT NULL | ADK workflow session ID |
-| `agent_name` | TEXT | NOT NULL | IntakeVisionAgent, DesignStudioAgent, etc. |
-| `action` | TEXT | NOT NULL | analyze, transform, validate, etc. |
-| `data` | JSONB | | Action data (prompts, results, errors) |
-| `execution_time_ms` | INTEGER | | Duration in milliseconds |
-| `status` | TEXT | DEFAULT 'success' | success, error, timeout |
-| `timestamp` | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Execution timestamp |
+| Column              | Type      | Constraints               | Description                                |
+| ------------------- | --------- | ------------------------- | ------------------------------------------ |
+| `id`                | SERIAL    | PRIMARY KEY               | Auto-incrementing log ID                   |
+| `session_id`        | TEXT      | NOT NULL                  | ADK workflow session ID                    |
+| `agent_name`        | TEXT      | NOT NULL                  | IntakeVisionAgent, DesignStudioAgent, etc. |
+| `action`            | TEXT      | NOT NULL                  | analyze, transform, validate, etc.         |
+| `data`              | JSONB     |                           | Action data (prompts, results, errors)     |
+| `execution_time_ms` | INTEGER   |                           | Duration in milliseconds                   |
+| `status`            | TEXT      | DEFAULT 'success'         | success, error, timeout                    |
+| `timestamp`         | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Execution timestamp                        |
 
 **Indexes**:
+
 ```sql
 CREATE INDEX idx_execution_logs_session ON execution_logs(session_id, timestamp);
 CREATE INDEX idx_execution_logs_agent ON execution_logs(agent_name);
@@ -391,6 +410,7 @@ CREATE INDEX idx_execution_logs_status ON execution_logs(status);
 ```
 
 **Data Structure** (JSONB):
+
 ```json
 {
   "prompt": "You are a Certified Home Inspector...",
@@ -406,13 +426,16 @@ CREATE INDEX idx_execution_logs_status ON execution_logs(status);
 ```
 
 **Example Row**:
+
 ```json
 {
   "id": 12345,
   "session_id": "sess_abc123",
   "agent_name": "IntakeVisionAgent",
   "action": "hazard_detection",
-  "data": { /* see structure above */ },
+  "data": {
+    /* see structure above */
+  },
   "execution_time_ms": 2340,
   "status": "success",
   "timestamp": "2025-12-13T10:30:15Z"
@@ -420,6 +443,7 @@ CREATE INDEX idx_execution_logs_status ON execution_logs(status);
 ```
 
 **Usage**:
+
 ```python
 from models.execution_log import ExecutionLog
 
@@ -453,20 +477,21 @@ Aggregated metrics for workflow execution analysis.
 
 **Schema**:
 
-| Column | Type | Constraints | Description |
-|--------|------|-------------|-------------|
-| `id` | TEXT | PRIMARY KEY | Metric UUID |
-| `session_id` | TEXT | NOT NULL | Workflow session ID |
-| `workflow_type` | TEXT | | transformation, diy_guide, cost_estimate |
-| `start_time` | TIMESTAMP | NOT NULL | Workflow start |
-| `end_time` | TIMESTAMP | | Workflow completion |
-| `total_duration_ms` | INTEGER | | Total execution time |
-| `agent_count` | INTEGER | | Number of agents involved |
-| `success` | BOOLEAN | | Whether workflow completed successfully |
-| `error_category` | TEXT | NULLABLE | If failed: api_error, timeout, validation_error |
-| `created_at` | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Record creation |
+| Column              | Type      | Constraints               | Description                                     |
+| ------------------- | --------- | ------------------------- | ----------------------------------------------- |
+| `id`                | TEXT      | PRIMARY KEY               | Metric UUID                                     |
+| `session_id`        | TEXT      | NOT NULL                  | Workflow session ID                             |
+| `workflow_type`     | TEXT      |                           | transformation, diy_guide, cost_estimate        |
+| `start_time`        | TIMESTAMP | NOT NULL                  | Workflow start                                  |
+| `end_time`          | TIMESTAMP |                           | Workflow completion                             |
+| `total_duration_ms` | INTEGER   |                           | Total execution time                            |
+| `agent_count`       | INTEGER   |                           | Number of agents involved                       |
+| `success`           | BOOLEAN   |                           | Whether workflow completed successfully         |
+| `error_category`    | TEXT      | NULLABLE                  | If failed: api_error, timeout, validation_error |
+| `created_at`        | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Record creation                                 |
 
 **Indexes**:
+
 ```sql
 CREATE INDEX idx_workflow_metrics_session ON workflow_metrics(session_id);
 CREATE INDEX idx_workflow_metrics_workflow_type ON workflow_metrics(workflow_type);
@@ -475,6 +500,7 @@ CREATE INDEX idx_workflow_metrics_created_at ON workflow_metrics(created_at DESC
 ```
 
 **Example Row**:
+
 ```json
 {
   "id": "metric_xyz123",
@@ -498,20 +524,21 @@ Tracks API usage, costs, and performance of AI models.
 
 **Schema**:
 
-| Column | Type | Constraints | Description |
-|--------|------|-------------|-------------|
-| `id` | SERIAL | PRIMARY KEY | Auto-incrementing ID |
-| `session_id` | TEXT | | Related workflow session |
-| `model_name` | TEXT | NOT NULL | gemini-2.5-flash-flash, imagen-3, etc. |
-| `operation_type` | TEXT | NOT NULL | image_generation, text_generation, vision_analysis |
-| `input_tokens` | INTEGER | | Tokens in prompt |
-| `output_tokens` | INTEGER | | Tokens in response |
-| `execution_time_ms` | INTEGER | | Model execution time |
-| `api_cost_usd` | DECIMAL(10,6) | | Cost in USD |
-| `cache_hit` | BOOLEAN | DEFAULT FALSE | Whether response was cached |
-| `timestamp` | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Metric timestamp |
+| Column              | Type          | Constraints               | Description                                        |
+| ------------------- | ------------- | ------------------------- | -------------------------------------------------- |
+| `id`                | SERIAL        | PRIMARY KEY               | Auto-incrementing ID                               |
+| `session_id`        | TEXT          |                           | Related workflow session                           |
+| `model_name`        | TEXT          | NOT NULL                  | gemini-2.5-flash-flash, imagen-3, etc.             |
+| `operation_type`    | TEXT          | NOT NULL                  | image_generation, text_generation, vision_analysis |
+| `input_tokens`      | INTEGER       |                           | Tokens in prompt                                   |
+| `output_tokens`     | INTEGER       |                           | Tokens in response                                 |
+| `execution_time_ms` | INTEGER       |                           | Model execution time                               |
+| `api_cost_usd`      | DECIMAL(10,6) |                           | Cost in USD                                        |
+| `cache_hit`         | BOOLEAN       | DEFAULT FALSE             | Whether response was cached                        |
+| `timestamp`         | TIMESTAMP     | DEFAULT CURRENT_TIMESTAMP | Metric timestamp                                   |
 
 **Indexes**:
+
 ```sql
 CREATE INDEX idx_ai_metrics_model ON ai_performance_metrics(model_name);
 CREATE INDEX idx_ai_metrics_operation ON ai_performance_metrics(operation_type);
@@ -520,6 +547,7 @@ CREATE INDEX idx_ai_metrics_session ON ai_performance_metrics(session_id);
 ```
 
 **Example Row**:
+
 ```json
 {
   "id": 54321,
@@ -529,7 +557,7 @@ CREATE INDEX idx_ai_metrics_session ON ai_performance_metrics(session_id);
   "input_tokens": 1200,
   "output_tokens": 350,
   "execution_time_ms": 2340,
-  "api_cost_usd": 0.001250,
+  "api_cost_usd": 0.00125,
   "cache_hit": false,
   "timestamp": "2025-12-13T10:30:15Z"
 }
@@ -543,19 +571,20 @@ Comprehensive error logging for debugging and monitoring.
 
 **Schema**:
 
-| Column | Type | Constraints | Description |
-|--------|------|-------------|-------------|
-| `id` | SERIAL | PRIMARY KEY | Auto-incrementing ID |
-| `session_id` | TEXT | NULLABLE | Related workflow session |
-| `error_type` | TEXT | NOT NULL | APIError, ValidationError, TimeoutError, etc. |
-| `error_message` | TEXT | NOT NULL | Error description |
-| `stack_trace` | TEXT | | Full stack trace |
-| `context` | JSONB | | Additional error context |
-| `severity` | TEXT | DEFAULT 'error' | debug, info, warning, error, critical |
-| `resolved` | BOOLEAN | DEFAULT FALSE | Whether issue was resolved |
-| `timestamp` | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Error occurrence time |
+| Column          | Type      | Constraints               | Description                                   |
+| --------------- | --------- | ------------------------- | --------------------------------------------- |
+| `id`            | SERIAL    | PRIMARY KEY               | Auto-incrementing ID                          |
+| `session_id`    | TEXT      | NULLABLE                  | Related workflow session                      |
+| `error_type`    | TEXT      | NOT NULL                  | APIError, ValidationError, TimeoutError, etc. |
+| `error_message` | TEXT      | NOT NULL                  | Error description                             |
+| `stack_trace`   | TEXT      |                           | Full stack trace                              |
+| `context`       | JSONB     |                           | Additional error context                      |
+| `severity`      | TEXT      | DEFAULT 'error'           | debug, info, warning, error, critical         |
+| `resolved`      | BOOLEAN   | DEFAULT FALSE             | Whether issue was resolved                    |
+| `timestamp`     | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Error occurrence time                         |
 
 **Indexes**:
+
 ```sql
 CREATE INDEX idx_error_logs_error_type ON error_logs(error_type);
 CREATE INDEX idx_error_logs_severity ON error_logs(severity);
@@ -564,6 +593,7 @@ CREATE INDEX idx_error_logs_resolved ON error_logs(resolved);
 ```
 
 **Example Row**:
+
 ```json
 {
   "id": 98765,
@@ -632,6 +662,7 @@ Stores ADK workflow session state (durable, persistent).
 ```
 
 **Usage**:
+
 ```python
 from google.cloud import firestore
 
@@ -802,28 +833,31 @@ for log in logs:
 ### Backup Strategy
 
 **SQLite (Development)**:
+
 ```bash
 # Copy database file
-cp homeview_ai.db homeview_ai_backup_$(date +%Y%m%d).db
+cp homerview_ai.db homerview_ai_backup_$(date +%Y%m%d).db
 ```
 
 **PostgreSQL (Production)**:
+
 ```bash
 # Full backup
-pg_dump -U homeview_user -F c -b -v \
-  -f backup_$(date +%Y%m%d).dump homeview_ai
+pg_dump -U homerview_user -F c -b -v \
+  -f backup_$(date +%Y%m%d).dump homerview_ai
 
 # Restore
-pg_restore -U homeview_user -d homeview_ai -v backup_20251213.dump
+pg_restore -U homerview_user -d homerview_ai -v backup_20251213.dump
 ```
 
 **Firestore**:
+
 ```bash
 # Export to GCS
-gcloud firestore export gs://homeview-backups/$(date +%Y%m%d)
+gcloud firestore export gs://homerview-backups/$(date +%Y%m%d)
 
 # Import
-gcloud firestore import gs://homeview-backups/20251213
+gcloud firestore import gs://homerview-backups/20251213
 ```
 
 ---
@@ -831,6 +865,7 @@ gcloud firestore import gs://homeview-backups/20251213
 ### Cleanup Jobs
 
 **Delete Old Execution Logs** (keep 90 days):
+
 ```python
 from datetime import datetime, timedelta
 
@@ -842,6 +877,7 @@ session.commit()
 ```
 
 **Archive Old Transformations** (move to cold storage):
+
 ```python
 # Move transformations older than 1 year to archive table
 old_transformations = session.query(Transformation) \
@@ -860,17 +896,20 @@ session.commit()
 ### Performance Optimization
 
 **Vacuum PostgreSQL** (reclaim space):
+
 ```sql
 VACUUM ANALYZE;
 ```
 
 **Rebuild Indexes**:
+
 ```sql
 REINDEX TABLE transformations;
 REINDEX TABLE execution_logs;
 ```
 
 **Update Statistics**:
+
 ```sql
 ANALYZE users;
 ANALYZE projects;

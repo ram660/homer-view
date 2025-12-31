@@ -28,8 +28,8 @@
 - [ ] **Google Cloud Platform Account** (with billing enabled)
   - Apply for [Google for Startups Cloud Program](https://cloud.google.com/startup) ($100K credits)
   - Estimated approval time: 1-2 weeks
-  
 - [ ] **Gemini API Key**
+
   - Get from: https://aistudio.google.com/app/apikey
   - Free tier: 1,500 requests/day (45,000/month)
 
@@ -42,13 +42,13 @@
 
 ### Estimated Costs
 
-| Service | Free Tier Limit | Early-Stage Usage | Monthly Cost |
-|---------|----------------|-------------------|--------------|
-| **Gemini 2.5 Flash** | 1,500 req/day | 10K req/month | **$0** ✅ |
-| **Firestore** | 50K reads/day | 10K reads/day | **$0** ✅ |
-| **Cloud Storage** | 5GB | 2GB | **$0** ✅ |
-| **Cloud Run** | 2M requests/month | 100K req/month | **$0** ✅ |
-| **TOTAL** | - | - | **$0/month** ✅ |
+| Service              | Free Tier Limit   | Early-Stage Usage | Monthly Cost    |
+| -------------------- | ----------------- | ----------------- | --------------- |
+| **Gemini 2.5 Flash** | 1,500 req/day     | 10K req/month     | **$0** ✅       |
+| **Firestore**        | 50K reads/day     | 10K reads/day     | **$0** ✅       |
+| **Cloud Storage**    | 5GB               | 2GB               | **$0** ✅       |
+| **Cloud Run**        | 2M requests/month | 100K req/month    | **$0** ✅       |
+| **TOTAL**            | -                 | -                 | **$0/month** ✅ |
 
 **Key Insight:** You can run HomeView AI completely free for the first 6-12 months!
 
@@ -70,7 +70,7 @@
 gcloud auth login
 
 # Create new project
-export PROJECT_ID="homeview-ai-prod"  # Change to your preferred ID
+export PROJECT_ID="homerview-ai-prod"  # Change to your preferred ID
 gcloud projects create $PROJECT_ID --name="HomeView AI Production"
 
 # Set as active project
@@ -85,9 +85,10 @@ gcloud billing projects link $PROJECT_ID --billing-account=BILLING_ACCOUNT_ID
 ```
 
 **Validation:**
+
 ```bash
 gcloud config get-value project
-# Should output: homeview-ai-prod
+# Should output: homerview-ai-prod
 ```
 
 ---
@@ -110,6 +111,7 @@ gcloud services list --enabled
 ```
 
 **Validation:**
+
 ```bash
 gcloud services list --enabled | grep -E "(run|firestore|storage)"
 # Should show: run.googleapis.com, firestore.googleapis.com, storage-api.googleapis.com
@@ -130,6 +132,7 @@ gcloud firestore databases list
 ```
 
 **Validation:**
+
 ```bash
 gcloud firestore databases describe --database="(default)"
 # Should show: state: ACTIVE, type: FIRESTORE_NATIVE
@@ -163,6 +166,7 @@ gsutil ls
 ```
 
 **Validation:**
+
 ```bash
 gsutil ls -L -b gs://$BUCKET_NAME | grep "Location"
 # Should show: Location constraint: US-CENTRAL1
@@ -192,6 +196,7 @@ gcloud secrets list
 ```
 
 **Validation:**
+
 ```bash
 gcloud secrets versions access latest --secret="gemini-api-key"
 # Should output your Gemini API key
@@ -225,6 +230,7 @@ gsutil iam ch serviceAccount:${CLOUD_RUN_SA}:objectAdmin gs://$BUCKET_NAME
 ```
 
 **Validation:**
+
 ```bash
 gcloud secrets get-iam-policy gemini-api-key
 # Should show: ${CLOUD_RUN_SA} with role roles/secretmanager.secretAccessor
@@ -267,7 +273,7 @@ class SQLiteMemoryService:
     - Automatic cleanup of old memories
     """
 
-    def __init__(self, db_path: str = "homeview_memory.db"):
+    def __init__(self, db_path: str = "homerview_memory.db"):
         """Initialize SQLite database with vector search extension"""
         self.db_path = db_path
         self.conn = sqlite3.connect(db_path, check_same_thread=False)
@@ -476,6 +482,7 @@ class SQLiteMemoryService:
 ```
 
 **Validation:**
+
 ```bash
 cd backend
 python -c "from services.sqlite_memory_service import SQLiteMemoryService; svc = SQLiteMemoryService(); print('✅ SQLite Memory Service initialized')"
@@ -584,6 +591,7 @@ class GeminiEmbeddingService:
 ```
 
 **Validation:**
+
 ```bash
 cd backend
 python -c "
@@ -619,6 +627,7 @@ pip install sqlite-vss numpy
 ```
 
 **Validation:**
+
 ```bash
 python -c "import sqlite_vss; print('✅ sqlite-vss installed')"
 python -c "import numpy; print('✅ numpy installed')"
@@ -685,6 +694,7 @@ async def chat_with_ai(request: ChatRequest):
 ```
 
 **Validation:**
+
 ```bash
 # Test chat endpoint with memory
 curl -X POST http://localhost:8000/api/v1/chat \
@@ -866,6 +876,7 @@ class FreeTierMonitor:
 ```
 
 **Validation:**
+
 ```bash
 cd backend
 python -c "
@@ -897,9 +908,9 @@ Create `backend/.env.production`:
 ENVIRONMENT=production
 
 # Google Cloud Platform
-GCP_PROJECT_ID=homeview-ai-prod  # Your project ID
+GCP_PROJECT_ID=homerview-ai-prod  # Your project ID
 GCP_REGION=us-central1
-GCP_BUCKET_NAME=homeview-ai-prod-images  # Your bucket name
+GCP_BUCKET_NAME=homerview-ai-prod-images  # Your bucket name
 
 # Gemini API (will be loaded from Secret Manager)
 GEMINI_API_KEY=${GEMINI_API_KEY}
@@ -907,7 +918,7 @@ GEMINI_MODEL=gemini-2.5-flash
 
 # Database (SQLite for early-stage)
 DATABASE_TYPE=sqlite
-SQLITE_DB_PATH=/app/data/homeview_ai.db
+SQLITE_DB_PATH=/app/data/homerview_ai.db
 
 # Authentication (will be loaded from Secret Manager)
 JWT_SECRET_KEY=${JWT_SECRET_KEY}
@@ -915,7 +926,7 @@ JWT_ALGORITHM=HS256
 ACCESS_TOKEN_EXPIRE_MINUTES=30
 
 # CORS (update with your frontend URL after deployment)
-CORS_ORIGINS=https://homeview-ui-XXXXX.run.app,https://yourdomain.com
+CORS_ORIGINS=https://homerview-ui-XXXXX.run.app,https://yourdomain.com
 
 # Feature Flags
 ENABLE_IMAGE_GENERATION=true
@@ -987,9 +998,9 @@ CMD uvicorn api.main:app --host 0.0.0.0 --port ${PORT:-8080} --workers 1
 cd backend
 
 # Set environment variables
-export PROJECT_ID="homeview-ai-prod"
+export PROJECT_ID="homerview-ai-prod"
 export REGION="us-central1"
-export SERVICE_NAME="homeview-backend"
+export SERVICE_NAME="homerview-backend"
 
 # Build container image using Cloud Build
 gcloud builds submit --tag gcr.io/$PROJECT_ID/$SERVICE_NAME
@@ -1006,7 +1017,7 @@ gcloud run deploy $SERVICE_NAME \
   --concurrency 80 \
   --min-instances 0 \
   --max-instances 10 \
-  --set-env-vars "GCP_PROJECT_ID=$PROJECT_ID,GCP_REGION=$REGION,GCP_BUCKET_NAME=${PROJECT_ID}-images,ENVIRONMENT=production,DATABASE_TYPE=sqlite,SQLITE_DB_PATH=/app/data/homeview_ai.db" \
+  --set-env-vars "GCP_PROJECT_ID=$PROJECT_ID,GCP_REGION=$REGION,GCP_BUCKET_NAME=${PROJECT_ID}-images,ENVIRONMENT=production,DATABASE_TYPE=sqlite,SQLITE_DB_PATH=/app/data/homerview_ai.db" \
   --set-secrets "GEMINI_API_KEY=gemini-api-key:latest,JWT_SECRET_KEY=jwt-secret-key:latest"
 
 # Get backend URL
@@ -1018,6 +1029,7 @@ echo "✅ Backend deployed at: $BACKEND_URL"
 ```
 
 **Validation:**
+
 ```bash
 # Test health endpoint
 curl $BACKEND_URL/health
@@ -1066,7 +1078,7 @@ gcloud run services update $SERVICE_NAME \
 
 ```bash
 # Get frontend URL (will be deployed in Phase 4)
-export FRONTEND_URL="https://homeview-ui-XXXXX.run.app"  # Update after frontend deployment
+export FRONTEND_URL="https://homerview-ui-XXXXX.run.app"  # Update after frontend deployment
 
 # Update backend CORS settings
 gcloud run services update $SERVICE_NAME \
@@ -1086,7 +1098,7 @@ Create `frontend/.env.production`:
 
 ```bash
 # Backend API URL (update with your backend URL)
-VITE_API_URL=https://homeview-backend-XXXXX.run.app
+VITE_API_URL=https://homerview-backend-XXXXX.run.app
 ```
 
 Update with actual backend URL:
@@ -1105,9 +1117,9 @@ echo "VITE_API_URL=$BACKEND_URL" > .env.production
 cd frontend
 
 # Set environment variables
-export PROJECT_ID="homeview-ai-prod"
+export PROJECT_ID="homerview-ai-prod"
 export REGION="us-central1"
-export SERVICE_NAME="homeview-ui"
+export SERVICE_NAME="homerview-ui"
 
 # Build container image with backend URL
 gcloud builds submit \
@@ -1136,6 +1148,7 @@ echo "✅ Frontend deployed at: $FRONTEND_URL"
 ```
 
 **Validation:**
+
 ```bash
 # Test frontend
 curl -I $FRONTEND_URL
@@ -1151,12 +1164,12 @@ echo "Open in browser: $FRONTEND_URL"
 
 ```bash
 # Update backend CORS to allow frontend
-gcloud run services update homeview-backend \
+gcloud run services update homerview-backend \
   --region $REGION \
   --set-env-vars "CORS_ORIGINS=$FRONTEND_URL"
 
 # Verify update
-gcloud run services describe homeview-backend \
+gcloud run services describe homerview-backend \
   --region $REGION \
   --format 'value(spec.template.spec.containers[0].env)'
 ```
@@ -1206,12 +1219,12 @@ git status | grep ".env"
 
 ```bash
 # Create security policy
-gcloud compute security-policies create homeview-security-policy \
+gcloud compute security-policies create homerview-security-policy \
   --description "Security policy for HomeView AI"
 
 # Add rate limiting rule (100 requests per minute per IP)
 gcloud compute security-policies rules create 1000 \
-  --security-policy homeview-security-policy \
+  --security-policy homerview-security-policy \
   --expression "true" \
   --action "rate-based-ban" \
   --rate-limit-threshold-count 100 \
@@ -1295,14 +1308,14 @@ curl -H "Accept-Encoding: gzip" -I $FRONTEND_URL
 ```bash
 # Cloud Run automatically sends logs to Cloud Logging
 # View logs
-gcloud logging read "resource.type=cloud_run_revision AND resource.labels.service_name=homeview-backend" \
+gcloud logging read "resource.type=cloud_run_revision AND resource.labels.service_name=homerview-backend" \
   --limit 50 \
   --format json
 
 # Create log-based metric for errors
 gcloud logging metrics create backend_errors \
   --description="Count of backend errors" \
-  --log-filter='resource.type="cloud_run_revision" AND resource.labels.service_name="homeview-backend" AND severity>=ERROR'
+  --log-filter='resource.type="cloud_run_revision" AND resource.labels.service_name="homerview-backend" AND severity>=ERROR'
 ```
 
 #### 5.3.2: Set Up Error Alerting
@@ -1331,14 +1344,14 @@ gcloud alpha monitoring policies create \
 
 ```bash
 # Create uptime check for backend
-gcloud monitoring uptime create homeview-backend-uptime \
+gcloud monitoring uptime create homerview-backend-uptime \
   --resource-type=uptime-url \
   --host=$BACKEND_URL \
   --path=/health \
   --check-interval=60s
 
 # Create uptime check for frontend
-gcloud monitoring uptime create homeview-frontend-uptime \
+gcloud monitoring uptime create homerview-frontend-uptime \
   --resource-type=uptime-url \
   --host=$FRONTEND_URL \
   --path=/ \
@@ -1377,22 +1390,25 @@ gsutil versioning get gs://${PROJECT_ID}-images
 
 Create `docs/DISASTER_RECOVERY.md`:
 
-```markdown
+````markdown
 # Disaster Recovery Plan
 
 ## Scenarios
 
 ### 1. Cloud Run Service Down
+
 - **Detection:** Uptime check fails
 - **Response:** Check Cloud Run logs, redeploy if needed
 - **Recovery Time:** 5-10 minutes
 
 ### 2. Firestore Data Loss
+
 - **Detection:** Data queries return empty
 - **Response:** Restore from daily backup
 - **Recovery Time:** 30-60 minutes
 
 ### 3. API Key Compromised
+
 - **Detection:** Unusual API usage spike
 - **Response:** Rotate API key immediately
 - **Recovery Time:** 15 minutes
@@ -1400,6 +1416,7 @@ Create `docs/DISASTER_RECOVERY.md`:
 ## Recovery Procedures
 
 ### Restore Firestore from Backup
+
 ```bash
 # List available backups
 gcloud firestore backups list
@@ -1407,14 +1424,17 @@ gcloud firestore backups list
 # Restore from backup
 gcloud firestore import gs://[BACKUP_BUCKET]/[BACKUP_NAME]
 ```
+````
 
 ### Redeploy Cloud Run Service
+
 ```bash
 # Rollback to previous revision
-gcloud run services update-traffic homeview-backend \
+gcloud run services update-traffic homerview-backend \
   --to-revisions=PREVIOUS_REVISION=100
 ```
-```
+
+````
 
 ---
 
@@ -1471,7 +1491,7 @@ async def get_alerts():
     """Get recent usage alerts"""
     # TODO: Implement alert retrieval
     return {"alerts": []}
-```
+````
 
 Add to `backend/api/main.py`:
 
@@ -1552,6 +1572,7 @@ gcloud scheduler jobs list
 #### Issue 1: Backend Deployment Fails
 
 **Symptoms:**
+
 ```
 ERROR: (gcloud.run.deploy) Cloud Run error: Container failed to start
 ```
@@ -1559,21 +1580,24 @@ ERROR: (gcloud.run.deploy) Cloud Run error: Container failed to start
 **Solutions:**
 
 1. **Check build logs:**
+
 ```bash
 gcloud builds list --limit=5
 gcloud builds log [BUILD_ID]
 ```
 
 2. **Check Cloud Run logs:**
+
 ```bash
 gcloud logging read "resource.type=cloud_run_revision" --limit=50
 ```
 
 3. **Test container locally:**
+
 ```bash
 cd backend
-docker build -t homeview-backend .
-docker run -p 8080:8080 -e PORT=8080 homeview-backend
+docker build -t homerview-backend .
+docker run -p 8080:8080 -e PORT=8080 homerview-backend
 curl http://localhost:8080/health
 ```
 
@@ -1587,32 +1611,37 @@ curl http://localhost:8080/health
 #### Issue 2: Frontend Can't Connect to Backend
 
 **Symptoms:**
+
 - CORS errors in browser console
 - API requests fail with 403 or 404
 
 **Solutions:**
 
 1. **Verify CORS configuration:**
+
 ```bash
-gcloud run services describe homeview-backend \
+gcloud run services describe homerview-backend \
   --region us-central1 \
   --format 'value(spec.template.spec.containers[0].env)' | grep CORS
 ```
 
 2. **Update CORS origins:**
+
 ```bash
-gcloud run services update homeview-backend \
+gcloud run services update homerview-backend \
   --region us-central1 \
   --set-env-vars "CORS_ORIGINS=$FRONTEND_URL"
 ```
 
 3. **Check frontend environment:**
+
 ```bash
 # Verify VITE_API_URL is set correctly
 curl $FRONTEND_URL/config.js
 ```
 
 4. **Test backend directly:**
+
 ```bash
 curl -H "Origin: $FRONTEND_URL" -I $BACKEND_URL/health
 # Should include: Access-Control-Allow-Origin: $FRONTEND_URL
@@ -1623,6 +1652,7 @@ curl -H "Origin: $FRONTEND_URL" -I $BACKEND_URL/health
 #### Issue 3: Gemini API Rate Limit Exceeded
 
 **Symptoms:**
+
 ```
 Error: 429 Resource has been exhausted (e.g. check quota)
 ```
@@ -1630,11 +1660,13 @@ Error: 429 Resource has been exhausted (e.g. check quota)
 **Solutions:**
 
 1. **Check current usage:**
+
 ```bash
 curl $BACKEND_URL/api/v1/monitoring/usage
 ```
 
 2. **Implement request throttling:**
+
 ```python
 # Add to backend/api/main.py
 from slowapi import Limiter
@@ -1650,6 +1682,7 @@ async def chat_endpoint():
 ```
 
 3. **Enable caching:**
+
 ```python
 # Cache Gemini responses for repeated queries
 from functools import lru_cache
@@ -1664,6 +1697,7 @@ def get_cached_response(query: str):
 #### Issue 4: Firestore Permission Denied
 
 **Symptoms:**
+
 ```
 Error: 403 Missing or insufficient permissions
 ```
@@ -1671,6 +1705,7 @@ Error: 403 Missing or insufficient permissions
 **Solutions:**
 
 1. **Verify IAM permissions:**
+
 ```bash
 gcloud projects get-iam-policy $PROJECT_ID \
   --flatten="bindings[].members" \
@@ -1678,6 +1713,7 @@ gcloud projects get-iam-policy $PROJECT_ID \
 ```
 
 2. **Grant Firestore access:**
+
 ```bash
 gcloud projects add-iam-policy-binding $PROJECT_ID \
   --member="serviceAccount:${CLOUD_RUN_SA}" \
@@ -1685,9 +1721,10 @@ gcloud projects add-iam-policy-binding $PROJECT_ID \
 ```
 
 3. **Test Firestore connection:**
+
 ```python
 from google.cloud import firestore
-db = firestore.Client(project="homeview-ai-prod")
+db = firestore.Client(project="homerview-ai-prod")
 db.collection("test").document("test").set({"test": "data"})
 ```
 
@@ -1696,24 +1733,28 @@ db.collection("test").document("test").set({"test": "data"})
 #### Issue 5: SQLite Database Not Persisting
 
 **Symptoms:**
+
 - Data disappears after Cloud Run restart
 - Database resets to empty state
 
 **Solutions:**
 
 1. **Use in-memory database (expected behavior):**
+
 ```bash
 # This is normal for early-stage MVP
 # Data will reset on each deployment
 ```
 
 2. **Migrate to Cloud SQL (for persistence):**
+
 ```bash
 # See docs/GCP_IMPLEMENTATION_SUMMARY.md for migration guide
 # Recommended when you reach 1,000+ users
 ```
 
 3. **Use Firestore for critical data:**
+
 ```python
 # Store important data in Firestore instead of SQLite
 from adk_config import get_firestore_client
@@ -1731,16 +1772,16 @@ db.collection("users").document(user_id).set(user_data)
 ```bash
 # List recent revisions
 gcloud run revisions list \
-  --service homeview-backend \
+  --service homerview-backend \
   --region us-central1
 
 # Rollback to previous revision
-gcloud run services update-traffic homeview-backend \
+gcloud run services update-traffic homerview-backend \
   --region us-central1 \
-  --to-revisions=homeview-backend-00002-abc=100
+  --to-revisions=homerview-backend-00002-abc=100
 
 # Verify rollback
-gcloud run services describe homeview-backend \
+gcloud run services describe homerview-backend \
   --region us-central1 \
   --format 'value(status.traffic)'
 ```
@@ -1754,13 +1795,13 @@ gcloud run services describe homeview-backend \
 ```bash
 # List recent revisions
 gcloud run revisions list \
-  --service homeview-ui \
+  --service homerview-ui \
   --region us-central1
 
 # Rollback to previous revision
-gcloud run services update-traffic homeview-ui \
+gcloud run services update-traffic homerview-ui \
   --region us-central1 \
-  --to-revisions=homeview-ui-00002-xyz=100
+  --to-revisions=homerview-ui-00002-xyz=100
 
 # Verify rollback
 curl -I $FRONTEND_URL
@@ -1792,17 +1833,17 @@ gcloud firestore operations list
 
 ```bash
 # Stop all traffic to backend
-gcloud run services update homeview-backend \
+gcloud run services update homerview-backend \
   --region us-central1 \
   --no-allow-unauthenticated
 
 # Stop all traffic to frontend
-gcloud run services update homeview-ui \
+gcloud run services update homerview-ui \
   --region us-central1 \
   --no-allow-unauthenticated
 
 # Verify services are private
-gcloud run services describe homeview-backend \
+gcloud run services describe homerview-backend \
   --region us-central1 \
   --format 'value(status.url)'
 ```
@@ -1961,12 +2002,12 @@ gcloud alpha monitoring policies list
 
 ### When to Upgrade
 
-| Trigger | Action | Estimated Cost |
-|---------|--------|----------------|
-| **1,000+ users** | Migrate to Cloud SQL PostgreSQL | +$50/month |
-| **10,000+ users** | Scale Cloud SQL, enable caching | +$250/month |
-| **50,000+ users** | Migrate to AlloyDB AI | +$400/month |
-| **Exceed free tier** | Optimize or accept costs | +$50-200/month |
+| Trigger              | Action                          | Estimated Cost |
+| -------------------- | ------------------------------- | -------------- |
+| **1,000+ users**     | Migrate to Cloud SQL PostgreSQL | +$50/month     |
+| **10,000+ users**    | Scale Cloud SQL, enable caching | +$250/month    |
+| **50,000+ users**    | Migrate to AlloyDB AI           | +$400/month    |
+| **Exceed free tier** | Optimize or accept costs        | +$50-200/month |
 
 ### Recommended Improvements
 
@@ -2018,6 +2059,7 @@ You've successfully deployed HomeView AI to production with:
 **Your application is now live and ready to onboard your first 100-1,000 users!**
 
 **Next Steps:**
+
 1. Share your application URL with beta users
 2. Monitor free tier usage daily
 3. Collect user feedback
@@ -2025,5 +2067,3 @@ You've successfully deployed HomeView AI to production with:
 5. Plan for scaling when you reach 1,000+ users
 
 **Good luck with your launch!** 🚀
-
-

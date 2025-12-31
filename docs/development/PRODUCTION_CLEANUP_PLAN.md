@@ -14,6 +14,7 @@ Based on comprehensive audit of the HomeView AI codebase, this plan identifies f
 ## 🎯 Core Features to Preserve
 
 ### ✅ Transform Studio
+
 - Image analysis and transformation workflows
 - 9 workflow types (3 tiers: Foundation, Workflows, Utilities)
 - "Get DIY Guide" button and session export
@@ -22,6 +23,7 @@ Based on comprehensive audit of the HomeView AI codebase, this plan identifies f
 - **Backend**: `studio_router.py`, `transformation_service.py`, `studio_guide_session_manager.py`
 
 ### ✅ DIY Guide (Unified Project Plan)
+
 - Project planning with 8 project types
 - Step-by-step guides with cost estimation
 - Studio data import (97% cost savings)
@@ -30,12 +32,14 @@ Based on comprehensive audit of the HomeView AI codebase, this plan identifies f
 - **Backend**: `compat_router.py`, `unified_project_plan.py`, ADK agents
 
 ### ✅ Phase 2 Components (36 total)
+
 - **Studio**: 4 main + 5 skeletons
-- **Guide**: 5 main + 8 skeletons  
+- **Guide**: 5 main + 8 skeletons
 - **Shared**: 5 main (Toast, Modal, Breadcrumb, EmptyState, ErrorBoundary) + 8 skeletons
 - **Contexts**: ToastContext, ProjectFlowContext, AppContext, AuthContext
 
 ### ✅ Additional Features
+
 - **Chat**: AI-powered chat (ChatStudioPage, chat_router.py)
 - **Community**: User forums (CommunityPage, community_service.py)
 - **Contractors**: Directory (JobsPage, contractor_service.py)
@@ -47,6 +51,7 @@ Based on comprehensive audit of the HomeView AI codebase, this plan identifies f
 ## 🗑️ Files/Folders to Remove
 
 ### Frontend - Backup Files (2 files)
+
 **Reason**: Phase 2 refactoring backups no longer needed
 
 ```
@@ -59,6 +64,7 @@ frontend/src/pages/UnifiedProjectPlanPage.tsx.backup
 ---
 
 ### Frontend - Orphaned/Unused Pages (2 files)
+
 **Reason**: Legacy pages replaced by new implementations
 
 ```
@@ -67,6 +73,7 @@ frontend/src/pages/EnhancedTransformStudioPage.tsx (unused legacy)
 ```
 
 **Justification**:
+
 - `DesignStudioPage.tsx` exists in both root and `src/pages/` - remove root duplicate
 - `EnhancedTransformStudioPage.tsx` - legacy page, replaced by `StudioHomePage.tsx`
 - Routes in App.tsx show `DesignStudioPage` is at `/dashboard/studio-legacy` (fallback only)
@@ -74,9 +81,11 @@ frontend/src/pages/EnhancedTransformStudioPage.tsx (unused legacy)
 ---
 
 ### Frontend - Phase Documentation (Consolidate) (15+ files)
+
 **Reason**: Too many phase-specific docs, consolidate into production docs
 
 **Files to Remove**:
+
 ```
 frontend/PHASE_1_COMPLETE.md
 frontend/PHASE_2_COMPLETE.md
@@ -93,6 +102,7 @@ frontend/STORYBOOK_SETUP.md (if Storybook not implemented)
 ```
 
 **Keep**:
+
 ```
 frontend/README.md (update with production info)
 frontend/COMPONENT_LIBRARY.md
@@ -107,9 +117,11 @@ frontend/APPLICATION_FLOW.md
 ---
 
 ### Backend - Test Files (30+ files)
+
 **Reason**: Development test files not needed in production
 
 **Files to Remove**:
+
 ```
 backend/test_*.py (all test_*.py files in root)
 backend/accuracy_dashboard.py
@@ -126,6 +138,7 @@ backend/test_transformation_response.json
 ```
 
 **Keep**:
+
 ```
 backend/tests/ (organized test suite)
 ```
@@ -133,6 +146,7 @@ backend/tests/ (organized test suite)
 ---
 
 ### Backend - Execution Logs (70+ files)
+
 **Reason**: Development logs not needed in production
 
 **Action**: Clear `backend/execution_logs/` directory
@@ -141,6 +155,7 @@ backend/tests/ (organized test suite)
 ---
 
 ### Backend - Generated Images (Development)
+
 **Reason**: Development-generated images
 
 **Action**: Clear `backend/generated_images/` directory (except structure)
@@ -149,6 +164,7 @@ backend/tests/ (organized test suite)
 ---
 
 ### Backend - Uploads (Development)
+
 **Reason**: Development uploads
 
 **Action**: Clear `backend/uploads/` directory
@@ -157,11 +173,13 @@ backend/tests/ (organized test suite)
 ---
 
 ### Backend - Database Files (Development)
+
 **Reason**: Development database
 
 **Files**:
+
 ```
-backend/homeview_ai.db
+backend/homerview_ai.db
 backend/error_trace.log
 ```
 
@@ -170,9 +188,11 @@ backend/error_trace.log
 ---
 
 ### Root - Phase Documentation (20+ files)
+
 **Reason**: Consolidate development phase docs
 
 **Files to Remove**:
+
 ```
 COMPLETE_PHASE_AUDIT.md
 PHASE3_PHASE4_TESTING_GUIDE.md
@@ -193,6 +213,7 @@ UI_UNIFICATION_COMPLETE.md
 ```
 
 **Keep & Update**:
+
 ```
 README.md (main project readme)
 QUICKSTART.md (update for production)
@@ -206,9 +227,11 @@ CHANGELOG.md (update with final changes)
 ---
 
 ### Docs - Archive Old Docs
+
 **Reason**: Many docs are outdated or redundant
 
 **Action**: Move to `docs/archive/` (already exists):
+
 ```
 docs/DESIGN_STUDIO.md (legacy)
 docs/DESIGN_STUDIO_API.md (legacy)
@@ -220,6 +243,7 @@ docs/VALIDATION_PLAN.md (completed)
 ```
 
 **Keep & Update**:
+
 ```
 docs/README.md
 docs/API_REFERENCE.md
@@ -241,6 +265,7 @@ docs/DOCUMENTATION_INDEX.md (update)
 ## 📁 Recommended New Structure
 
 ### Production Documentation
+
 ```
 /
 ├── README.md (main project overview)
@@ -253,6 +278,7 @@ docs/DOCUMENTATION_INDEX.md (update)
 ```
 
 ### Frontend Documentation
+
 ```
 frontend/
 ├── README.md (frontend-specific)
@@ -265,6 +291,7 @@ frontend/
 ```
 
 ### Backend Documentation
+
 ```
 backend/
 ├── DATABASE.md (database schema)
@@ -272,6 +299,7 @@ backend/
 ```
 
 ### Docs Directory
+
 ```
 docs/
 ├── README.md (docs index)
@@ -287,6 +315,7 @@ docs/
 ## 📊 Cleanup Summary
 
 ### Files to Remove: ~70 files
+
 - Frontend backups: 2
 - Frontend unused pages: 2
 - Frontend phase docs: 15
@@ -295,11 +324,13 @@ docs/
 - Docs to archive: 6
 
 ### Directories to Clear (keep structure):
+
 - `backend/execution_logs/` (~70 .jsonl files)
 - `backend/generated_images/` (development images)
 - `backend/uploads/` (development uploads)
 
 ### Files to Rename:
+
 - `frontend/PHASE2_SUMMARY.md` → `frontend/REFACTORING_SUMMARY.md`
 - `frontend/PHASE2_TESTING_CHECKLIST.md` → `frontend/TESTING_CHECKLIST.md`
 
@@ -327,6 +358,7 @@ After cleanup, verify:
 ### Frontend Components - All KEEP (Production-Ready)
 
 **Studio Components** (`frontend/src/components/studio/`):
+
 - ✅ WorkflowSelector.tsx - KEEP (core feature)
 - ✅ ImageUploadZone.tsx - KEEP (core feature)
 - ✅ WorkflowParameterPanel.tsx - KEEP (core feature)
@@ -335,6 +367,7 @@ After cleanup, verify:
 - ✅ index.ts - KEEP (barrel export)
 
 **Guide Components** (`frontend/src/components/guide/`):
+
 - ✅ ProjectTypeSelector.tsx - KEEP (core feature)
 - ✅ PromptEditor.tsx - KEEP (core feature)
 - ✅ GenerationControls.tsx - KEEP (core feature)
@@ -344,6 +377,7 @@ After cleanup, verify:
 - ✅ index.ts - KEEP (barrel export)
 
 **Shared Components** (`frontend/src/components/shared/`):
+
 - ✅ Toast.tsx - KEEP (Phase 2 component)
 - ✅ Modal.tsx - KEEP (Phase 2 component)
 - ✅ Breadcrumb.tsx - KEEP (Phase 2 component)
@@ -359,6 +393,7 @@ After cleanup, verify:
 - ✅ index.ts - KEEP (barrel export)
 
 **Other Component Directories** - All KEEP:
+
 - ✅ `components/adk/` - KEEP (ADK integration)
 - ✅ `components/analysis/` - KEEP (analysis features)
 - ✅ `components/auth/` - KEEP (authentication)
@@ -377,6 +412,7 @@ After cleanup, verify:
 - ✅ `components/widgets/` - KEEP (widget components)
 
 **Pages** - Review:
+
 - ✅ ChatStudioPage.tsx - KEEP (primary chat route)
 - ✅ CommunityPage.tsx - KEEP (community feature)
 - ✅ ComponentShowcasePage.tsx - KEEP (component demo)
@@ -394,6 +430,7 @@ After cleanup, verify:
 ### Backend API Routers - All KEEP
 
 **Core Routers**:
+
 - ✅ `api/main.py` - KEEP (FastAPI app)
 - ✅ `api/adk_router.py` - KEEP (ADK endpoints)
 - ✅ `api/studio_router.py` - KEEP (Studio API)
@@ -426,6 +463,7 @@ After cleanup, verify:
 ### Environment & Config Files - All KEEP
 
 **Frontend**:
+
 - ✅ package.json
 - ✅ vite.config.ts
 - ✅ tailwind.config.cjs
@@ -436,6 +474,7 @@ After cleanup, verify:
 - ✅ cloudbuild.yaml
 
 **Backend**:
+
 - ✅ requirements.txt
 - ✅ requirements.prod.txt
 - ✅ config.py
@@ -446,6 +485,7 @@ After cleanup, verify:
 - ✅ alembic.ini
 
 **Root**:
+
 - ✅ docker-compose.yml
 - ✅ docker-compose.local.yml
 - ✅ start.bat
@@ -468,6 +508,7 @@ After cleanup, verify:
 ## 🔧 Cleanup Execution Plan
 
 ### Step 1: Create Backup
+
 ```bash
 git add .
 git commit -m "Pre-production cleanup backup - $(date)"
@@ -475,6 +516,7 @@ git tag pre-cleanup-backup
 ```
 
 ### Step 2: Remove Frontend Files
+
 ```bash
 # Backup files
 rm frontend/src/pages/StudioHomePage.tsx.backup
@@ -503,6 +545,7 @@ mv frontend/PHASE2_TESTING_CHECKLIST.md frontend/TESTING_CHECKLIST.md
 ```
 
 ### Step 3: Remove Backend Test Files
+
 ```bash
 cd backend
 rm test_*.py
@@ -520,6 +563,7 @@ rm test_transformation_response.json
 ```
 
 ### Step 4: Clear Development Data
+
 ```bash
 # Clear logs (keep directory)
 rm backend/execution_logs/*.jsonl
@@ -532,11 +576,12 @@ mkdir -p backend/generated_images/diy_guides
 rm backend/uploads/*
 
 # Remove development database
-rm backend/homeview_ai.db
+rm backend/homerview_ai.db
 rm backend/error_trace.log
 ```
 
 ### Step 5: Remove Root Documentation
+
 ```bash
 rm COMPLETE_PHASE_AUDIT.md
 rm PHASE3_PHASE4_TESTING_GUIDE.md
@@ -557,6 +602,7 @@ rm UI_UNIFICATION_COMPLETE.md
 ```
 
 ### Step 6: Archive Old Docs
+
 ```bash
 # Move to archive
 mv docs/DESIGN_STUDIO.md docs/archive/
@@ -569,6 +615,7 @@ mv docs/VALIDATION_PLAN.md docs/archive/
 ```
 
 ### Step 7: Update .gitignore
+
 ```bash
 # Add to backend/.gitignore
 echo "*.db" >> backend/.gitignore
@@ -588,6 +635,7 @@ touch backend/uploads/.gitkeep
 ```
 
 ### Step 8: Verify
+
 ```bash
 # Frontend
 cd frontend
@@ -608,6 +656,7 @@ docker-compose up --build
 ## 📈 Expected Results
 
 ### Before Cleanup:
+
 - **Total Files**: ~500+ files
 - **Documentation**: 35+ markdown files
 - **Test Files**: 30+ test files
@@ -615,6 +664,7 @@ docker-compose up --build
 - **Repository Size**: ~200-300 MB
 
 ### After Cleanup:
+
 - **Total Files**: ~430 files
 - **Documentation**: 15 essential docs
 - **Test Files**: Organized in `tests/` only
@@ -622,11 +672,10 @@ docker-compose up --build
 - **Repository Size**: ~50-100 MB
 
 ### Benefits:
+
 - ✅ Cleaner repository structure
 - ✅ Easier onboarding for new developers
 - ✅ Faster CI/CD builds
 - ✅ Production-ready codebase
 - ✅ Clear documentation hierarchy
 - ✅ No development artifacts in production
-
-

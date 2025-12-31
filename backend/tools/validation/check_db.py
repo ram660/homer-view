@@ -1,6 +1,6 @@
 import sqlite3
 
-conn = sqlite3.connect('homeview_ai.db')
+conn = sqlite3.connect('homerview_ai.db')
 tables = [t[0] for t in conn.execute('SELECT name FROM sqlite_master WHERE type="table" ORDER BY name').fetchall()]
 
 print('\n✅ Database Migration Successful!')

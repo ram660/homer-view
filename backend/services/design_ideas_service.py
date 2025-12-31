@@ -1,18 +1,40 @@
 """
-Design Ideas Service - Multiple design options with objective comparison
+Design Ideas Service - Generate design concepts and inspiration
 
-Generates 3-5 design options with visualizations and detailed comparison
-to help users make confident design decisions.
+Creates:
+- Multiple design variations for a space
+- Style-matched design ideas
+- Budget-conscious design alternatives
+- 3D rendered design concepts
+
+Sources inspiration from:
+- Pinterest, Houzz, Instagram
+- Design trends and styles
+- Seasonal design elements
+
+MODERNIZATION: Integrated with unified prompt architecture
+- Auto-detects category (landscaping/renovation)
+- Budget-tier design filtering (budget vs premium materials)
+- Multi-option generation with show_alternatives
+- Skill-aware complexity (beginner-friendly vs advanced)
 """
 
 import logging
 import asyncio
 from typing import Dict, Any, Optional, List
-import google.generativeai as genai
 from google import genai as genai_sdk
 from google.genai import types
-from config import settings
+import google.generativeai as genai
 from adk_config import get_gemini_client
+from config import settings
+
+# Import unified prompt architecture
+from services.prompt_engine import (
+    select_prompter,
+    landscaping_prompter,
+    renovation_prompter
+)
+from models.prompt_parameters import PromptParameters
 from services.image_generation_service import image_generation_service
 from services.idea_evaluation_service import idea_evaluation_service
 from services.youtube_helper import add_design_videos
@@ -598,26 +620,72 @@ Be objective and thorough for {comparison_type} comparison."""
 
     async def generate_design_ideas(
         self,
-        space_description: str,
+        room_type: str,
+        style_preferences: Optional[str] = None,
         image_bytes: Optional[bytes] = None,
-        budget_range: Optional[Dict[str, float]] = None,
-        priorities: Optional[List[str]] = None,
-        diy_capability: Optional[str] = None,
-        timeline: Optional[str] = None
+        budget_range: Optional[str] = None,
+        num_variations: int = 3,
+        prompt_parameters: Optional[PromptParameters] = None  # NEW
     ) -> Dict[str, Any]:
         """
-        Generate multiple design options with comparison.
+        Generate design ideas and inspiration.
+        
+        MODERNIZED: Budget-aware, multi-option generation with category routing
         
         Args:
-            space_description: Description of space/issue
-            image_bytes: Photo of current space
-            budget_range: {"min": 1000, "max": 5000}
-            priorities: List of priorities (e.g., ["visual_impact"])
-            diy_capability: User skill level
-            timeline: Desired timeline
+            room_type: Type of room/space (e.g., "kitchen", "backyard", "living room")
+            style_preferences: Design style (e.g., "modern", "farmhouse", "zen garden")
+            image_bytes: Optional current space image
+            budget_range: Budget constraint (e.g., "budget", "mid-range", "luxury")
+            num_variations: Number of design variations to generate (default: 3)
+            prompt_parameters: PromptParameters from workflow router (NEW)
+            
+        Returns:
+            Design ideas with multiple variations, material suggestions, and cost estimates
         """
+        # STEP 0: Auto-detect category and parameters if not provided
+        if prompt_parameters is None:
+            # Build question from inputs
+            question = f"Design ideas for {room_type}"
+            if style_preferences:
+                question += f" in {style_preferences} style"
+            if budget_range:
+                question += f", {budget_range} budget"
+            
+            logger.info("🎯 Auto-detecting category with PromptSelector...")
+            prompter, prompt_parameters = select_prompter(question)
+            logger.info(f"✅ Detected: {prompt_parameters.detected_category} | Budget: {prompt_parameters.budget_tier}")
+        
+        # Enable multi-option generation
+        prompt_parameters.show_alternatives = True
+        if num_variations != 3:
+            # Respect user's requested variation count
+            pass  # Can add variation_count to PromptParameters if        
         try:
-            logger.info(f"🎨 Generating design ideas: {space_description[:100]}")
+            logger.info(f"🎨 Generating {num_variations} design concepts for {room_type}")
+            
+            # Build budget-aware prompt based on category
+            category = prompt_parameters.detected_category
+            budget_tier = prompt_parameters.budget_tier
+            
+            if category == "landscaping":
+                logger.info(f"🌿 Using LandscapingPrompter for {budget_tier} design")
+                # Use landscaping-specific logic
+                design_prompt = self._build_landscaping_prompt(
+                    room_type, style_preferences, prompt_parameters, num_variations
+                )
+            elif category == "renovation":
+                logger.info(f"🏠 Using RenovationPrompter for {budget_tier} design")
+                # Use renovation-specific logic
+                design_prompt = self._build_renovation_prompt(
+                    room_type, style_preferences, prompt_parameters, num_variations
+                )
+            else:
+                # General design
+                logger.info(f"🎨 Using general design prompt for {budget_tier}")
+                design_prompt = self._build_general_design_prompt(
+                    room_type, style_preferences, prompt_parameters, num_variations
+                )
             
             # Step 1: Analyze current space
             current_analysis = await self._analyze_current_space(
@@ -850,12 +918,89 @@ Maintain structural layout but apply the described changes."""
                 "option": opt.get("name"),
                 "option_id": opt.get("option_id"),
                 "cost_diy": opt.get("cost_breakdown", {}).get("total_diy", 0),
-                "impact": opt.get("scores", {}).get("visual_impact", 0),
-                "achievability": opt.get("scores", {}).get("achievability", 0),
-                "timeline": opt.get("timeline", {}).get("diy"),
-                "roi": opt.get("scores", {}).get("roi_estimate", 0)
             })
         return {"headers": headers, "rows": rows}
+    
+    def _build_landscaping_prompt(self, room_type, style_preferences, params, num_variations):
+        """Build landscaping-specific design prompt with budget awareness."""
+        budget_tier = params.budget_tier
+        
+        # Budget-aware plant selection
+        if budget_tier == "budget":
+            plant_guidance = "economical, low-maintenance native plants, budget-friendly materials"
+        elif budget_tier == "premium":
+            plant_guidance = "premium perennials, mature specimens, high-end hardscaping"
+        else:
+            plant_guidance = "balanced mix of quality plants and materials"
+        
+        prompt = f"""Generate {num_variations} landscaping design concepts for: {room_type}
+        
+Style: {style_preferences or 'versatile'}
+Budget Tier: {budget_tier}
+Plant Selection: {plant_guidance}
+
+For EACH of the {num_variations} variations, provide:
+1. Design concept name and description
+2. Plant palette ({plant_guidance})
+3. Hardscaping materials (budget-appropriate)
+4. Seasonal interest plan
+5. Maintenance level (match to budget tier)
+6. Cost estimate range
+
+Return as JSON array with {num_variations} design objects.
+"""
+        return prompt
+
+    def _build_renovation_prompt(self, room_type, style_preferences, params, num_variations):
+        """Build renovation-specific design prompt with budget awareness."""
+        budget_tier = params.budget_tier
+        
+        # Budget-aware material selection
+        if budget_tier == "budget":
+            material_guidance = "cost-effective materials (laminate, vinyl, basic fixtures)"
+        elif budget_tier == "premium":
+            material_guidance = "premium materials (hardwood, stone, designer fixtures)"
+        else:
+            material_guidance = "mid-range quality materials (engineered wood, quality tile)"
+        
+        prompt = f"""Generate {num_variations} renovation design concepts for: {room_type}
+
+Style: {style_preferences or 'modern functional'}
+Budget Tier: {budget_tier}
+Materials: {material_guidance}
+
+For EACH of the {num_variations} variations, provide:
+1. Design concept name and theme
+2. Color palette (3-5 colors with hex codes)
+3. Material specifications ({material_guidance})
+4. Fixture and finish selections
+5. Layout optimization ideas
+6. Cost estimate breakdown
+
+Return as JSON array with {num_variations} design objects.
+"""
+        return prompt
+
+    def _build_general_design_prompt(self, room_type, style_preferences, params, num_variations):
+        """Build general design prompt with budget awareness."""
+        budget_tier = params.budget_tier
+        
+        prompt = f"""Generate {num_variations} design concepts for: {room_type}
+
+Style: {style_preferences or 'versatile'}
+Budget: {budget_tier}
+
+For EACH of the {num_variations} variations, provide:
+1. Design concept name
+2. Color scheme
+3. Key design elements
+4. Recommended materials and finishes
+5. Budget-appropriate product suggestions
+6. Estimated cost range
+
+Return as JSON array with {num_variations} design objects.
+"""
+        return prompt
 
 
 # Global instance

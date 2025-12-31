@@ -22,11 +22,21 @@ export interface AuthResponse {
 /**
  * Sign up a new user
  */
-export async function signup(email: string, password: string): Promise<{ message: string }> {
+export async function signup(
+  email: string,
+  password: string,
+  fullName: string,
+  phoneNumber?: string
+): Promise<{ message: string }> {
   const response = await fetch(`${API_URL}/api/auth/signup`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password })
+    body: JSON.stringify({
+      email,
+      password,
+      full_name: fullName,
+      phone_number: phoneNumber
+    })
   });
 
   if (!response.ok) {
@@ -82,7 +92,7 @@ export function getToken(): string | null {
 export function getUser(): User | null {
   const userStr = localStorage.getItem('user');
   if (!userStr) return null;
-  
+
   try {
     return JSON.parse(userStr);
   } catch {
@@ -121,10 +131,10 @@ export async function fetchCurrentUser(): Promise<User> {
   }
 
   const user: User = await response.json();
-  
+
   // Update localStorage
   localStorage.setItem('user', JSON.stringify(user));
-  
+
   return user;
 }
 
@@ -133,7 +143,7 @@ export async function fetchCurrentUser(): Promise<User> {
  */
 export async function authFetch(url: string, options: RequestInit = {}): Promise<Response> {
   const token = getToken();
-  
+
   if (!token) {
     throw new Error('Not authenticated');
   }

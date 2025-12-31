@@ -82,7 +82,7 @@ async def test_google_context_caching():
         model="models/gemini-2.5-flash",  # Must use models/ prefix and explicit version
         ttl_seconds=3600,  # 1 hour
         system_instruction="You are a home renovation expert.",
-        display_name="homeview_renovation_expert"
+        display_name="homerview_renovation_expert"
     )
     
     if not cache_name:

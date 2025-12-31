@@ -37,7 +37,7 @@ target_metadata = Base.metadata
 
 # Override sqlalchemy.url from environment variable
 # This allows us to use the same DATABASE_URL for both the app and migrations
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./homeview_ai.db")
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./homerview_ai.db")
 
 config.set_main_option("sqlalchemy.url", DATABASE_URL)
 

@@ -20,6 +20,8 @@ logger = logging.getLogger(__name__)
 class SignupRequest(BaseModel):
     email: EmailStr
     password: str
+    full_name: str
+    phone_number: Optional[str] = None
 
 class LoginRequest(BaseModel):
     email: EmailStr
@@ -52,6 +54,8 @@ async def signup(request: SignupRequest, db: Session = Depends(get_db)):
     user = User(
         email=request.email,
         hashed_password=hash_password(request.password),
+        full_name=request.full_name,
+        phone_number=request.phone_number,
         total_spent=0.0,
         usage_limit=5.0  # $5 default
     )
@@ -65,7 +69,7 @@ async def signup(request: SignupRequest, db: Session = Depends(get_db)):
     tracker.log_activity(
         user_id=user.id,
         action_type='signup',
-        metadata={'email': user.email}
+        extra_data={'email': user.email}
     )
     
     logger.info(f"New user registered: {user.email}")
@@ -75,6 +79,7 @@ async def signup(request: SignupRequest, db: Session = Depends(get_db)):
         "email": user.email,
         "usage_limit": user.usage_limit
     }
+
 
 @router.post("/login")
 async def login(request: LoginRequest, db: Session = Depends(get_db)):
@@ -111,7 +116,7 @@ async def login(request: LoginRequest, db: Session = Depends(get_db)):
     tracker.log_activity(
         user_id=user.id,
         action_type='login',
-        metadata={'email': user.email}
+        extra_data={'email': user.email}
     )
     
     # Create access token
@@ -124,6 +129,8 @@ async def login(request: LoginRequest, db: Session = Depends(get_db)):
         "token_type": "bearer",
         "user": {
             "email": user.email,
+            "full_name": user.full_name,
+            "phone_number": user.phone_number,
             "total_spent": user.total_spent,
             "usage_limit": user.usage_limit,
             "remaining": user.usage_limit - user.total_spent,

@@ -1,0 +1,271 @@
+{
+  "version": "1.0",
+  "last_updated": "2025-12-31",
+  "categories": {
+    "plumbing": [
+      {
+        "channel_id": "UCUtWgYAcBQnJv5j47wmS3pQ",
+        "channel_name": "Roger Wakefield",
+        "channel_handle": "@RogerWakefield",
+        "specialty": ["residential_plumbing", "drain_repair", "faucet_repair", "toilet_repair"],
+        "trust_score": 95,
+        "avg_video_length_minutes": 12,
+        "subscriber_count_approx": "500K+",
+        "notes": "Licensed plumber, excellent safety focus, clear instructions"
+      },
+      {
+        "channel_id": "UCCkWZxjfDHkSJL8UWvqVR0Q",
+        "channel_name": "GOT2LEARN",
+        "channel_handle": "@GOT2LEARN",
+        "specialty": ["general_plumbing", "installation", "step_by_step"],
+        "trust_score": 90,
+        "avg_video_length_minutes": 10,
+        "subscriber_count_approx": "1M+",
+        "notes": "Very detailed step-by-step, animation-based tutorials"
+      },
+      {
+        "channel_id": "UC2rzsm1Qi6N1X-wuOg_p0Ng",
+        "channel_name": "This Old House",
+        "channel_handle": "@thisoldhouse",
+        "specialty": ["general_plumbing", "expert_advice", "professional"],
+        "trust_score": 98,
+        "avg_video_length_minutes": 8,
+        "subscriber_count_approx": "2M+",
+        "notes": "Highly trusted, professional experts, PBS quality"
+      }
+    ],
+    "electrical": [
+      {
+        "channel_id": "UCumbXWYuqI9iaxqXEd3X2tQ",
+        "channel_name": "Sparky Channel",
+        "channel_handle": "@SparkyChannel",
+        "specialty": ["home_electrical", "safety", "code_compliance"],
+        "trust_score": 92,
+        "avg_video_length_minutes": 15,
+        "subscriber_count_approx": "400K+",
+        "notes": "Licensed electrician, strong emphasis on safety and codes"
+      },
+      {
+        "channel_id": "UC2rzsm1Qi6N1X-wuOg_p0Ng",
+        "channel_name": "This Old House",
+        "channel_handle": "@thisoldhouse",
+        "specialty": ["general_electrical", "expert_advice", "professional"],
+        "trust_score": 98,
+        "avg_video_length_minutes": 8,
+        "subscriber_count_approx": "2M+",
+        "notes": "Highly trusted, professional experts"
+      },
+      {
+        "channel_id": "UCGpfHZ-r0y-71EAaEw_qJ6w",
+        "channel_name": "HowToLou",
+        "channel_handle": "@HowToLou",
+        "specialty": ["basic_electrical", "diy_friendly", "beginner"],
+        "trust_score": 85,
+        "avg_video_length_minutes": 10,
+        "subscriber_count_approx": "800K+",
+        "notes": "Good for beginners, clear safety warnings"
+      }
+    ],
+    "hvac": [
+      {
+        "channel_id": "UCrXwMa2UJCF3Jq_9rM9fYrQ",
+        "channel_name": "HVAC School",
+        "channel_handle": "@HVACSchool",
+        "specialty": ["hvac_systems", "troubleshooting", "professional"],
+        "trust_score": 94,
+        "avg_video_length_minutes": 20,
+        "subscriber_count_approx": "200K+",
+        "notes": "Professional training channel, very thorough"
+      },
+      {
+        "channel_id": "UC0TdAHxAQqPzB3kFdLk9Z0A",
+        "channel_name": "Word of Advice TV",
+        "channel_handle": "@WordofAdviceTV",
+        "specialty": ["hvac_maintenance", "furnace_repair", "ac_repair"],
+        "trust_score": 88,
+        "avg_video_length_minutes": 12,
+        "subscriber_count_approx": "300K+",
+        "notes": "Good DIY focus, practical troubleshooting"
+      },
+      {
+        "channel_id": "UC2rzsm1Qi6N1X-wuOg_p0Ng",
+        "channel_name": "This Old House",
+        "channel_handle": "@thisoldhouse",
+        "specialty": ["general_hvac", "expert_advice", "professional"],
+        "trust_score": 98,
+        "avg_video_length_minutes": 8,
+        "subscriber_count_approx": "2M+",
+        "notes": "Highly trusted, professional experts"
+      }
+    ],
+    "general_diy": [
+      {
+        "channel_id": "UC2rzsm1Qi6N1X-wuOg_p0Ng",
+        "channel_name": "This Old House",
+        "channel_handle": "@thisoldhouse",
+        "specialty": ["home_improvement", "remodeling", "professional"],
+        "trust_score": 98,
+        "avg_video_length_minutes": 8,
+        "subscriber_count_approx": "2M+",
+        "notes": "Gold standard for home improvement"
+      },
+      {
+        "channel_id": "UCqJEcVvdEDVPfgvazApxo0A",
+        "channel_name": "Home RenoVision DIY",
+        "channel_handle": "@HomeRenoVisionDIY",
+        "specialty": ["drywall", "flooring", "general_repairs"],
+        "trust_score": 90,
+        "avg_video_length_minutes": 15,
+        "subscriber_count_approx": "2M+",
+        "notes": "Excellent production quality, clear instructions"
+      },
+      {
+        "channel_id": "UCGpfHZ-r0y-71EAaEw_qJ6w",
+        "channel_name": "HowToLou",
+        "channel_handle": "@HowToLou",
+        "specialty": ["beginner_diy", "basic_repairs", "home_maintenance"],
+        "trust_score": 85,
+        "avg_video_length_minutes": 10,
+        "subscriber_count_approx": "800K+",
+        "notes": "Very beginner-friendly"
+      },
+      {
+        "channel_id": "UCnorhjQR4zJkT7AVNfVj0kA",
+        "channel_name": "See Jane Drill",
+        "channel_handle": "@SeeJaneDrill",
+        "specialty": ["beginner_diy", "tool_tutorials", "confidence_building"],
+        "trust_score": 88,
+        "avg_video_length_minutes": 12,
+        "subscriber_count_approx": "500K+",
+        "notes": "Excellent for building DIY confidence, woman-focused perspective"
+      }
+    ],
+    "carpentry": [
+      {
+        "channel_id": "UCbZdXox6mKHdcT2QdVT5i7Q",
+        "channel_name": "The Honest Carpenter",
+        "channel_handle": "@thehonestcarpenter",
+        "specialty": ["framing", "finish_carpentry", "professional_techniques"],
+        "trust_score": 93,
+        "avg_video_length_minutes": 18,
+        "subscriber_count_approx": "900K+",
+        "notes": "Professional carpenter, very detailed"
+      },
+      {
+        "channel_id": "UCckETVOT59aYw80B36aP9vw",
+        "channel_name": "Finish Carpentry TV",
+        "channel_handle": "@FinishCarpentryTV",
+        "specialty": ["trim_work", "molding", "finish_carpentry"],
+        "trust_score": 91,
+        "avg_video_length_minutes": 15,
+        "subscriber_count_approx": "400K+",
+        "notes": "Focus on quality finish work"
+      }
+    ],
+    "drywall": [
+      {
+        "channel_id": "UCN_S3P_7c2CxXYGHpOUQbJw",
+        "channel_name": "Vancouver Carpenter",
+        "channel_handle": "@VancouverCarpenter",
+        "specialty": ["drywall_repair", "drywall_installation", "taping"],
+        "trust_score": 92,
+        "avg_video_length_minutes": 12,
+        "subscriber_count_approx": "1M+",
+        "notes": "Canadian focus, excellent techniques"
+      },
+      {
+        "channel_id": "UCqJEcVvdEDVPfgvazApxo0A",
+        "channel_name": "Home RenoVision DIY",
+        "channel_handle": "@HomeRenoVisionDIY",
+        "specialty": ["drywall", "taping", "finishing"],
+        "trust_score": 90,
+        "avg_video_length_minutes": 15,
+        "subscriber_count_approx": "2M+",
+        "notes": "Clear step-by-step drywall tutorials"
+      }
+    ],
+    "painting": [
+      {
+        "channel_id": "UCIi1SKhIlTPVL5HLBuB1b8A",
+        "channel_name": "The Paint People",
+        "channel_handle": "@ThePaintPeople",
+        "specialty": ["interior_painting", "exterior_painting", "prep_work"],
+        "trust_score": 87,
+        "avg_video_length_minutes": 10,
+        "subscriber_count_approx": "200K+",
+        "notes": "Professional painters, good prep focus"
+      },
+      {
+        "channel_id": "UCqJEcVvdEDVPfgvazApxo0A",
+        "channel_name": "Home RenoVision DIY",
+        "channel_handle": "@HomeRenoVisionDIY",
+        "specialty": ["painting_techniques", "cabinet_painting"],
+        "trust_score": 90,
+        "avg_video_length_minutes": 15,
+        "subscriber_count_approx": "2M+",
+        "notes": "Excellent painting tutorials"
+      }
+    ],
+    "flooring": [
+      {
+        "channel_id": "UCqJEcVvdEDVPfgvazApxo0A",
+        "channel_name": "Home RenoVision DIY",
+        "channel_handle": "@HomeRenoVisionDIY",
+        "specialty": ["laminate", "hardwood", "lvp", "tile"],
+        "trust_score": 90,
+        "avg_video_length_minutes": 15,
+        "subscriber_count_approx": "2M+",
+        "notes": "Comprehensive flooring tutorials"
+      },
+      {
+        "channel_id": "UC2rzsm1Qi6N1X-wuOg_p0Ng",
+        "channel_name": "This Old House",
+        "channel_handle": "@thisoldhouse",
+        "specialty": ["professional_flooring", "expert_installation"],
+        "trust_score": 98,
+        "avg_video_length_minutes": 8,
+        "subscriber_count_approx": "2M+",
+        "notes": "Professional quality"
+      }
+    ],
+    "appliance_repair": [
+      {
+        "channel_id": "UCEJDDqNdW8m0cTVXdJN_UFg",
+        "channel_name": "RepairClinic.com",
+        "channel_handle": "@RepairClinic",
+        "specialty": ["appliance_diagnostics", "part_replacement", "troubleshooting"],
+        "trust_score": 95,
+        "avg_video_length_minutes": 8,
+        "subscriber_count_approx": "500K+",
+        "notes": "Very specific, model-focused repairs"
+      },
+      {
+        "channel_id": "UCAk-78QFCR_GAOUGQAf-WJg",
+        "channel_name": "AppliancePartsPros",
+        "channel_handle": "@AppliancePartsPros",
+        "specialty": ["appliance_repair", "diy_appliance"],
+        "trust_score": 88,
+        "avg_video_length_minutes": 10,
+        "subscriber_count_approx": "200K+",
+        "notes": "Good parts identification"
+      }
+    ]
+  },
+  "scoring_weights": {
+    "channel_trust_score": 0.40,
+    "view_count_relative": 0.20,
+    "video_age": 0.20,
+    "video_duration": 0.20
+  },
+  "video_duration_preferences": {
+    "min_minutes": 5,
+    "ideal_min_minutes": 8,
+    "ideal_max_minutes": 15,
+    "max_minutes": 30
+  },
+  "fallback_strategy": {
+    "enabled": true,
+    "min_trusted_results": 2,
+    "description": "If fewer than min_trusted_results found, include non-trusted channels with warning"
+  }
+}

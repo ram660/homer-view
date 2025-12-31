@@ -922,7 +922,7 @@ const renovationStyles = `
   }
 
   .hero-section {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, #F85A2E 0%, #E04418 100%);
     padding: 3rem 2rem;
     border-radius: 16px;
     margin-bottom: 2rem;
@@ -1045,7 +1045,7 @@ const renovationStyles = `
   }
 
   .cost-summary-card {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, #F85A2E 0%, #E04418 100%);
     border-radius: 12px;
     padding: 1.5rem;
     margin-bottom: 2rem;

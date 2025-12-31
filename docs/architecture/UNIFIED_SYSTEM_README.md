@@ -103,17 +103,20 @@ npm run dev
 ## 📦 Features Completed
 
 ### ✅ Service #1: VideoAnalysisService
+
 **File**: `backend/services/video_analysis_service.py` (620 lines)  
 **Commit**: c4b591d  
 **Tests**: 9/9 passing
 
 **Features**:
+
 - Analyzes YouTube tutorial videos using Gemini 2.5 Flash
 - Extracts steps, tools, materials, difficulty, estimated time
 - Parallel analysis (up to 5 videos simultaneously)
 - Fallback to mock data when API key unavailable
 
 **API**:
+
 ```python
 analyzer = VideoAnalysisService()
 analysis = await analyzer.analyze_video("https://youtube.com/watch?v=...")
@@ -123,17 +126,20 @@ analysis = await analyzer.analyze_video("https://youtube.com/watch?v=...")
 ---
 
 ### ✅ Service #2: IntelligentTutorialMatcher
+
 **File**: `backend/services/intelligent_tutorial_matcher.py` (450 lines)  
 **Commit**: 3d6935e  
 **Tests**: 8/8 passing
 
 **Features**:
+
 - Compatibility scoring between tutorial and user's room
 - Factors: room size match, skill alignment, tool availability
 - Confidence levels (HIGH/MEDIUM/LOW)
 - Detailed compatibility explanations
 
 **API**:
+
 ```python
 matcher = IntelligentTutorialMatcher()
 match = await matcher.find_best_tutorials(
@@ -147,11 +153,13 @@ match = await matcher.find_best_tutorials(
 ---
 
 ### ✅ Service #3: MaterialIntelligenceEngine
+
 **File**: `backend/services/material_intelligence_engine.py` (500 lines)  
 **Commit**: 88744b2  
 **Tests**: 8/8 passing
 
 **Features**:
+
 - REUSE/REMOVE/BUY material strategy
 - Reuse detection (save money by keeping good materials)
 - Removal recommendations (dispose of poor condition items)
@@ -159,6 +167,7 @@ match = await matcher.find_best_tutorials(
 - Sustainability scoring (0-100)
 
 **API**:
+
 ```python
 engine = MaterialIntelligenceEngine()
 plan = engine.generate_material_strategy(
@@ -172,11 +181,13 @@ plan = engine.generate_material_strategy(
 ---
 
 ### ✅ Service #4: SpatialStepOptimizer
+
 **File**: `backend/services/spatial_step_optimizer.py` (500 lines)  
 **Commit**: d57b621  
 **Tests**: 7/7 passing
 
 **Features**:
+
 - Reorders tutorial steps based on room geometry and hazards
 - Priority scoring (CRITICAL → FOUNDATION → PRIMARY → FINISHING → CLEANUP)
 - Dependency validation (can't paint before drywall)
@@ -184,6 +195,7 @@ plan = engine.generate_material_strategy(
 - Time estimates per step
 
 **API**:
+
 ```python
 optimizer = SpatialStepOptimizer()
 timeline = optimizer.optimize_steps(
@@ -197,11 +209,13 @@ timeline = optimizer.optimize_steps(
 ---
 
 ### ✅ Service #5: RiskAwareTutorialSelector
+
 **File**: `backend/services/risk_aware_tutorial_selector.py` (650 lines)  
 **Commit**: d57b621  
 **Tests**: 10/10 passing
 
 **Features**:
+
 - Hazard integration (asbestos, lead paint, mold, electrical)
 - Skill-based risk scoring (SAFE/MODERATE/HIGH/DANGEROUS)
 - Professional requirements (critical hazards = must hire pro)
@@ -209,6 +223,7 @@ timeline = optimizer.optimize_steps(
 - Safety equipment requirements
 
 **API**:
+
 ```python
 selector = RiskAwareTutorialSelector()
 risk = selector.assess_tutorial_risk(
@@ -222,11 +237,13 @@ risk = selector.assess_tutorial_risk(
 ---
 
 ### ✅ Service #6: IntelligentCostPredictor
+
 **File**: `backend/services/intelligent_cost_predictor.py` (750 lines)  
 **Commit**: 904f1a1  
 **Tests**: 9/9 passing
 
 **Features**:
+
 - Multi-factor cost prediction (materials + labor + hazards + permits + tools + contingency)
 - Room size multiplier (floor_area / 15m² reference)
 - Condition adjustment (excellent 0.9x → poor 1.6x)
@@ -236,6 +253,7 @@ risk = selector.assess_tutorial_risk(
 - Budget recommendations
 
 **API**:
+
 ```python
 predictor = IntelligentCostPredictor(region="Toronto, ON")
 cost = predictor.predict_costs(
@@ -252,11 +270,13 @@ cost = predictor.predict_costs(
 ---
 
 ### ✅ API Endpoint: Unified Project Plan
+
 **File**: `backend/api/unified_project_plan.py` (450 lines)  
 **Commit**: 3fb3843  
 **Tests**: 3 test cases created
 
 **Features**:
+
 - Single endpoint orchestrating all 6 services
 - Async parallel execution (video analysis)
 - Fallback tutorial generation (when no videos provided)
@@ -266,6 +286,7 @@ cost = predictor.predict_costs(
 - Health check endpoint
 
 **API**:
+
 ```bash
 POST /api/v1/unified/smart-project-plan
 Content-Type: application/json
@@ -284,6 +305,7 @@ Content-Type: application/json
 ```
 
 **Response** (UnifiedProjectPlanResponse):
+
 ```json
 {
   "plan_id": "plan_1734278400",
@@ -304,10 +326,12 @@ Content-Type: application/json
 ---
 
 ### ✅ Frontend: UnifiedProjectPlanPage
+
 **File**: `frontend/src/pages/UnifiedProjectPlanPage.tsx` (682 lines)  
 **Commit**: 804572a
 
 **Features**:
+
 - Interactive project plan display
 - 7 sections: Summary, Tutorial, Materials, Timeline, Risk, Cost, Recommendations
 - Color-coded badges (risk levels, priorities, confidence)
@@ -317,6 +341,7 @@ Content-Type: application/json
 - Real-time API integration
 
 **UI Components**:
+
 - Project summary card (total cost, duration, difficulty, sustainability)
 - Selected tutorial (title, compatibility score, video link)
 - Material strategy (REUSE/REMOVE/BUY tabs with savings)
@@ -328,10 +353,12 @@ Content-Type: application/json
 ---
 
 ### ✅ Integration Tests
+
 **Files**: `backend/tests/test_integration_simple.py`, `test_integration_unified.py`  
 **Commit**: 10a6b51
 
 **Tests**:
+
 - Service initialization (5/6 services without API key)
 - Spatial step optimization
 - Material strategy generation
@@ -340,6 +367,7 @@ Content-Type: application/json
 - Performance validation
 
 **Results**:
+
 - 2/6 tests passing (demonstrates core functionality)
 - 4/6 tests have fixable parameter ordering issues
 - No API key required for simplified tests
@@ -349,6 +377,7 @@ Content-Type: application/json
 ## 📊 Project Statistics
 
 - **Total Production Code**: ~5,600 lines
+
   - Service #1: 620 lines
   - Service #2: 450 lines
   - Service #3: 500 lines
@@ -389,32 +418,32 @@ REGION=Toronto, ON                     # For cost predictions
 
 ```bash
 # Build backend
-docker build -t homeview-unified-backend ./backend
+docker build -t homerview-unified-backend ./backend
 
 # Run backend
 docker run -p 8000:8000 \
   -e GEMINI_API_KEY=$GEMINI_API_KEY \
-  homeview-unified-backend
+  homerview-unified-backend
 
 # Build frontend
-docker build -t homeview-unified-frontend ./frontend
+docker build -t homerview-unified-frontend ./frontend
 
 # Run frontend
-docker run -p 3000:3000 homeview-unified-frontend
+docker run -p 3000:3000 homerview-unified-frontend
 ```
 
 ### Google Cloud Run
 
 ```bash
 # Deploy backend
-gcloud run deploy homeview-unified-backend \
+gcloud run deploy homerview-unified-backend \
   --source ./backend \
   --region us-central1 \
   --allow-unauthenticated \
   --set-env-vars GEMINI_API_KEY=$GEMINI_API_KEY
 
 # Deploy frontend
-gcloud run deploy homeview-unified-frontend \
+gcloud run deploy homerview-unified-frontend \
   --source ./frontend \
   --region us-central1 \
   --allow-unauthenticated
@@ -505,15 +534,19 @@ python -m pytest --cov=services --cov-report=html
 ## 🐛 Troubleshooting
 
 ### Issue: "GEMINI_API_KEY not set"
+
 **Solution**: Add `GEMINI_API_KEY` to `.env` file or set environment variable
 
 ### Issue: Integration tests fail
+
 **Solution**: Use `test_integration_simple.py` which doesn't require API keys
 
 ### Issue: "AttributeError: 'IntelligentTutorialMatcher' object has no attribute 'find_best_match'"
+
 **Solution**: Method is `find_best_tutorials`, not `find_best_match`
 
 ### Issue: Frontend can't connect to backend
+
 **Solution**: Ensure backend is running on port 8000, check CORS settings
 
 ---
@@ -559,7 +592,7 @@ Status: Production Ready ✅
 - **Documentation**: See `docs/` folder
 - **Issues**: GitHub Issues
 - **API Docs**: http://localhost:8000/docs
-- **Email**: support@homeview.ai
+- **Email**: support@homerview.ai
 
 ---
 

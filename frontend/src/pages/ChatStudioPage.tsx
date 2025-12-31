@@ -467,12 +467,12 @@ const ChatStudioPageContent: React.FC = () => {
 
     return (
         <AppShell rightPanel={rightPanel}>
-            <div className="h-full flex flex-col bg-gray-50 dark:bg-gray-900">
+            <div className="h-full flex flex-col bg-cream-200 dark:bg-gray-900">
                 {/* Header */}
-                <div className="border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 px-6 py-4">
+                <div className="border-b border-cream-400 dark:border-gray-800 bg-cream-100 dark:bg-gray-900 px-6 py-4">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                            <div className="p-2 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg">
+                            <div className="p-2 bg-gradient-brand rounded-lg">
                                 <Sparkles className="w-5 h-5 text-white" />
                             </div>
                             <div>
@@ -487,9 +487,9 @@ const ChatStudioPageContent: React.FC = () => {
                         </div>
 
                         {/* Context Awareness Indicator */}
-                        <div className="flex items-center gap-2 px-3 py-1.5 bg-purple-50 dark:bg-purple-900/20 rounded-full border border-purple-200 dark:border-purple-800">
-                            <Sparkles className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-                            <span className="text-xs font-medium text-purple-700 dark:text-purple-300">
+                        <div className="flex items-center gap-2 px-3 py-1.5 bg-primary-50 dark:bg-primary-900/20 rounded-full border border-primary-200 dark:border-primary-800">
+                            <Sparkles className="w-4 h-4 text-primary-600 dark:text-primary-400" />
+                            <span className="text-xs font-medium text-primary-700 dark:text-primary-300">
                                 Context: General Chat
                             </span>
                         </div>
@@ -543,8 +543,8 @@ const ChatStudioPageContent: React.FC = () => {
                                     rounded-lg text-white mb-3`}>
                                                 {card.icon}
                                             </div>
-                                            <h3 className="font-semibold text-gray-900 dark:text-white mb-1 
-                                   group-hover:text-blue-600 dark:group-hover:text-blue-400 
+                                            <h3 className="font-semibold text-gray-900 dark:text-white mb-1
+                                   group-hover:text-primary-600 dark:group-hover:text-primary-400
                                    transition-colors">
                                                 {card.title}
                                             </h3>
@@ -653,8 +653,8 @@ const ChatStudioPageContent: React.FC = () => {
                             <button
                                 type="submit"
                                 disabled={isStreaming || (!inputMessage.trim() && selectedImages.length === 0)}
-                                className="px-6 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white 
-                         rounded-lg font-medium hover:from-blue-700 hover:to-purple-700 
+                                className="px-6 py-3 bg-gradient-brand text-white
+                         rounded-lg font-medium hover:opacity-90
                          transition-all disabled:opacity-50 disabled:cursor-not-allowed
                          flex items-center gap-2"
                             >

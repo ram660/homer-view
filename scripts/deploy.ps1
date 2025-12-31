@@ -63,8 +63,8 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 # Service names
-$BACKEND_SERVICE = "homeview-api"
-$FRONTEND_SERVICE = "homeview-ui"
+$BACKEND_SERVICE = "homerview-api"
+$FRONTEND_SERVICE = "homerview-ui"
 
 # ============================================
 # 1. Enable APIs
@@ -127,7 +127,7 @@ Write-Host "🔐 Checking secrets..." -ForegroundColor Yellow
 Write-Host ""
 Write-Host "🏗️  Building and deploying backend..." -ForegroundColor Yellow
 gcloud builds submit backend `
-    --tag "gcr.io/$PROJECT_ID/$BACKEND_SERVICE" `
+    --tag "us-central1-docker.pkg.dev/$PROJECT_ID/homerview/$BACKEND_SERVICE" `
     --quiet
 
 if ($LASTEXITCODE -ne 0) {
@@ -137,7 +137,7 @@ if ($LASTEXITCODE -ne 0) {
 
 Write-Host "🚀 Deploying backend to Cloud Run..." -ForegroundColor Yellow
 gcloud run deploy $BACKEND_SERVICE `
-    --image "gcr.io/$PROJECT_ID/$BACKEND_SERVICE" `
+    --image "us-central1-docker.pkg.dev/$PROJECT_ID/homerview/$BACKEND_SERVICE" `
     --platform managed `
     --region $REGION `
     --allow-unauthenticated `
@@ -169,7 +169,7 @@ Write-Host "🏗️  Building and deploying frontend..." -ForegroundColor Yellow
 # Build using Cloud Build with explict config to support substitutions
 gcloud builds submit frontend `
     --config frontend/cloudbuild.yaml `
-    --substitutions="_VITE_API_URL=$BACKEND_URL,_IMAGE_NAME=gcr.io/$PROJECT_ID/$FRONTEND_SERVICE" `
+    --substitutions="_VITE_API_URL=$BACKEND_URL,_IMAGE_NAME=us-central1-docker.pkg.dev/$PROJECT_ID/homerview/$FRONTEND_SERVICE" `
     --quiet
 
 if ($LASTEXITCODE -ne 0) {
@@ -179,7 +179,7 @@ if ($LASTEXITCODE -ne 0) {
 
 Write-Host "🚀 Deploying frontend to Cloud Run..." -ForegroundColor Yellow
 gcloud run deploy $FRONTEND_SERVICE `
-    --image "gcr.io/$PROJECT_ID/$FRONTEND_SERVICE" `
+    --image "us-central1-docker.pkg.dev/$PROJECT_ID/homerview/$FRONTEND_SERVICE" `
     --platform managed `
     --region $REGION `
     --allow-unauthenticated `

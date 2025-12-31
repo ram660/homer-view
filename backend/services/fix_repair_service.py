@@ -7,6 +7,13 @@ Helps users:
 - Find parts and tools using native Google Search
 - Analyze repair vs replace costs
 - Know when to call a professional
+
+MODERNIZATION: Integrated with unified prompt architecture
+- Routes plumbing → PlumbingPrompter (39% of conversations)
+- Routes HVAC → HVACPrompter (12% of conversations)
+- Validation mode → ValidationPrompter (17% of workflows)
+- IMAGE-FIRST approach: generates visuals before text
+- Context-aware: adapts to skill level, budget, urgency
 """
 
 import logging
@@ -21,11 +28,20 @@ from services.image_generation_service import image_generation_service
 from utils.json_parser import extract_json_from_response
 from utils.gemini_generate_config import build_generate_config
 from prompts import repair_diagnostics
-from services.youtube_service import youtube_service
+from services.enhanced_youtube_service import enhanced_youtube_service
 
 # Import DIY guide agent for repair instructions
 from adk_agents.sub_agents import diy_guide_agent
 from models.diy_guide import DIYGuide
+
+# Import unified prompt architecture
+from services.prompt_engine import (
+    select_prompter,
+    plumbing_prompter,
+    hvac_prompter,
+    validation_prompter
+)
+from models.prompt_parameters import PromptParameters
 
 logger = logging.getLogger(__name__)
 
@@ -52,10 +68,13 @@ class FixRepairService:
         problem_category: Optional[str] = None,
         urgency: Optional[str] = None,
         include_visuals: bool = True,
-        mode: str = "diagnose"  # NEW: "diagnose" or "validate"
+        mode: str = "diagnose",  # "diagnose" or "validate"
+        prompt_parameters: Optional[PromptParameters] = None  # NEW: From workflow router
     ) -> Dict[str, Any]:
         """
         Generate comprehensive fix/repair report or validation assessment.
+        
+        MODERNIZED: Uses category-specific prompters for 51%+ of conversations
 
         Args:
             problem_description: Description of the problem
@@ -64,17 +83,26 @@ class FixRepairService:
             urgency: Optional urgency level
             include_visuals: Whether to generate visual aids
             mode: "diagnose" (default) for full repair report, "validate" for "Is This Normal?" mode
+            prompt_parameters: PromptParameters from workflow router (NEW)
 
         Returns:
             Fix report with diagnosis, safety info, instructions, parts, and costs
             OR validation report with status, severity, safety, and timeline
         """
+        # STEP 0: Auto-detect category and parameters if not provided
+        if prompt_parameters is None:
+            logger.info("🎯 Auto-detecting category with PromptSelector...")
+            context = {"images": image_bytes_list} if image_bytes_list else None
+            prompter, prompt_parameters = select_prompter(problem_description, context=context)
+            logger.info(f"✅ Detected: {prompt_parameters.detected_category} | Skill: {prompt_parameters.skill_level}")
+        
         # Route to appropriate mode
-        if mode == "validate":
+        if mode == "validate" or prompt_parameters.validation_mode:
             return await self.validate_condition(
                 problem_description=problem_description,
                 image_bytes_list=image_bytes_list,
-                time_duration=urgency
+                time_duration=urgency,
+                prompt_parameters=prompt_parameters
             )
         
         # Continue with existing diagnose mode
@@ -164,6 +192,152 @@ class FixRepairService:
 
         except Exception as e:
             logger.error(f"❌ Fix report generation failed: {str(e)}", exc_info=True)
+            raise
+
+    async def generate_fix_report_stream(
+        self,
+        problem_description: str,
+        image_bytes_list: Optional[List[bytes]] = None,
+        problem_category: Optional[str] = None,
+        urgency: Optional[str] = None,
+        include_visuals: bool = True,
+        mode: str = "diagnose",
+        prompt_parameters: Optional[PromptParameters] = None
+    ):
+        """
+        Stream fix/repair report generation with progressive updates.
+        
+        Yields events at each step for real-time UI feedback.
+        Similar to existing method but yields events instead of blocking.
+        
+        Yields:
+            Dict[str, Any]: SSE events with type, step, data, and progress info
+        """
+        try:
+            # STEP 0: Auto-detect category and parameters if not provided
+            if prompt_parameters is None:
+                logger.info("🎯 Auto-detecting category with PromptSelector...")
+                context = {"images": image_bytes_list} if image_bytes_list else None
+                prompter, prompt_parameters = select_prompter(problem_description, context=context)
+                logger.info(f"✅ Detected: {prompt_parameters.detected_category} | Skill: {prompt_parameters.skill_level}")
+            
+            # Route to appropriate mode
+            if mode == "validate" or prompt_parameters.validation_mode:
+                # Validation mode - stream validation steps
+                yield {"type": "start", "mode": "validate", "total_steps": 1}
+                yield {"type": "step_start", "step": "validation", "message": "🔍 Validating condition..."}
+                
+                result = await self.validate_condition(
+                    problem_description=problem_description,
+                    image_bytes_list=image_bytes_list,
+                    time_duration=urgency,
+                    prompt_parameters=prompt_parameters
+                )
+                
+                yield {"type": "step_complete", "step": "validation", "data": result}
+                yield {"type": "complete", "report": result}
+                return
+            
+            # Diagnose mode - stream each step
+            total_steps = 8 if include_visuals else 7
+            yield {"type": "start", "mode": "diagnose", "total_steps": total_steps}
+            
+            # Sanitize inputs
+            def sanitize_to_ascii(text: str) -> str:
+                """Remove all non-ASCII characters to prevent UTF-8 API errors."""
+                if not text:
+                    return ""
+                try:
+                    return ''.join(char for char in str(text) if ord(char) < 128 and (char.isprintable() or char in '\n\t')).strip()
+                except:
+                    return str(text)
+            
+            problem_description = sanitize_to_ascii(problem_description)
+            problem_category = sanitize_to_ascii(problem_category) if problem_category else None
+            urgency = sanitize_to_ascii(urgency) if urgency else None
+            
+            image_bytes = None
+            if image_bytes_list and len(image_bytes_list) > 0:
+                image_bytes = image_bytes_list[0]
+            
+            # Step 1: Diagnose the problem
+            yield {"type": "step_start", "step": "diagnosis", "message": "🔍 Diagnosing problem...", "progress": 0}
+            logger.info("🔍 Diagnosing problem...")
+            diagnosis = await self._diagnose_problem(
+                problem_description, image_bytes, problem_category
+            )
+            yield {"type": "step_complete", "step": "diagnosis", "data": diagnosis, "progress": 14}
+            
+            # Step 2: Assess safety
+            yield {"type": "step_start", "step": "safety", "message": "⚠️ Assessing safety considerations...", "progress": 14}
+            logger.info("⚠️ Assessing safety considerations...")
+            safety = await self._assess_safety(diagnosis, problem_description)
+            yield {"type": "step_complete", "step": "safety", "data": safety, "progress": 28}
+            
+            # Step 3: Generate repair instructions
+            yield {"type": "step_start", "step": "instructions", "message": "📝 Generating repair instructions...", "progress": 28}
+            logger.info("📝 Generating repair instructions...")
+            instructions = await self._generate_repair_instructions(
+                problem_description, diagnosis, safety
+            )
+            yield {"type": "step_complete", "step": "instructions", "data": instructions, "progress": 43}
+            
+            # Step 4: Find parts and tools
+            yield {"type": "step_start", "step": "parts_tools", "message": "🔍 Finding parts and tools...", "progress": 43}
+            logger.info("🔍 Finding parts and tools...")
+            parts_tools = await self._find_parts_and_tools(
+                diagnosis, instructions
+            )
+            yield {"type": "step_complete", "step": "parts_tools", "data": parts_tools, "progress": 57}
+            
+            # Step 5: Analyze costs
+            yield {"type": "step_start", "step": "costs", "message": "💰 Analyzing costs...", "progress": 57}
+            logger.info("💰 Analyzing costs...")
+            cost_analysis = await self._analyze_costs(
+                diagnosis, parts_tools, problem_description
+            )
+            yield {"type": "step_complete", "step": "costs", "data": cost_analysis, "progress": 71}
+            
+            # Step 6: Determine professional triggers
+            yield {"type": "step_start", "step": "pro_triggers", "message": "👷 Determining when to call professional...", "progress": 71}
+            logger.info("👷 Determining when to call professional...")
+            pro_triggers = await self._determine_professional_triggers(
+                diagnosis, safety
+            )
+            yield {"type": "step_complete", "step": "pro_triggers", "data": pro_triggers, "progress": 85}
+            
+            # Step 7: Find YouTube videos
+            yield {"type": "step_start", "step": "videos", "message": "📺 Finding YouTube videos...", "progress": 85}
+            logger.info("📺 Finding YouTube videos...")
+            youtube_videos = await self._find_youtube_videos(diagnosis)
+            yield {" type": "step_complete", "step": "videos", "data": youtube_videos, "progress": 92}
+            
+            # Build report
+            report = {
+                "problem_diagnosis": diagnosis,
+                "safety_considerations": safety,
+                "repair_instructions": instructions,
+                "parts_and_tools": parts_tools,
+                "cost_analysis": cost_analysis,
+                "when_to_call_pro": pro_triggers,
+                "problem_description": problem_description,
+                "youtube_videos": youtube_videos
+            }
+            
+            # Step 8: Generate visual aids if requested
+            if include_visuals:
+                yield {"type": "step_start", "step": "visuals", "message": "🎨 Generating visual aids...", "progress": 92}
+                logger.info("🎨 Generating visual aids...")
+                visual_aids = await self._generate_visual_aids(report, image_bytes_list)
+                report["visual_aids"] = visual_aids
+                yield {"type": "step_complete", "step": "visuals", "data": visual_aids, "progress": 100}
+            
+            logger.info("✅ Fix report generated successfully")
+            yield {"type": "complete", "report": report, "progress": 100}
+            
+        except Exception as e:
+            logger.error(f"❌ Fix report generation failed: {str(e)}", exc_info=True)
+            yield {"type": "error", "error": str(e)}
             raise
 
     async def _diagnose_problem(
@@ -471,17 +645,56 @@ Focus on finding real, available products with current prices."""
         self,
         diagnosis: Dict[str, Any]
     ) -> List[Dict[str, Any]]:
-        """Find relevant YouTube repair videos."""
+        """Find relevant YouTube repair videos using enhanced search with trusted channels."""
         likely_cause = diagnosis.get("likely_cause", "")
         problem_type = diagnosis.get("problem_type", "")
         
-        if not likely_cause:
+        if not likely_cause and not problem_type:
             return []
-            
-        # Create targeted search query
-        query = f"how to fix {likely_cause} {problem_type} repair tutorial"
         
-        return await youtube_service.search_videos(query, max_results=3)
+        # Build a simple, natural search query
+        # Use problem_type as the main search term
+        if problem_type:
+            # Just use the problem type for cleaner searches
+            base_query = f"{problem_type} repair"
+        else:
+            # Fallback: use first 3-4 words from likely_cause
+            words = likely_cause.split()[:4]
+            base_query = " ".join(words) + " repair"
+        
+        # Determine category for trusted channel filtering
+        category = "general_diy"
+        if problem_type:
+            problem_lower = problem_type.lower()
+            if any(term in problem_lower for term in ["plumb", "faucet", "pipe", "drain", "toilet"]):
+                category = "plumbing"
+            elif any(term in problem_lower for term in ["electric", "outlet", "switch", "wir"]):
+                category = "electrical"
+            elif any(term in problem_lower for term in ["hvac", "heat", "cool", "furnace", "ac"]):
+                category = "hvac"
+            elif any(term in problem_lower for term in ["roof", "gutter", "siding"]):
+                category = "roofing"
+            elif any(term in problem_lower for term in ["deck", "fence", "patio"]):
+                category = "outdoor"
+        
+        logger.info(f"🔍 Searching YouTube with trusted channels - Category: {category}, Query: '{base_query}'")
+        
+        try:
+            # Use enhanced YouTube service with trusted channel filtering
+            videos = await enhanced_youtube_service.search_videos_with_channel_filter(
+                query=base_query,
+                category=category,
+                max_results=5
+            )
+            
+            trusted_count = sum(1 for v in videos if v.get('is_trusted', False))
+            logger.info(f"📺 Found {len(videos)} videos ({trusted_count} from trusted channels)")
+            
+            return videos
+            
+        except Exception as e:
+            logger.error(f"❌ YouTube video search failed: {e}")
+            return []
 
     async def _generate_before_after_transformation(
         self,
@@ -584,15 +797,19 @@ Style: Clear, color-coded (red=danger, yellow=caution, green=safe), icons, bold 
         self,
         problem_description: str,
         image_bytes_list: Optional[List[bytes]] = None,
-        time_duration: Optional[str] = None
+        time_duration: Optional[str] = None,
+        prompt_parameters: Optional[PromptParameters] = None  # NEW
     ) -> Dict[str, Any]:
         """
         Validate if a condition is normal/safe/urgent ("Is This Normal?" mode).
+        
+        MODERNIZED: Uses ValidationPrompter for consistent assessment
         
         Args:
             problem_description: Description of the condition to validate
             image_bytes_list: Optional photos of the condition
             time_duration: How long condition has been present (e.g., "hours", "days", "weeks")
+            prompt_parameters: PromptParameters with context (NEW)
             
         Returns:
             {

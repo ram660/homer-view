@@ -7,6 +7,12 @@ Enables users to compare 2-3 products with comprehensive data including:
 - Stock availability across retailers
 - Product specifications and features
 - Side-by-side comparison with AI-powered recommendations
+
+MODERNIZATION: Integrated with unified prompt architecture
+- Uses PromptSelector for category-aware comparisons
+- Comparison_mode enables split-screen visual comparisons
+- Budget-tier filtering for product recommendations
+- Category-specific visual generation (plumbing/hvac/etc)
 """
 
 import logging
@@ -23,6 +29,10 @@ from services.youtube_helper import add_product_compare_videos
 from utils.json_parser import extract_json_from_response
 from utils.gemini_generate_config import build_generate_config
 from prompts import product_comparison_prompts
+
+# Import unified prompt architecture
+from services.prompt_engine import select_prompter
+from models.prompt_parameters import PromptParameters
 
 logger = logging.getLogger(__name__)
 
@@ -47,10 +57,13 @@ class ProductComparisonService:
         comparison_criteria: Optional[str] = None,
         image_bytes_list: Optional[List[bytes]] = None,
         include_visuals: bool = True,
-        progress_callback: Optional[callable] = None
+        progress_callback: Optional[callable] = None,
+        prompt_parameters: Optional[PromptParameters] = None  # NEW: From workflow router
     ) -> Dict[str, Any]:
         """
         Compare 2-3 products side-by-side.
+        
+        MODERNIZED: Category-aware visual comparisons with budget filtering
 
         Args:
             products: List of 2-3 products, each with:
@@ -60,6 +73,7 @@ class ProductComparisonService:
             comparison_criteria: Optional criteria (e.g., "best value", "highest quality")
             include_visuals: Whether to generate AI-powered comparison visuals
             progress_callback: Optional callback for streaming progress updates
+            prompt_parameters: PromptParameters with category/budget context (NEW)
 
         Returns:
             Comprehensive comparison report with:
@@ -69,12 +83,25 @@ class ProductComparisonService:
             - ratings_comparison: Customer ratings and review summaries
             - pros_cons: Pros and cons for each product
             - ai_recommendation: AI-powered recommendation
-            - visual_aids: Comparison charts and diagrams (if include_visuals=True)
+            - visual_aids: Category-specific comparison charts (NEW)
         """
         logger.info(f"🔍 Comparing {len(products)} products")
 
         if not 2 <= len(products) <= 3:
             raise ValueError("Product comparison requires 2-3 products")
+
+        # STEP 0: Auto-detect category and parameters if not provided
+        if prompt_parameters is None:
+            # Build question from products for detection
+            product_names = [p.get('name', '') for p in products if p.get('name')]
+            question = f"Compare {' vs '.join(product_names[:2])}"
+            logger.info("🎯 Auto-detecting category with PromptSelector...")
+            prompter, prompt_parameters = select_prompter(question)
+            logger.info(f"✅ Detected: {prompt_parameters.detected_category} | Budget: {prompt_parameters.budget_tier}")
+        
+        # Enable comparison mode
+        prompt_parameters.comparison_mode = True
+        prompt_parameters.show_alternatives = True
 
         try:
             # Step 1: Research each product in parallel
@@ -144,7 +171,11 @@ class ProductComparisonService:
                 "key_differentiators": comparison_analysis.get("key_differentiators", []),
                 "recommendation": comparison_analysis.get("recommendation", {}),
                 "decision_support": comparison_analysis.get("decision_support", {}),
-                "comparison_criteria": comparison_criteria or "overall value"
+                "comparison_criteria": comparison_criteria or "overall value",
+                
+                # NEW: Include parameter context for frontend
+                "detected_category": prompt_parameters.detected_category,
+                "budget_tier": prompt_parameters.budget_tier
             }
 
             # Step 4: Generate AI-powered visual aids (AR Overlays)
@@ -153,12 +184,15 @@ class ProductComparisonService:
                     await progress_callback({
                         "phase": "visuals",
                         "status": "in_progress",
-                        "message": "Generating AR visualizations..."
+                        "message": "Generating category-specific visualizations..."
                     })
                 
-                logger.info("🎨 Generating AR comparison visuals...")
-                visual_aids = await self._generate_ar_visuals(
-                    product_details, image_bytes_list[0], report["recommendation"]
+                logger.info(f"🎨 Generating {prompt_parameters.detected_category} comparison visuals...")
+                visual_aids = await self._generate_category_visuals(
+                    product_details, 
+                    image_bytes_list[0], 
+                    report["recommendation"],
+                    prompt_parameters  # NEW: Category-aware visuals
                 )
                 report["visual_aids"] = visual_aids
                 
@@ -495,8 +529,18 @@ Do not use placeholder text like "Main product image URL" - if a URL is not foun
             logger.warning(f"Failed to download image from {url}: {e}")
         return None
 
-    async def _generate_ar_visuals(self, products, bg_image_bytes, recommendation):
-        """Generate AR overlays for top products."""
+    async def _generate_category_visuals(
+        self, 
+        products, 
+        bg_image_bytes, 
+        recommendation,
+        prompt_parameters: PromptParameters
+    ):
+        """
+        Generate category-specific AR overlays for top products.
+        
+        MODERNIZED: Uses category-specific prompters for accurate visualization
+        """
         visuals = {}
 
         if not bg_image_bytes:
@@ -516,8 +560,10 @@ Do not use placeholder text like "Main product image URL" - if a URL is not foun
         image_url = target_product.get("basic_info", {}).get("image_url")
         if not image_url or image_url == "Unknown" or "Main product image URL" in image_url:
             return visuals
-            
-        logger.info(f"🎨 Generating AR overlay for {target_product.get('basic_info', {}).get('name')}")
+        
+        product_name = target_product.get('basic_info', {}).get('name')
+        category = prompt_parameters.detected_category
+        logger.info(f"🎨 Generating {category}-specific AR overlay for {product_name}")
         
         try:
             # 3. Download product image
@@ -526,8 +572,30 @@ Do not use placeholder text like "Main product image URL" - if a URL is not foun
                 logger.warning("Could not download product image for AR")
                 return visuals
 
-            # 4. Generate AR Transformation
-            prompt = f"Renovate this room by installing {target_product.get('basic_info', {}).get('name')}. Use the reference image for the product style, material, and look. Keep the room's perspective and lighting."
+            # 4. Build category-specific transformation prompt
+            if category == "plumbing":
+                # Use PlumbingPrompter logic for accurate pipe visualization
+                prompt = f"""Renovate this room by installing {product_name}.
+Show realistic plumbing installation:
+- Accurate pipe routing and connections
+- Proper mounting and support brackets
+- Code-compliant installation
+- Professional finish
+Use the reference image for product style. Keep room perspective and lighting."""
+            elif category == "hvac":
+                # HVAC-specific installation
+                prompt = f"""Install {product_name} in this space.
+Show professional HVAC installation:
+- Proper duct routing and connections
+- Correct mounting location
+- Adequate clearances
+- Professional installation quality
+Reference the product image. Maintain room layout."""
+            else:
+                # General installation
+                prompt = f"""Renovate this room by installing {product_name}. 
+Use the reference image for the product style, material, and look. 
+Keep the room's perspective and lighting."""
             
             result = await image_generation_service.generate_room_transformation(
                 input_image_bytes=bg_image_bytes,
@@ -538,8 +606,12 @@ Do not use placeholder text like "Main product image URL" - if a URL is not foun
             )
             
             if result.get("image_urls"):
-                visuals["ar_overlays"] = {"recommended": result["image_urls"][0]}
-                logger.info("✅ AR Overlay generated successfully")
+                visuals["ar_overlays"] = {
+                    "recommended": result["image_urls"][0],
+                    "category": category,
+                    "product_name": product_name
+                }
+                logger.info(f"✅ {category.title()}-specific AR Overlay generated")
                 
         except Exception as e:
             logger.error(f"AR generation failed: {e}")

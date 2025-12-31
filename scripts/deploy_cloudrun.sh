@@ -28,9 +28,9 @@ gcloud services enable run.googleapis.com artifactregistry.googleapis.com cloudb
 # Backend Deployment
 echo "📦 Building and Deploying Backend..."
 cd backend
-gcloud builds submit --tag gcr.io/$PROJECT_ID/homeview-api
-gcloud run deploy homeview-api \
-    --image gcr.io/$PROJECT_ID/homeview-api \
+gcloud builds submit --tag gcr.io/$PROJECT_ID/homerview-api
+gcloud run deploy homerview-api \
+    --image gcr.io/$PROJECT_ID/homerview-api \
     --platform managed \
     --region $REGION \
     --allow-unauthenticated \
@@ -38,7 +38,7 @@ gcloud run deploy homeview-api \
     --set-env-vars GEMINI_API_KEY="YOUR_API_KEY_HERE"
 
 # Get Backend URL
-BACKEND_URL=$(gcloud run services describe homeview-api --platform managed --region $REGION --format 'value(status.url)')
+BACKEND_URL=$(gcloud run services describe homerview-api --platform managed --region $REGION --format 'value(status.url)')
 echo "✅ Backend deployed at: $BACKEND_URL"
 
 # Frontend Deployment
@@ -46,17 +46,17 @@ echo "📦 Building and Deploying Frontend..."
 cd ../frontend
 # Build locally or via Cloud Build (passing required ARG)
 # For simplicity/speed using Cloud Build with build-arg
-gcloud builds submit --tag gcr.io/$PROJECT_ID/homeview-ui \
+gcloud builds submit --tag gcr.io/$PROJECT_ID/homerview-ui \
     --substitutions=_VITE_API_URL=$BACKEND_URL
 
-gcloud run deploy homeview-ui \
-    --image gcr.io/$PROJECT_ID/homeview-ui \
+gcloud run deploy homerview-ui \
+    --image gcr.io/$PROJECT_ID/homerview-ui \
     --platform managed \
     --region $REGION \
     --allow-unauthenticated \
     --port 8080
 
-FRONTEND_URL=$(gcloud run services describe homeview-ui --platform managed --region $REGION --format 'value(status.url)')
+FRONTEND_URL=$(gcloud run services describe homerview-ui --platform managed --region $REGION --format 'value(status.url)')
 
 echo "🎉 Deployment Complete!"
 echo "Frontend: $FRONTEND_URL"

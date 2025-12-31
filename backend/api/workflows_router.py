@@ -9,6 +9,7 @@ Provides standalone endpoints for:
 """
 
 import logging
+import json
 from datetime import datetime
 from typing import Optional, Dict, Any, List
 from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
@@ -20,6 +21,8 @@ from services.material_calculator_service import material_calculator_service
 from services.product_comparison_service import product_comparison_service
 from services.cost_estimator_service_v2 import cost_estimator_service_v2
 from services.installation_assessment_service import installation_assessment_service
+from api.endpoints.fix_repair_images import router as fix_repair_images_router  # NEW: Step image generation
+from api.endpoints.fix_repair_pdf import router as fix_repair_pdf_router  # NEW: PDF export
 from services.fix_repair_service import fix_repair_service
 from services.space_filler_service import space_filler_service
 from services.design_ideas_service import design_ideas_service
@@ -27,6 +30,10 @@ from services.design_ideas_service import design_ideas_service
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/v1/workflows", tags=["workflows"])
+
+# Include fix & repair sub-routers
+router.include_router(fix_repair_images_router, prefix="/fix-repair", tags=["fix-repair-images"])
+router.include_router(fix_repair_pdf_router, tags=["fix-repair-pdf"])
 
 
 # ============================================================================
@@ -1533,7 +1540,126 @@ async def fix_repair(request: FixRepairRequest):
         
         return FixRepairResponse(success=True, report=report)
     except Exception as e:
-        logger.error(f"❌ Fix/repair failed: {e}", exc_info=True)
+        logger.error(f"❌ Fix/Repair error: {e}")
         return FixRepairResponse(success=False, error=str(e))
 
+
+@router.post("/fix-repair/stream")
+async def fix_repair_stream(request: FixRepairRequest):
+    """
+    Stream fix/repair report generation with progressive updates.
+    
+    Yields:
+        SSE events for real-time UI updates
+    """
+    try:
+        logger.info(f"🌊 Streaming Fix/Repair: {request.problem_description[:80]}")
+        
+        image_bytes_list = None
+        if request.images:
+            import base64
+            image_bytes_list = []
+            for img_b64 in request.images:
+                try:
+                    image_bytes_list.append(base64.b64decode(img_b64))
+                except Exception as e:
+                    logger.warning(f"Failed to decode image: {e}")
+
+        async def event_stream():
+            try:
+                # Send start event
+                yield f"data: {json.dumps({'type': 'connect', 'status': 'connected'})}\n\n"
+                
+                async for event in fix_repair_service.generate_fix_report_stream(
+                    problem_description=request.problem_description,
+                    image_bytes_list=image_bytes_list,
+                    problem_category=request.problem_category,
+                    urgency=request.urgency,
+                    include_visuals=request.include_visuals,
+                    mode=request.mode
+                ):
+                    yield f"data: {json.dumps(event)}\n\n"
+                
+                yield f"data: {json.dumps({'type': 'done'})}\n\n"
+                
+            except Exception as e:
+                logger.error(f"❌ Stream error: {e}", exc_info=True)
+                yield f"data: {json.dumps({'type': 'error', 'error': str(e)})}\n\n"
+        
+        return StreamingResponse(
+            event_stream(),
+            media_type="text/event-stream",
+            headers={
+                "Cache-Control": "no-cache",
+                "Connection": "keep-alive",
+                "X-Accel-Buffering": "no"
+            }
+        )
+    except Exception as e:
+        logger.error(f"❌ Stream initialization failed: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# ==============================================================================
+# Cost Estimator Streaming Endpoint (Phase 2)
+# ==============================================================================
+
+class CostEstimatorStreamRequest(BaseModel):
+    project_description: str = Field(..., description="Description of the project")
+    images: Optional[List[str]] = Field(None, description="Base64 encoded images")
+    project_scope: Optional[str] = Field(None, description="Additional scope details")
+    user_location: Optional[str] = Field(None, description="User location for regional pricing")
+    custom_prompt: Optional[str] = Field(None, description="Custom constraints/preferences")
+
+
+@router.post("/cost-estimator/stream")
+async def cost_estimator_stream(request: CostEstimatorStreamRequest):
+    """
+    Stream cost estimation with progressive updates.
+    
+    Yields:
+        SSE events for real-time UI updates
+    """
+    try:
+        logger.info(f"🌊 Streaming Cost Estimate: {request.project_description[:80]}")
+        
+        image_bytes_list = None
+        if request.images:
+            import base64
+            image_bytes_list = []
+            for img_b64 in request.images:
+                try:
+                    image_bytes_list.append(base64.b64decode(img_b64))
+                except Exception as e:
+                    logger.warning(f"Failed to decode image: {e}")
+
+        async def event_stream():
+            try:
+                async for event in cost_estimator_service_v2.estimate_project_cost_stream(
+                    project_description=request.project_description,
+                    image_bytes_list=image_bytes_list,
+                    project_scope=request.project_scope,
+                    user_location=request.user_location,
+                    custom_prompt=request.custom_prompt,
+                ):
+                    yield f"data: {json.dumps(event)}\n\n"
+                
+                yield f"data: {json.dumps({'type': 'done'})}\n\n"
+                
+            except Exception as e:
+                logger.error(f"❌ Stream error: {e}", exc_info=True)
+                yield f"data: {json.dumps({'type': 'error', 'error': str(e)})}\n\n"
+        
+        return StreamingResponse(
+            event_stream(),
+            media_type="text/event-stream",
+            headers={
+                "Cache-Control": "no-cache",
+                "Connection": "keep-alive",
+                "X-Accel-Buffering": "no"
+            }
+        )
+    except Exception as e:
+        logger.error(f"❌ Stream initialization failed: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=str(e))
 

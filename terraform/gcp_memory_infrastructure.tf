@@ -12,7 +12,7 @@ terraform {
   }
   
   backend "gcs" {
-    bucket = "homeview-terraform-state"
+    bucket = "homerview-terraform-state"
     prefix = "memory-infrastructure"
   }
 }
@@ -21,7 +21,7 @@ terraform {
 variable "project_id" {
   description = "GCP Project ID"
   type        = string
-  default     = "homeview-ai-prod"
+  default     = "homerview-ai-prod"
 }
 
 variable "region" {
@@ -63,38 +63,38 @@ resource "google_project_service" "required_apis" {
 }
 
 # VPC Network
-resource "google_compute_network" "homeview_vpc" {
-  name                    = "homeview-vpc-${var.environment}"
+resource "google_compute_network" "homerview_vpc" {
+  name                    = "homerview-vpc-${var.environment}"
   auto_create_subnetworks = false
 }
 
 # Subnet
-resource "google_compute_subnetwork" "homeview_subnet" {
-  name          = "homeview-subnet-${var.environment}"
+resource "google_compute_subnetwork" "homerview_subnet" {
+  name          = "homerview-subnet-${var.environment}"
   ip_cidr_range = "10.0.0.0/24"
   region        = var.region
-  network       = google_compute_network.homeview_vpc.id
+  network       = google_compute_network.homerview_vpc.id
 }
 
 # Private IP allocation for Cloud SQL
 resource "google_compute_global_address" "private_ip_address" {
-  name          = "homeview-sql-private-ip-${var.environment}"
+  name          = "homerview-sql-private-ip-${var.environment}"
   purpose       = "VPC_PEERING"
   address_type  = "INTERNAL"
   prefix_length = 16
-  network       = google_compute_network.homeview_vpc.id
+  network       = google_compute_network.homerview_vpc.id
 }
 
 # VPC Peering for Cloud SQL
 resource "google_service_networking_connection" "private_vpc_connection" {
-  network                 = google_compute_network.homeview_vpc.id
+  network                 = google_compute_network.homerview_vpc.id
   service                 = "servicenetworking.googleapis.com"
   reserved_peering_ranges = [google_compute_global_address.private_ip_address.name]
 }
 
 # Cloud SQL PostgreSQL Instance
-resource "google_sql_database_instance" "homeview_memory" {
-  name             = "homeview-memory-${var.environment}"
+resource "google_sql_database_instance" "homerview_memory" {
+  name             = "homerview-memory-${var.environment}"
   database_version = "POSTGRES_16"
   region           = var.region
   
@@ -128,7 +128,7 @@ resource "google_sql_database_instance" "homeview_memory" {
     # IP configuration
     ip_configuration {
       ipv4_enabled    = false
-      private_network = google_compute_network.homeview_vpc.id
+      private_network = google_compute_network.homerview_vpc.id
       require_ssl     = true
     }
     
@@ -171,15 +171,15 @@ resource "google_sql_database_instance" "homeview_memory" {
 }
 
 # Database
-resource "google_sql_database" "homeview_memory_db" {
-  name     = "homeview_memory"
-  instance = google_sql_database_instance.homeview_memory.name
+resource "google_sql_database" "homerview_memory_db" {
+  name     = "homerview_memory"
+  instance = google_sql_database_instance.homerview_memory.name
 }
 
 # Database user
-resource "google_sql_user" "homeview_app_user" {
-  name     = "homeview_app"
-  instance = google_sql_database_instance.homeview_memory.name
+resource "google_sql_user" "homerview_app_user" {
+  name     = "homerview_app"
+  instance = google_sql_database_instance.homerview_memory.name
   password = random_password.db_password.result
 }
 
@@ -191,7 +191,7 @@ resource "random_password" "db_password" {
 
 # Store password in Secret Manager
 resource "google_secret_manager_secret" "db_password" {
-  secret_id = "homeview-db-password-${var.environment}"
+  secret_id = "homerview-db-password-${var.environment}"
   
   replication {
     auto {}
@@ -209,22 +209,22 @@ resource "google_secret_manager_secret_version" "db_password" {
 # Outputs
 output "db_instance_connection_name" {
   description = "Cloud SQL instance connection name"
-  value       = google_sql_database_instance.homeview_memory.connection_name
+  value       = google_sql_database_instance.homerview_memory.connection_name
 }
 
 output "db_private_ip" {
   description = "Cloud SQL private IP address"
-  value       = google_sql_database_instance.homeview_memory.private_ip_address
+  value       = google_sql_database_instance.homerview_memory.private_ip_address
 }
 
 output "db_name" {
   description = "Database name"
-  value       = google_sql_database.homeview_memory_db.name
+  value       = google_sql_database.homerview_memory_db.name
 }
 
 output "db_user" {
   description = "Database user"
-  value       = google_sql_user.homeview_app_user.name
+  value       = google_sql_user.homerview_app_user.name
   sensitive   = true
 }
 
@@ -251,8 +251,8 @@ output "db_password_secret" {
 #    cloud-sql-proxy $(terraform output -raw db_instance_connection_name)
 #
 # 6. Get database password:
-#    gcloud secrets versions access latest --secret="homeview-db-password-prod"
+#    gcloud secrets versions access latest --secret="homerview-db-password-prod"
 #
 # 7. Apply schema:
-#    psql -h localhost -U homeview_app -d homeview_memory -f ../docs/GCP_ALLOYDB_SCHEMA.sql
+#    psql -h localhost -U homerview_app -d homerview_memory -f ../docs/GCP_ALLOYDB_SCHEMA.sql
 

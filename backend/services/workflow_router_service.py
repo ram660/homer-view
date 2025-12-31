@@ -3,6 +3,10 @@ Workflow Router Service
 
 Intelligent routing service for multi-workflow orchestration.
 Analyzes compound questions, detects intents, and routes to appropriate workflows.
+
+MODERNIZATION: Integrated with unified prompt architecture
+- Uses PromptSelector for category/skill/budget/urgency detection
+- Passes PromptParameters to workflows for context-aware generation
 """
 
 import asyncio
@@ -10,6 +14,10 @@ import logging
 from typing import Dict, List, Any, Optional
 from adk_config import get_gemini_client
 from config import settings
+
+# Import unified prompt architecture
+from services.prompt_engine import select_prompter
+from models.prompt_parameters import PromptParameters
 
 logger = logging.getLogger(__name__)
 
@@ -49,6 +57,8 @@ class WorkflowRouterService:
         """
         Detect intents and plan workflow execution.
         
+        MODERNIZED: Now extracts rich PromptParameters using PromptSelector
+        
         Args:
             question: User's compound question
             images: Optional images for context
@@ -66,13 +76,36 @@ class WorkflowRouterService:
                 "question_breakdown": {
                     "cost_estimator": "How much will bathroom remodel cost?",
                     "installation_assessment": "Can I do bathroom remodel myself?"
-                }
+                },
+                "prompt_parameters": PromptParameters(...),  # NEW: Rich context
+                "detected_category": "plumbing",  # NEW: Auto-detected
+                "selected_prompter": "PlumbingPrompter"  # NEW: Category-specific
             }
         """
         try:
             logger.info(f"🧭 Analyzing compound question: {question[:100]}")
             
-            # Intent detection prompt
+            # STEP 1: Extract rich parameters using PromptSelector (NEW!)
+            logger.info("🎯 Extracting context with PromptSelector...")
+            context = {"images": images} if images else None
+            
+            try:
+                prompter, params = select_prompter(question, context=context)
+                prompter_name = prompter.__class__.__name__
+                
+                logger.info(f"✅ PromptSelector Results:")
+                logger.info(f"   📌 Category: {params.detected_category}")
+                logger.info(f"   🎓 Skill: {params.skill_level}")
+                logger.info(f"   💰 Budget: {params.budget_tier}")
+                logger.info(f"   ⚡ Urgency: {params.urgency_level}")
+                logger.info(f"   ✓ Validation Mode: {params.validation_mode}")
+                logger.info(f"   🔧 Prompter: {prompter_name}")
+            except Exception as e:
+                logger.warning(f"⚠️ PromptSelector failed, using defaults: {e}")
+                params = PromptParameters()
+                prompter_name = "DefaultPrompter"
+            
+            # STEP 2: Intent detection prompt (existing logic)
             prompt = f"""Analyze this home improvement question and detect all intents.
 
 QUESTION: {question}
@@ -151,10 +184,23 @@ Be specific. Most questions have 1-3 intents. Return them in priority order."""
                 "execution_plan": execution_plan,
                 "confidence": analysis.get("confidence", 0.8),
                 "question_breakdown": analysis.get("question_breakdown", {}),
-                "reasoning": analysis.get("reasoning", "")
+                "reasoning": analysis.get("reasoning", ""),
+                
+                # NEW: Rich parameter context for workflows
+                "prompt_parameters": params,
+                "detected_category": params.detected_category,
+                "selected_prompter": prompter_name,
+                
+                # NEW: User context for workflow adaptation
+                "user_skill_level": params.skill_level,
+                "budget_tier": params.budget_tier,
+                "urgency_level": params.urgency_level,
+                "validation_mode": params.validation_mode,
+                "emphasize_safety": params.emphasize_safety
             }
             
             logger.info(f"✅ Detected {len(intents)} intents: {intents}")
+            logger.info(f"📊 Context: {params.detected_category} | {params.skill_level} | {params.budget_tier}")
             return result
             
         except Exception as e:
@@ -165,7 +211,12 @@ Be specific. Most questions have 1-3 intents. Return them in priority order."""
                 "execution_plan": {"sequence": [], "parallel": [], "total_estimated_time": "0 seconds"},
                 "confidence": 0.0,
                 "question_breakdown": {},
-                "error": str(e)
+                "error": str(e),
+                
+                # Provide default parameters even on error
+                "prompt_parameters": PromptParameters(),
+                "detected_category": "general",
+                "selected_prompter": "DefaultPrompter"
             }
     
     async def execute_workflows(

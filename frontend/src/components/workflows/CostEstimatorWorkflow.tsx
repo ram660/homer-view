@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { YouTubeVideoGallery } from '../shared/YouTubeVideoGallery';
 import { CustomPromptInput, COST_ESTIMATOR_EXAMPLES } from '../CustomPromptInput';
 import CostEstimatorResults from './CostEstimatorResults';
+import { streamWorkflow } from '../../services/workflowStreamClient';
 
 interface CostEstimate {
   project_description?: string;
@@ -131,6 +132,7 @@ export default function CostEstimatorWorkflow() {
   const [loading, setLoading] = useState(false);
   const [estimate, setEstimate] = useState<CostEstimate | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [progress, setProgress] = useState({ percent: 0, message: '' });
 
   const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -153,6 +155,7 @@ export default function CostEstimatorWorkflow() {
     setLoading(true);
     setError(null);
     setEstimate(null);
+    setProgress({ percent: 0, message: 'Starting...' });
 
     try {
       let base64Image = null;
@@ -167,34 +170,46 @@ export default function CostEstimatorWorkflow() {
         });
       }
 
-      const API_URL = (import.meta as any).env?.VITE_API_URL || 'http://localhost:8000';
-      console.log('📤 Sending request to:', `${API_URL}/api/v1/workflows/cost-estimator`);
+      // Use streaming client
+      const payload = {
+        project_description: projectDescription,
+        images: base64Image ? [base64Image] : undefined,
+        project_scope: projectScope || undefined,
+        user_location: userLocation || undefined,
+        custom_prompt: customPrompt || undefined,
+      };
 
-      const response = await fetch(`${API_URL}/api/v1/workflows/cost-estimator`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          project_description: projectDescription,
-          image_base64: base64Image,
-          project_scope: projectScope || null,
-          user_location: userLocation || null,
-          include_visuals: true,
-          custom_prompt: customPrompt || undefined,
-        }),
-      });
+      for await (const event of streamWorkflow('/api/v1/workflows/cost-estimator/stream', payload)) {
+        if (event.type === 'step_start') {
+          setProgress({ 
+            percent: event.percent || 0, 
+            message: event.message || 'Processing...' 
+          });
+        }
 
-      const data = await response.json();
-      console.log('📥 Response:', data);
+        if (event.type === 'step_complete') {
+          setProgress({ 
+            percent: event.percent || 0, 
+            message: event.message || 'Processing...' 
+          });
+        }
 
-      if (data.success && data.report) {
-        setEstimate(data.report);
-      } else {
-        setError(data.error || 'Failed to estimate costs');
+        if (event.type === 'complete') {
+          setEstimate(event.report);
+          setProgress({ percent: 100, message: 'Complete!' });
+        }
+
+        if (event.type === 'error') {
+          setError(event.error || 'An error occurred');
+          setLoading(false);
+          return;
+        }
       }
+
+      setLoading(false);
     } catch (err) {
       console.error('❌ Error:', err);
       setError(`Error: ${err instanceof Error ? err.message : 'Unknown error'}`);
-    } finally {
       setLoading(false);
     }
   };
@@ -321,7 +336,22 @@ export default function CostEstimatorWorkflow() {
             disabled={loading || !projectDescription.trim()}
             className="w-full bg-gradient-to-r from-blue-600 to-green-600 text-white py-4 px-8 rounded-lg font-semibold text-lg hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {loading ? '⏳ Estimating Costs...' : '💰 Estimate Project Cost'}
+            {loading ? (
+              <div className="flex flex-col items-center gap-2">
+                <div className="flex items-center gap-2">
+                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                  <span>{progress.message}</span>
+                </div>
+                {progress.percent > 0 && (
+                  <div className="w-full bg-white/20 rounded-full h-2 overflow-hidden">
+                    <div 
+                      className="bg-white h-full transition-all duration-500"
+                      style={{ width: `${progress.percent}%` }}
+                    ></div>
+                  </div>
+                )}
+              </div>
+            ) : '💰 Estimate Project Cost'}
           </button>
         </motion.div>
 

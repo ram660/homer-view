@@ -29,8 +29,8 @@
 - [ ] **Google Cloud Platform Account** (with billing enabled)
   - Apply for [Google for Startups Cloud Program](https://cloud.google.com/startup) ($100K credits)
   - Estimated approval time: 1-2 weeks
-  
 - [ ] **Gemini API Key**
+
   - Get from: https://aistudio.google.com/app/apikey
   - Free tier: 1,500 requests/day (45,000/month)
 
@@ -43,18 +43,19 @@
 
 ### Estimated Costs (Gemini-Native Architecture)
 
-| Service | Free Tier Limit | Early-Stage Usage | Monthly Cost |
-|---------|----------------|-------------------|--------------|
-| **Gemini 2.5 Flash** | 1,500 req/day | 333 req/day | **$0** ✅ |
-| **Context Caching** | Implicit (free) | Automatic | **$0** ✅ |
-| **Google Search Grounding** | 500 RPD | 100 RPD | **$0** ✅ |
-| **Code Execution** | Free | As needed | **$0** ✅ |
-| **Firestore** | 50K reads/day | 10K reads/day | **$0** ✅ |
-| **Cloud Storage** | 5GB | 2GB | **$0** ✅ |
-| **Cloud Run** | 2M requests/month | 100K req/month | **$0** ✅ |
-| **TOTAL** | - | - | **$0/month** ✅ |
+| Service                     | Free Tier Limit   | Early-Stage Usage | Monthly Cost    |
+| --------------------------- | ----------------- | ----------------- | --------------- |
+| **Gemini 2.5 Flash**        | 1,500 req/day     | 333 req/day       | **$0** ✅       |
+| **Context Caching**         | Implicit (free)   | Automatic         | **$0** ✅       |
+| **Google Search Grounding** | 500 RPD           | 100 RPD           | **$0** ✅       |
+| **Code Execution**          | Free              | As needed         | **$0** ✅       |
+| **Firestore**               | 50K reads/day     | 10K reads/day     | **$0** ✅       |
+| **Cloud Storage**           | 5GB               | 2GB               | **$0** ✅       |
+| **Cloud Run**               | 2M requests/month | 100K req/month    | **$0** ✅       |
+| **TOTAL**                   | -                 | -                 | **$0/month** ✅ |
 
 **Key Changes from Original Plan:**
+
 - ❌ **REMOVED:** SQLite + sqlite-vss (not needed)
 - ❌ **REMOVED:** Custom embedding service (not needed)
 - ❌ **REMOVED:** Custom vector search (not needed)
@@ -82,7 +83,7 @@
 gcloud auth login
 
 # Create new project
-export PROJECT_ID="homeview-ai-prod"  # Change to your preferred ID
+export PROJECT_ID="homerview-ai-prod"  # Change to your preferred ID
 gcloud projects create $PROJECT_ID --name="HomeView AI Production"
 
 # Set as active project
@@ -97,9 +98,10 @@ gcloud billing projects link $PROJECT_ID --billing-account=BILLING_ACCOUNT_ID
 ```
 
 **Validation:**
+
 ```bash
 gcloud config get-value project
-# Should output: homeview-ai-prod
+# Should output: homerview-ai-prod
 ```
 
 ---
@@ -122,6 +124,7 @@ gcloud services list --enabled
 ```
 
 **Validation:**
+
 ```bash
 gcloud services list --enabled | grep -E "(run|firestore|storage)"
 # Should show: run.googleapis.com, firestore.googleapis.com, storage-api.googleapis.com
@@ -142,6 +145,7 @@ gcloud firestore databases list
 ```
 
 **Validation:**
+
 ```bash
 gcloud firestore databases describe --database="(default)"
 # Should show: state: ACTIVE, type: FIRESTORE_NATIVE
@@ -175,6 +179,7 @@ gsutil ls
 ```
 
 **Validation:**
+
 ```bash
 gsutil ls -L -b gs://$BUCKET_NAME | grep "Location"
 # Should show: Location constraint: US-CENTRAL1
@@ -204,6 +209,7 @@ gcloud secrets list
 ```
 
 **Validation:**
+
 ```bash
 gcloud secrets versions access latest --secret="gemini-api-key"
 # Should output your Gemini API key
@@ -237,6 +243,7 @@ gsutil iam ch serviceAccount:${CLOUD_RUN_SA}:objectAdmin gs://$BUCKET_NAME
 ```
 
 **Validation:**
+
 ```bash
 gcloud secrets get-iam-policy gemini-api-key
 # Should show: ${CLOUD_RUN_SA} with role roles/secretmanager.secretAccessor
@@ -328,6 +335,7 @@ class ContextCacheService:
 ```
 
 **Test:**
+
 ```bash
 cd backend
 python -m pytest tests/test_context_caching.py -v
@@ -440,6 +448,7 @@ class SearchGroundingService:
 ```
 
 **Test:**
+
 ```bash
 cd backend
 python -m pytest tests/test_search_grounding.py -v
@@ -533,6 +542,7 @@ class DesignStudioAgent:
 ```
 
 **Test:**
+
 ```bash
 cd backend
 python -m pytest tests/test_code_execution.py -v
@@ -586,6 +596,7 @@ def cost_estimation_tool(
 ```
 
 **Test:**
+
 ```bash
 cd backend
 python -m pytest tests/test_tools.py::test_cost_estimation_tool -v
@@ -617,6 +628,7 @@ python -m pytest tests/ -v
 ```
 
 **Expected Results:**
+
 - ✅ All tests pass
 - ✅ Context caching reduces costs by 97%
 - ✅ Google Search grounding returns real building codes and pricing
@@ -685,7 +697,7 @@ CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8080"]
 cd backend
 
 # Build and deploy
-gcloud run deploy homeview-backend \
+gcloud run deploy homerview-backend \
   --source . \
   --platform managed \
   --region us-central1 \
@@ -699,7 +711,7 @@ gcloud run deploy homeview-backend \
   --timeout 300
 
 # Get backend URL
-export BACKEND_URL=$(gcloud run services describe homeview-backend \
+export BACKEND_URL=$(gcloud run services describe homerview-backend \
   --region us-central1 \
   --format="value(status.url)")
 
@@ -707,6 +719,7 @@ echo "Backend deployed to: $BACKEND_URL"
 ```
 
 **Validation:**
+
 ```bash
 # Test health endpoint
 curl $BACKEND_URL/health
@@ -776,7 +789,7 @@ CMD ["nginx", "-g", "daemon off;"]
 EOF
 
 # Deploy
-gcloud run deploy homeview-frontend \
+gcloud run deploy homerview-frontend \
   --source . \
   --platform managed \
   --region us-central1 \
@@ -787,7 +800,7 @@ gcloud run deploy homeview-frontend \
   --max-instances 5
 
 # Get frontend URL
-export FRONTEND_URL=$(gcloud run services describe homeview-frontend \
+export FRONTEND_URL=$(gcloud run services describe homerview-frontend \
   --region us-central1 \
   --format="value(status.url)")
 
@@ -807,7 +820,7 @@ echo "Frontend deployed to: $FRONTEND_URL"
 gcloud services enable monitoring.googleapis.com
 
 # Create uptime check for backend
-gcloud monitoring uptime create homeview-backend-uptime \
+gcloud monitoring uptime create homerview-backend-uptime \
   --resource-type=uptime-url \
   --host=$BACKEND_URL \
   --path=/health \
@@ -828,7 +841,7 @@ gcloud alpha monitoring policies create \
 
 ```bash
 # View logs
-gcloud logging read "resource.type=cloud_run_revision AND resource.labels.service_name=homeview-backend" \
+gcloud logging read "resource.type=cloud_run_revision AND resource.labels.service_name=homerview-backend" \
   --limit 50 \
   --format json
 
@@ -935,25 +948,31 @@ class CostMonitor:
 ## Troubleshooting
 
 ### Issue: "Cache not found"
+
 **Solution:** Ensure cache is created before use. Check `cache_registry`.
 
 ### Issue: "Grounding not working"
+
 **Solution:** Verify `tools=[Tool(google_search=GoogleSearch())]` is set correctly.
 
 ### Issue: "Code execution disabled"
+
 **Solution:** Set `enable_code_exec=True` in agent initialization.
 
 ### Issue: "Rate limit exceeded"
+
 **Solution:** Implement exponential backoff or upgrade to paid tier.
 
 ### Issue: "Deployment failed"
-**Solution:** Check Cloud Run logs: `gcloud run services logs read homeview-backend --limit=50`
+
+**Solution:** Check Cloud Run logs: `gcloud run services logs read homerview-backend --limit=50`
 
 ---
 
 ## Pre-Launch Checklist
 
 ### Backend
+
 - [ ] Context caching working (test with repeated requests)
 - [ ] Google Search grounding returning real data
 - [ ] Code execution enabled and accurate
@@ -964,6 +983,7 @@ class CostMonitor:
 - [ ] Secrets configured correctly
 
 ### Frontend
+
 - [ ] API connection working
 - [ ] Image upload working
 - [ ] Transform Studio displaying results
@@ -972,6 +992,7 @@ class CostMonitor:
 - [ ] Error handling working
 
 ### Monitoring
+
 - [ ] Uptime checks configured
 - [ ] Error alerts configured
 - [ ] Budget alerts configured
@@ -979,12 +1000,14 @@ class CostMonitor:
 - [ ] Logs accessible
 
 ### Security
+
 - [ ] Firestore security rules deployed
 - [ ] Secrets in Secret Manager (not hardcoded)
 - [ ] CORS configured correctly
 - [ ] Authentication working
 
 ### Performance
+
 - [ ] Backend response time < 2s
 - [ ] Frontend load time < 3s
 - [ ] Image upload < 5s
@@ -995,18 +1018,21 @@ class CostMonitor:
 ## Success Metrics
 
 **Week 1:**
+
 - [ ] 0 errors in production
 - [ ] <1,500 RPD (within free tier)
 - [ ] <500 grounded requests/day (within free tier)
 - [ ] $0/month cost
 
 **Month 1:**
+
 - [ ] 10-100 users
 - [ ] <10,000 requests/month
 - [ ] $0/month cost
 - [ ] 95%+ uptime
 
 **Month 6:**
+
 - [ ] 100-1,000 users
 - [ ] <100,000 requests/month
 - [ ] $0/month cost (still within free tier)
@@ -1023,6 +1049,7 @@ class CostMonitor:
 5. **Scale if needed** (add custom memory in Phase 2)
 
 **Migration Path (If Needed Later):**
+
 - **Phase 1 (MVP):** Gemini-native (1 week) ✅
 - **Phase 2 (Growth):** Add SQLite for templates (1 week)
 - **Phase 3 (Scale):** Add custom embeddings (1 week)
@@ -1031,5 +1058,3 @@ class CostMonitor:
 **Total Time:** 5 weeks (vs 3-4 weeks upfront)
 
 **Benefit:** Validate product-market fit before investing in custom infrastructure
-
-

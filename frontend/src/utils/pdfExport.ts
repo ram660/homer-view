@@ -508,7 +508,7 @@ export async function generatePDFReport(
     pdf.setTextColor(100, 100, 100);
     pdf.text('AI-Powered Home Renovation Planning', pageWidth / 2, yPos, { align: 'center' });
     yPos += 5;
-    pdf.text('https://homeview.ai', pageWidth / 2, yPos, { align: 'center' });
+    pdf.text('https://homerview.ai', pageWidth / 2, yPos, { align: 'center' });
 
     addWatermark();
 

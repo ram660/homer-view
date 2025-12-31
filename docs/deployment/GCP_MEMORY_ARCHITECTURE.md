@@ -85,15 +85,15 @@ This document provides **GCP-native alternatives** to the PostgreSQL + OpenAI ar
 
 ## 2. Service Comparison Matrix
 
-| Component | Original Plan | GCP Production | GCP Local Dev | Winner |
-|-----------|--------------|----------------|---------------|--------|
-| **Vector DB** | PostgreSQL + pgvector | AlloyDB AI | PostgreSQL + pgvector | AlloyDB (prod) |
-| **Embeddings** | OpenAI text-embedding-3-small | Vertex AI text-gecko-003 | Vertex AI (API) | Vertex AI |
-| **LLM (Summarization)** | OpenAI GPT-4o-mini | Gemini 1.5 Flash | Gemini 1.5 Flash | Gemini |
-| **LLM (Generation)** | Gemini 2.0 Flash | Gemini 2.0 Flash | Gemini 2.0 Flash | Same |
-| **Session Storage** | Firestore | Firestore | Firestore Emulator | Same |
-| **Relational DB** | Cloud SQL PostgreSQL | AlloyDB AI | PostgreSQL Docker | AlloyDB (prod) |
-| **Cost (monthly)** | $900 | $750 | $0 (local) | GCP |
+| Component               | Original Plan                 | GCP Production           | GCP Local Dev         | Winner         |
+| ----------------------- | ----------------------------- | ------------------------ | --------------------- | -------------- |
+| **Vector DB**           | PostgreSQL + pgvector         | AlloyDB AI               | PostgreSQL + pgvector | AlloyDB (prod) |
+| **Embeddings**          | OpenAI text-embedding-3-small | Vertex AI text-gecko-003 | Vertex AI (API)       | Vertex AI      |
+| **LLM (Summarization)** | OpenAI GPT-4o-mini            | Gemini 1.5 Flash         | Gemini 1.5 Flash      | Gemini         |
+| **LLM (Generation)**    | Gemini 2.0 Flash              | Gemini 2.0 Flash         | Gemini 2.0 Flash      | Same           |
+| **Session Storage**     | Firestore                     | Firestore                | Firestore Emulator    | Same           |
+| **Relational DB**       | Cloud SQL PostgreSQL          | AlloyDB AI               | PostgreSQL Docker     | AlloyDB (prod) |
+| **Cost (monthly)**      | $900                          | $750                     | $0 (local)            | GCP            |
 
 ---
 
@@ -104,6 +104,7 @@ This document provides **GCP-native alternatives** to the PostgreSQL + OpenAI ar
 #### **Option A: AlloyDB AI** (RECOMMENDED for Production)
 
 **Why AlloyDB AI?**
+
 - ✅ **Built-in pgvector** - No manual extension management
 - ✅ **Built-in LLM functions** - `generate_embedding()` function calls Vertex AI directly from SQL
 - ✅ **4x faster** than Cloud SQL for analytics workloads
@@ -112,15 +113,16 @@ This document provides **GCP-native alternatives** to the PostgreSQL + OpenAI ar
 - ✅ **LangChain integration** - Native support for AI frameworks
 
 **Configuration:**
+
 ```yaml
 # AlloyDB Cluster Configuration
 cluster:
-  name: homeview-memory-cluster
+  name: homerview-memory-cluster
   region: us-central1
-  network: projects/homeview-ai/global/networks/default
-  
+  network: projects/homerview-ai/global/networks/default
+
 primary_instance:
-  name: homeview-memory-primary
+  name: homerview-memory-primary
   cpu_count: 2
   memory_size_gb: 16
   database_flags:
@@ -137,20 +139,22 @@ primary_instance:
 #### **Option B: Cloud SQL PostgreSQL + pgvector** (RECOMMENDED for Local Dev)
 
 **Why Cloud SQL for Local Dev?**
+
 - ✅ **Exact same API** as AlloyDB (PostgreSQL-compatible)
 - ✅ **Docker image available** - `pgvector/pgvector:pg16`
 - ✅ **Free for local development**
 - ✅ **Easy to replicate production** - Same SQL queries work
 
 **Docker Compose:**
+
 ```yaml
-version: '3.8'
+version: "3.8"
 
 services:
   postgres:
     image: pgvector/pgvector:pg16
     environment:
-      POSTGRES_DB: homeview_memory
+      POSTGRES_DB: homerview_memory
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: dev_password
     ports:
@@ -175,6 +179,7 @@ volumes:
 **Model:** `text-embedding-gecko@003`
 
 **Specifications:**
+
 - **Dimension:** 768 (vs. OpenAI 1536)
 - **Max Input:** 3,072 tokens (~12,000 characters)
 - **Latency:** ~100ms per request
@@ -182,21 +187,22 @@ volumes:
 
 **Cost Comparison:**
 
-| Service | Model | Dimension | Cost per 1M chars | Cost per 1M tokens |
-|---------|-------|-----------|-------------------|-------------------|
-| **Vertex AI** | text-gecko-003 | 768 | **$25.00** | **$100.00** |
-| OpenAI | text-embedding-3-small | 1536 | $27.00 | $20.00 |
-| OpenAI | text-embedding-3-large | 3072 | $130.00 | $130.00 |
+| Service       | Model                  | Dimension | Cost per 1M chars | Cost per 1M tokens |
+| ------------- | ---------------------- | --------- | ----------------- | ------------------ |
+| **Vertex AI** | text-gecko-003         | 768       | **$25.00**        | **$100.00**        |
+| OpenAI        | text-embedding-3-small | 1536      | $27.00            | $20.00             |
+| OpenAI        | text-embedding-3-large | 3072      | $130.00           | $130.00            |
 
 **Verdict:** Vertex AI is **slightly cheaper** and **better integrated** with GCP services.
 
 **Code Example:**
+
 ```python
 from backend.services.gcp_embedding_service import VertexEmbeddingService
 
 # Initialize
 embedder = VertexEmbeddingService(
-    project_id="homeview-ai-prod",
+    project_id="homerview-ai-prod",
     location="us-central1"
 )
 
@@ -220,6 +226,7 @@ embeddings = await embedder.generate_embeddings_batch([
 #### **Gemini 1.5 Flash** (RECOMMENDED for Summarization)
 
 **Why Gemini over OpenAI GPT-4o-mini?**
+
 - ✅ **Already using Gemini 2.0** - Consistent stack
 - ✅ **Cheaper** - $0.075 per 1M input tokens vs. $0.150 (GPT-4o-mini)
 - ✅ **Faster** - 2x faster inference
@@ -228,15 +235,16 @@ embeddings = await embedder.generate_embeddings_batch([
 
 **Cost Comparison (Summarization Workload):**
 
-| Service | Model | Input Cost | Output Cost | Est. Monthly Cost |
-|---------|-------|------------|-------------|-------------------|
-| **Gemini 1.5 Flash** | gemini-1.5-flash | $0.075/1M | $0.30/1M | **$150** |
-| OpenAI | gpt-4o-mini | $0.150/1M | $0.600/1M | $300 |
-| OpenAI | gpt-4o | $2.50/1M | $10.00/1M | $5,000 |
+| Service              | Model            | Input Cost | Output Cost | Est. Monthly Cost |
+| -------------------- | ---------------- | ---------- | ----------- | ----------------- |
+| **Gemini 1.5 Flash** | gemini-1.5-flash | $0.075/1M  | $0.30/1M    | **$150**          |
+| OpenAI               | gpt-4o-mini      | $0.150/1M  | $0.600/1M   | $300              |
+| OpenAI               | gpt-4o           | $2.50/1M   | $10.00/1M   | $5,000            |
 
 **Verdict:** Gemini 1.5 Flash is **50% cheaper** than GPT-4o-mini.
 
 **Code Example:**
+
 ```python
 import google.generativeai as genai
 
@@ -259,29 +267,29 @@ summary = response.text
 
 #### **Original Plan (PostgreSQL + OpenAI)**
 
-| Service | Cost |
-|---------|------|
-| Cloud SQL PostgreSQL (db-custom-2-8192) | $100 |
-| OpenAI Embeddings (text-embedding-3-small) | $200 |
-| OpenAI GPT-4o-mini (summarization) | $300 |
-| Gemini 2.0 Flash (generation) | $200 |
-| Firestore | $50 |
-| Cloud Storage | $50 |
-| **Total** | **$900/month** |
+| Service                                    | Cost           |
+| ------------------------------------------ | -------------- |
+| Cloud SQL PostgreSQL (db-custom-2-8192)    | $100           |
+| OpenAI Embeddings (text-embedding-3-small) | $200           |
+| OpenAI GPT-4o-mini (summarization)         | $300           |
+| Gemini 2.0 Flash (generation)              | $200           |
+| Firestore                                  | $50            |
+| Cloud Storage                              | $50            |
+| **Total**                                  | **$900/month** |
 
 ---
 
 #### **GCP-Native Architecture (AlloyDB + Vertex AI)**
 
-| Service | Cost |
-|---------|------|
-| AlloyDB AI (2 vCPU, 16GB RAM) | $400 |
-| Vertex AI Embeddings (text-gecko-003) | $100 |
-| Gemini 1.5 Flash (summarization) | $150 |
-| Gemini 2.0 Flash (generation) | $200 |
-| Firestore | $50 |
-| Cloud Storage | $50 |
-| **Total** | **$950/month** |
+| Service                               | Cost           |
+| ------------------------------------- | -------------- |
+| AlloyDB AI (2 vCPU, 16GB RAM)         | $400           |
+| Vertex AI Embeddings (text-gecko-003) | $100           |
+| Gemini 1.5 Flash (summarization)      | $150           |
+| Gemini 2.0 Flash (generation)         | $200           |
+| Firestore                             | $50            |
+| Cloud Storage                         | $50            |
+| **Total**                             | **$950/month** |
 
 **Wait, that's MORE expensive!** 🤔
 
@@ -289,15 +297,15 @@ summary = response.text
 
 #### **Optimized GCP Architecture** (Cloud SQL + Vertex AI)
 
-| Service | Cost |
-|---------|------|
-| Cloud SQL PostgreSQL + pgvector (db-custom-2-8192) | $100 |
-| Vertex AI Embeddings (text-gecko-003) | $100 |
-| Gemini 1.5 Flash (summarization) | $150 |
-| Gemini 2.0 Flash (generation) | $200 |
-| Firestore | $50 |
-| Cloud Storage | $50 |
-| **Total** | **$650/month** |
+| Service                                            | Cost           |
+| -------------------------------------------------- | -------------- |
+| Cloud SQL PostgreSQL + pgvector (db-custom-2-8192) | $100           |
+| Vertex AI Embeddings (text-gecko-003)              | $100           |
+| Gemini 1.5 Flash (summarization)                   | $150           |
+| Gemini 2.0 Flash (generation)                      | $200           |
+| Firestore                                          | $50            |
+| Cloud Storage                                      | $50            |
+| **Total**                                          | **$650/month** |
 
 **Savings:** $250/month vs. original plan! ✅
 
@@ -306,10 +314,12 @@ summary = response.text
 ### 4.2 Cost Recommendation
 
 **For Production:**
+
 - **Start with Cloud SQL + pgvector** ($650/month)
 - **Migrate to AlloyDB AI** when you hit 1M+ vectors or need <100ms latency
 
 **For Local Development:**
+
 - **Docker PostgreSQL + pgvector** ($0/month)
 - **Vertex AI API** (pay-as-you-go, ~$5/month for dev)
 
@@ -322,15 +332,15 @@ summary = response.text
 **File:** `docker-compose.dev.yml`
 
 ```yaml
-version: '3.8'
+version: "3.8"
 
 services:
   # PostgreSQL with pgvector
   postgres:
     image: pgvector/pgvector:pg16
-    container_name: homeview_postgres_dev
+    container_name: homerview_postgres_dev
     environment:
-      POSTGRES_DB: homeview_memory
+      POSTGRES_DB: homerview_memory
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: dev_password
     ports:
@@ -349,7 +359,7 @@ services:
   # Redis for caching
   redis:
     image: redis:7-alpine
-    container_name: homeview_redis_dev
+    container_name: homerview_redis_dev
     ports:
       - "6379:6379"
     volumes:
@@ -358,12 +368,12 @@ services:
   # Firestore Emulator
   firestore:
     image: google/cloud-sdk:latest
-    container_name: homeview_firestore_dev
+    container_name: homerview_firestore_dev
     command: gcloud emulators firestore start --host-port=0.0.0.0:8080
     ports:
       - "8080:8080"
     environment:
-      - FIRESTORE_PROJECT_ID=homeview-dev
+      - FIRESTORE_PROJECT_ID=homerview-dev
 
 volumes:
   postgres_data:
@@ -378,10 +388,10 @@ volumes:
 
 ```bash
 # Database
-DATABASE_URL=postgresql://postgres:dev_password@localhost:5432/homeview_memory
+DATABASE_URL=postgresql://postgres:dev_password@localhost:5432/homerview_memory
 
 # GCP
-GCP_PROJECT_ID=homeview-ai-dev
+GCP_PROJECT_ID=homerview-ai-dev
 GCP_REGION=us-central1
 GOOGLE_APPLICATION_CREDENTIALS=./credentials/dev-service-account.json
 
@@ -405,32 +415,37 @@ USE_ALLOYDB_AI_FUNCTIONS=false  # Set to true in production
 ### 5.3 Development Workflow
 
 **1. Start Services:**
+
 ```bash
 docker-compose -f docker-compose.dev.yml up -d
 ```
 
 **2. Run Migrations:**
+
 ```bash
 # Apply schema
-psql -h localhost -U postgres -d homeview_memory -f docs/GCP_ALLOYDB_SCHEMA.sql
+psql -h localhost -U postgres -d homerview_memory -f docs/GCP_ALLOYDB_SCHEMA.sql
 
 # Or use Alembic
 alembic upgrade head
 ```
 
 **3. Start Backend:**
+
 ```bash
 cd backend
 uvicorn main:app --reload --port 8000
 ```
 
 **4. Start Frontend:**
+
 ```bash
 cd frontend
 npm run dev
 ```
 
 **5. Test Memory System:**
+
 ```bash
 # Run integration tests
 pytest backend/tests/test_memory_integration.py -v
@@ -446,6 +461,7 @@ python backend/services/gcp_embedding_service.py
 ### 6.1 Phase 1: Add AlloyDB/Cloud SQL (Week 1)
 
 **Tasks:**
+
 1. ✅ Create AlloyDB cluster (or Cloud SQL instance)
 2. ✅ Apply schema from `docs/GCP_ALLOYDB_SCHEMA.sql`
 3. ✅ Deploy `gcp_alloydb_memory_service.py`
@@ -465,7 +481,7 @@ python backend/services/gcp_embedding_service.py
 async def save_message(self, user_id, thread_id, role, content):
     # Write to Firestore (existing)
     await self.firestore_session.add_memory(...)
-    
+
     # ALSO write to AlloyDB (new)
     await self.alloydb_memory.save_message(
         user_id=user_id,
@@ -476,6 +492,7 @@ async def save_message(self, user_id, thread_id, role, content):
 ```
 
 **Benefits:**
+
 - ✅ No downtime
 - ✅ Can compare data quality
 - ✅ Easy rollback
@@ -489,13 +506,13 @@ async def save_message(self, user_id, thread_id, role, content):
 ```python
 async def migrate_conversations():
     """Migrate Firestore conversations to AlloyDB."""
-    
+
     # Get all sessions from Firestore
     sessions = firestore_client.collection('sessions').stream()
-    
+
     for session in sessions:
         data = session.to_dict()
-        
+
         # Extract messages
         for msg in data.get('messages', []):
             await alloydb_service.save_message(
@@ -506,7 +523,7 @@ async def migrate_conversations():
                 # Generate embedding
                 embedding=await embedder.generate_embedding(msg['content'])
             )
-    
+
     print(f"Migrated {count} messages")
 ```
 
@@ -515,6 +532,7 @@ async def migrate_conversations():
 ### 6.4 Phase 4: Switch Reads to AlloyDB (Week 4)
 
 **Feature Flag:**
+
 ```python
 USE_ALLOYDB_FOR_READS = os.getenv("USE_ALLOYDB_READS", "false") == "true"
 
@@ -526,6 +544,7 @@ async def get_conversation_history(self, thread_id):
 ```
 
 **Gradual Rollout:**
+
 - Day 1: 10% of traffic
 - Day 3: 50% of traffic
 - Day 7: 100% of traffic
@@ -535,11 +554,13 @@ async def get_conversation_history(self, thread_id):
 ### 6.5 Phase 5: Deprecate Firestore for Memory (Week 5)
 
 **Keep Firestore for:**
+
 - ✅ Session state (Studio→Guide transfer)
 - ✅ Real-time updates
 - ✅ Temporary data
 
 **Move to AlloyDB:**
+
 - ✅ Conversation history
 - ✅ Project contexts
 - ✅ User transformations
@@ -556,6 +577,7 @@ async def get_conversation_history(self, thread_id):
 Complete Terraform configuration for Cloud SQL PostgreSQL + pgvector deployment.
 
 **Key Features:**
+
 - VPC network with private IP
 - Cloud SQL PostgreSQL 16 with pgvector
 - Automated backups and point-in-time recovery
@@ -563,6 +585,7 @@ Complete Terraform configuration for Cloud SQL PostgreSQL + pgvector deployment.
 - Optimized database flags for vector search
 
 **Deploy:**
+
 ```bash
 cd terraform
 terraform init
@@ -578,13 +601,13 @@ See [`terraform/gcp_memory_infrastructure.tf`](../terraform/gcp_memory_infrastru
 
 ### 8.1 Vector Search Latency
 
-| Database | Vector Count | Query Latency (p95) | Cost/Month |
-|----------|--------------|---------------------|------------|
-| AlloyDB AI | 100K | 50ms | $400 |
-| AlloyDB AI | 1M | 80ms | $600 |
-| Cloud SQL + pgvector | 100K | 200ms | $100 |
-| Cloud SQL + pgvector | 1M | 500ms | $200 |
-| Vertex AI Vector Search | 10M | 100ms | $1,000 |
+| Database                | Vector Count | Query Latency (p95) | Cost/Month |
+| ----------------------- | ------------ | ------------------- | ---------- |
+| AlloyDB AI              | 100K         | 50ms                | $400       |
+| AlloyDB AI              | 1M           | 80ms                | $600       |
+| Cloud SQL + pgvector    | 100K         | 200ms               | $100       |
+| Cloud SQL + pgvector    | 1M           | 500ms               | $200       |
+| Vertex AI Vector Search | 10M          | 100ms               | $1,000     |
 
 **Recommendation:** Start with Cloud SQL, migrate to AlloyDB at 500K+ vectors.
 
@@ -595,6 +618,7 @@ See [`terraform/gcp_memory_infrastructure.tf`](../terraform/gcp_memory_infrastru
 ### ✅ **RECOMMENDED ARCHITECTURE**
 
 **Production:**
+
 - **Database:** Cloud SQL PostgreSQL + pgvector ($100/month)
 - **Embeddings:** Vertex AI text-gecko-003 ($100/month)
 - **LLM:** Gemini 1.5 Flash + Gemini 2.0 Flash ($350/month)
@@ -602,6 +626,7 @@ See [`terraform/gcp_memory_infrastructure.tf`](../terraform/gcp_memory_infrastru
 - **Total:** **$650/month** (28% cheaper than original plan)
 
 **Local Development:**
+
 - **Database:** Docker PostgreSQL + pgvector ($0)
 - **Embeddings:** Vertex AI API ($5/month)
 - **LLM:** Gemini API ($10/month)
@@ -611,11 +636,11 @@ See [`terraform/gcp_memory_infrastructure.tf`](../terraform/gcp_memory_infrastru
 
 ### 📊 **COST SAVINGS**
 
-| Scenario | Original Plan | GCP-Native | Savings |
-|----------|--------------|------------|---------|
-| **Production** | $900/month | $650/month | **-28%** |
-| **Local Dev** | $0 | $15/month | N/A |
-| **Annual** | $10,800 | $7,800 | **-$3,000** |
+| Scenario       | Original Plan | GCP-Native | Savings     |
+| -------------- | ------------- | ---------- | ----------- |
+| **Production** | $900/month    | $650/month | **-28%**    |
+| **Local Dev**  | $0            | $15/month  | N/A         |
+| **Annual**     | $10,800       | $7,800     | **-$3,000** |
 
 ---
 
@@ -631,5 +656,3 @@ See [`terraform/gcp_memory_infrastructure.tf`](../terraform/gcp_memory_infrastru
 ---
 
 **Ready to proceed?** Start with local development setup using Docker Compose!
-
-

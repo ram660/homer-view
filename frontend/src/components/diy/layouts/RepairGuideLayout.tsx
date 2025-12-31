@@ -18,12 +18,12 @@ interface RepairGuideLayoutProps {
   isStreaming?: boolean;
 }
 
-export const RepairGuideLayout: React.FC<RepairGuideLayoutProps> = ({ 
-  guide, 
+export const RepairGuideLayout: React.FC<RepairGuideLayoutProps> = ({
+  guide,
   stepImages = {},
   dimensions,
   imageContexts,
-  isStreaming = false 
+  isStreaming = false
 }) => {
   const [expandedTroubleshooting, setExpandedTroubleshooting] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -219,7 +219,7 @@ export const RepairGuideLayout: React.FC<RepairGuideLayoutProps> = ({
       {/* Repair Steps */}
       <div className="repair-steps-section">
         <h2 className="steps-title">🔧 Repair Instructions</h2>
-        
+
         {guide.steps?.map((step: any, index: number) => (
           <div key={index} className="repair-step">
             <div className="step-header">
@@ -276,7 +276,7 @@ export const RepairGuideLayout: React.FC<RepairGuideLayoutProps> = ({
                   className="step-video-link"
                 >
                   <svg className="play-icon" width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M8 5v14l11-7z"/>
+                    <path d="M8 5v14l11-7z" />
                   </svg>
                   <span>Watch how to do this step</span>
                   <svg className="external-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
@@ -345,7 +345,7 @@ export const RepairGuideLayout: React.FC<RepairGuideLayoutProps> = ({
       {/* Troubleshooting Section */}
       {guide.troubleshooting && guide.troubleshooting.length > 0 && (
         <div className="troubleshooting-section">
-          <button 
+          <button
             className="troubleshooting-header"
             onClick={() => setExpandedTroubleshooting(!expandedTroubleshooting)}
           >
@@ -571,8 +571,8 @@ const repairStyles = `
   .call-pro-banner {
     display: flex;
     gap: 1rem;
-    background: #ebf8ff;
-    border-left: 4px solid #4299e1;
+    background: #FFF4F0;
+    border-left: 4px solid #F85A2E;
     border-radius: 8px;
     padding: 1.5rem;
     margin-bottom: 2rem;
@@ -802,7 +802,7 @@ const repairStyles = `
     margin-bottom: 1rem;
     background: #f7fafc;
     border-radius: 8px;
-    border-left: 4px solid #4299e1;
+    border-left: 4px solid #F85A2E;
   }
 
   .troubleshooting-item:last-child {

@@ -19,9 +19,9 @@ docker-compose -f docker-compose.dev.yml up -d
 docker-compose -f docker-compose.dev.yml ps
 
 # Expected output:
-# homeview_postgres_dev    running    0.0.0.0:5432->5432/tcp
-# homeview_redis_dev       running    0.0.0.0:6379->6379/tcp
-# homeview_firestore_dev   running    0.0.0.0:8080->8080/tcp
+# homerview_postgres_dev    running    0.0.0.0:5432->5432/tcp
+# homerview_redis_dev       running    0.0.0.0:6379->6379/tcp
+# homerview_firestore_dev   running    0.0.0.0:8080->8080/tcp
 ```
 
 ---
@@ -37,12 +37,13 @@ nano .env.development
 ```
 
 **Required variables:**
+
 ```bash
 # Database
-DATABASE_URL=postgresql://postgres:dev_password@localhost:5432/homeview_memory
+DATABASE_URL=postgresql://postgres:dev_password@localhost:5432/homerview_memory
 
 # GCP
-GCP_PROJECT_ID=homeview-ai-dev
+GCP_PROJECT_ID=homerview-ai-dev
 GCP_REGION=us-central1
 GOOGLE_APPLICATION_CREDENTIALS=./credentials/dev-service-account.json
 
@@ -84,10 +85,10 @@ npm install
 
 ```bash
 # Apply schema
-psql -h localhost -U postgres -d homeview_memory -f docs/GCP_ALLOYDB_SCHEMA.sql
+psql -h localhost -U postgres -d homerview_memory -f docs/GCP_ALLOYDB_SCHEMA.sql
 
 # Verify pgvector extension
-psql -h localhost -U postgres -d homeview_memory -c "SELECT * FROM pg_extension WHERE extname = 'vector';"
+psql -h localhost -U postgres -d homerview_memory -c "SELECT * FROM pg_extension WHERE extname = 'vector';"
 
 # Expected output:
 #  extname | extowner | extnamespace | extrelocatable | extversion
@@ -114,7 +115,7 @@ python services/gcp_embedding_service.py
 python services/gcp_alloydb_memory_service.py
 
 # Expected output:
-# Connected to AlloyDB: homeview_memory
+# Connected to AlloyDB: homerview_memory
 # Saved message: 1
 # Found 0 similar messages (empty database)
 ```
@@ -251,7 +252,7 @@ class ChatService:
     def __init__(self):
         self.memory = AlloyDBMemoryService(...)
         self.embedder = VertexEmbeddingService(...)
-    
+
     async def handle_message(self, user_id, thread_id, message):
         # Save message with embedding
         await self.memory.save_message(
@@ -260,17 +261,17 @@ class ChatService:
             role="user",
             content=message
         )
-        
+
         # Search for relevant context
         context = await self.memory.search_similar_messages(
             user_id=user_id,
             query_text=message,
             k=5
         )
-        
+
         # Generate response with context
         response = await self.generate_response(message, context)
-        
+
         # Save response
         await self.memory.save_message(
             user_id=user_id,
@@ -278,7 +279,7 @@ class ChatService:
             role="assistant",
             content=response
         )
-        
+
         return response
 ```
 
@@ -292,28 +293,28 @@ import google.generativeai as genai
 class ContextSummarizer:
     def __init__(self):
         self.model = genai.GenerativeModel('gemini-1.5-flash')
-    
+
     async def summarize_if_needed(self, thread_id, messages):
         # Calculate token usage
         total_tokens = sum(len(msg['content']) // 4 for msg in messages)
         usage_percent = (total_tokens / 128000) * 100
-        
+
         if usage_percent < 80:
             return messages, None
-        
+
         # Summarize oldest 50%
         split_point = len(messages) // 2
         to_summarize = messages[:split_point]
         to_keep = messages[split_point:]
-        
+
         # Generate summary
         summary_text = "\n".join([f"{m['role']}: {m['content']}" for m in to_summarize])
         response = self.model.generate_content(
             f"Summarize this conversation in 3-4 sentences:\n\n{summary_text[:3000]}"
         )
-        
+
         summary_id = str(uuid.uuid4())[:8]
-        
+
         # Save summary
         await self.memory.save_summary(
             summary_id=summary_id,
@@ -323,13 +324,13 @@ class ContextSummarizer:
             original_tokens=total_tokens,
             summary_tokens=len(response.text) // 4
         )
-        
+
         # Return compressed history
         summary_message = {
             "role": "system",
             "content": f"[Summary {summary_id}]\n{response.text}"
         }
-        
+
         return [summary_message] + to_keep, summary_id
 ```
 
@@ -351,6 +352,7 @@ See [`docs/GCP_DEPLOYMENT_GUIDE.md`](./GCP_DEPLOYMENT_GUIDE.md) for production d
 ## 🎉 Success!
 
 You now have a fully functional local development environment with:
+
 - ✅ PostgreSQL + pgvector for vector search
 - ✅ Vertex AI embeddings for semantic search
 - ✅ Gemini for summarization
@@ -359,5 +361,3 @@ You now have a fully functional local development environment with:
 
 **Total setup time:** ~30 minutes  
 **Monthly cost (local dev):** $0 (Docker) + ~$15 (GCP APIs)
-
-

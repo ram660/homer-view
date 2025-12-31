@@ -323,6 +323,175 @@ class CostEstimatorServiceV2:
             logger.error(f"[V2] Cost estimation failed: {e}", exc_info=True)
             return _fallback_report(project_description)
 
+    async def estimate_project_cost_stream(
+        self,
+        project_description: str,
+        image_bytes_list: Optional[List[bytes]] = None,
+        project_scope: Optional[str] = None,
+        user_location: Optional[str] = None,
+        include_visuals: bool = True,
+        custom_prompt: Optional[str] = None,
+    ):
+        """
+        Stream cost estimation with progressive updates.
+        
+        Yields events at key stages:
+        - scope_analysis: Initial project scope and complexity assessment
+        - cost_calculation: Material, labor, and total cost calculations
+        - complete: Final report with all details
+        """
+        from typing import AsyncGenerator
+        
+        # Default to Vancouver, BC for Canada-focused operations
+        if not user_location:
+            user_location = "Vancouver, BC"
+            logger.info("💰 [V2 STREAM] No location specified, defaulting to Vancouver, BC")
+        
+        logger.info("💰 [V2 STREAM] Starting cost estimation with streaming")
+        logger.info(f"   Project: '{project_description[:80]}...'")
+        logger.info(f"   Location: {user_location}")
+        
+        yield {"type": "start", "message": "Starting cost estimation", "mode": "cost_estimate"}
+        
+        # Step 1: Scope Analysis
+        yield {
+            "type": "step_start",
+            "step": "scope_analysis",
+            "message": "🔍 Analyzing project scope and complexity...",
+            "percent": 10
+        }
+
+        # Load images if provided
+        images: List[Image.Image] = []
+        if image_bytes_list:
+            for idx, b in enumerate(image_bytes_list):
+                try:
+                    images.append(Image.open(BytesIO(b)))
+                    logger.info(f"   ✓ Loaded image {idx+1}")
+                except Exception as e:
+                    logger.warning(f"   Failed to load image {idx+1}: {e}")
+
+        # Sanitize all text inputs
+        def sanitize_to_ascii(text: str) -> str:
+            if not text:
+                return ""
+            try:
+                return ''.join(char for char in str(text) if ord(char) < 128 and (char.isprintable() or char in '\n\t')).strip()
+            except:
+                return str(text)
+        
+        project_description = sanitize_to_ascii(project_description)
+        project_scope = sanitize_to_ascii(project_scope) if project_scope else None
+        user_location = sanitize_to_ascii(user_location) if user_location else None
+        custom_prompt = sanitize_to_ascii(custom_prompt) if custom_prompt else None
+        
+        # Build prompt with DIY directive if applicable
+        enhanced_custom_prompt = custom_prompt or ""
+        if "diy" in project_description.lower() or "myself" in project_description.lower():
+            diy_directive = (
+                "\n\n[IMPORTANT DIY DIRECTIVE]: Even if this project appears too complex "
+                "for DIY work, provide complete cost estimates with detailed warnings about "
+                "complexity, required skills, and safety concerns. Include both DIY and "
+                "professional options. For high-complexity projects (L4-L5), emphasize "
+                "professional requirements but still provide DIY material costs and realistic "
+                "time estimates with skill level warnings."
+            )
+            enhanced_custom_prompt += diy_directive
+            logger.info("   ⚠️  DIY project detected - will include complexity warnings")
+        
+        prompt = self._build_prompt(
+            project_description=project_description,
+            project_scope=project_scope,
+            user_location=user_location,
+            custom_prompt=enhanced_custom_prompt,
+            has_images=bool(images),
+        )
+
+        content_parts: List[Any] = [prompt]
+        if images:
+            content_parts.extend(images)
+            logger.info(f"   Analyzing with {len(images)} image(s)")
+
+        yield {
+            "type": "step_complete",
+            "step": "scope_analysis",
+            "message": "Scope analysis complete",
+            "percent": 30
+        }
+        
+        # Step 2: Cost Calculation
+        yield {
+            "type": "step_start",
+            "step": "cost_calculation",
+            "message": "💰 Calculating material and labor costs...",
+            "percent": 40
+        }
+
+        try:
+            # Generate with optimized config for structured output
+            response = await self.model.generate_content_async(
+                content_parts,
+                generation_config=genai.types.GenerationConfig(
+                    temperature=0.2,
+                    max_output_tokens=16384,
+                    candidate_count=1,
+                    response_mime_type="application/json",
+                ),
+            )
+
+            text = getattr(response, "text", "") or ""
+            logger.info(f"[V2 STREAM DEBUG] Response length: {len(text)} chars")
+            
+            if len(text) < 50:
+                logger.warning("[V2 STREAM] Gemini returned unusually short response")
+                yield {
+                    "type": "error",
+                    "error": "AI response too short, using fallback estimate"
+                }
+                return
+
+            # Parse JSON
+            parsed = extract_json_from_response(text, fallback_schema=_fallback_report(project_description))
+            
+            if not isinstance(parsed, dict):
+                logger.error("[V2 STREAM] Failed to parse response as dict")
+                yield {
+                    "type": "error",
+                    "error": "Failed to parse cost estimate"
+                }
+                return
+
+            # Validate schema
+            self._ensure_schema_compliance(parsed, project_description)
+            
+            yield {
+                "type": "step_complete",
+                "step": "cost_calculation",
+                "message": "Cost calculation complete",
+                "data": {
+                    "budget_range": parsed.get("total_project_cost", {}).get("budget", {}),
+                    "mid_range": parsed.get("total_project_cost", {}).get("mid_range", {})
+                },
+                "percent": 90
+            }
+
+            # Final completion
+            yield {
+                "type": "complete",
+                "report": parsed,
+                "percent": 100
+            }
+
+            logger.info("   ✓ Cost estimation streaming complete")
+
+        except Exception as e:
+            logger.error(f"[V2 STREAM] Cost estimation failed: {e}", exc_info=True)
+            yield {
+                "type": "error",
+                "error": str(e)
+            }
+
+
 
     def _ensure_schema_compliance(self, parsed: Dict[str, Any], project_description: str) -> None:
         """Ensure parsed response has all required keys with proper structure"""

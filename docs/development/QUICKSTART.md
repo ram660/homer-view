@@ -38,7 +38,7 @@ Once started, open:
 - **API Docs**: http://localhost:8000/docs
 - **Health Check**: http://localhost:8000/health
 
-Note: `homeview-ai-frontend/` exists as a legacy/alternate frontend. The default app used by `start.bat` is `frontend/`.
+Note: `homerview-ai-frontend/` exists as a legacy/alternate frontend. The default app used by `start.bat` is `frontend/`.
 
 ## 🎯 Try the Features
 

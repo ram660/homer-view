@@ -33,7 +33,7 @@ Thumbs.db
 # Generated Content
 generated_images/
 execution_logs/
-homeview_ai.db
+homerview_ai.db
 *.db
 tmp/
 temp/

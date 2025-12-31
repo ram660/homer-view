@@ -39,6 +39,7 @@ adk web adk_agents/
 ```
 
 Then navigate to the Eval tab to:
+
 1. Create test cases from live sessions
 2. Run evaluations with custom metrics
 3. Analyze failures with side-by-side comparison
@@ -82,22 +83,24 @@ Create a `.test.json` file following this schema:
         {
           "invocation_id": "test-001",
           "user_content": {
-            "parts": [{"text": "Transform this kitchen to modern style"}],
+            "parts": [{ "text": "Transform this kitchen to modern style" }],
             "role": "user"
           },
           "final_response": {
-            "parts": [{"text": "I've transformed your kitchen to modern style..."}],
+            "parts": [
+              { "text": "I've transformed your kitchen to modern style..." }
+            ],
             "role": "model"
           },
           "intermediate_data": {
             "tool_uses": [
               {
                 "name": "extract_dimensions",
-                "args": {"image": "..."}
+                "args": { "image": "..." }
               },
               {
                 "name": "generate_transformation",
-                "args": {"style": "modern"}
+                "args": { "style": "modern" }
               }
             ],
             "intermediate_responses": []
@@ -105,7 +108,7 @@ Create a `.test.json` file following this schema:
         }
       ],
       "session_input": {
-        "app_name": "homeview_ai",
+        "app_name": "homerview_ai",
         "user_id": "test_user",
         "state": {}
       }
@@ -126,6 +129,7 @@ Validates that agents call the correct tools in the right order:
 ### Response Quality
 
 Uses ROUGE-1 similarity (threshold: 0.8) to compare:
+
 - Expected: "I've transformed your kitchen to modern style with white cabinets..."
 - Actual: "Your kitchen has been updated to a modern design with white cabinetry..."
 - Score: 0.85 → ✅ Pass
@@ -174,14 +178,17 @@ adk web adk_agents/
 ## Troubleshooting
 
 ### Test file not found
+
 - Ensure `.test.json` or `.evalset.json` suffix
 - Check file path is correct in pytest command
 
 ### Evaluation fails with authentication error
+
 - Set `GOOGLE_API_KEY` or `GOOGLE_APPLICATION_CREDENTIALS`
 - Ensure Vertex AI Evaluation Service API is enabled
 
 ### Tool trajectory mismatch
+
 - Use Trace tab in `adk web` to see actual tool calls
 - Update expected trajectory in test file
 

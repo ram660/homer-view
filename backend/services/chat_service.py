@@ -26,15 +26,22 @@ from services.enhanced_image_analyzer import enhanced_image_analyzer
 from services.image_generation_service import image_generation_service
 from services.creation_service import creation_service
 from services.video_analysis_service import VideoAnalysisService
-from services.workflow_router_service import workflow_router_service  # NEW: For compound question detection
+from services.workflow_router_service import workflow_router_service
 from models.project_state import ProjectState, ProjectPhase
 from models.session import ProjectSession
 from config import settings
 from PIL import Image
 import re
 
+# 🔥 PHASE 7: Chat Studio - Unified Prompt Architecture Integration
+from services.prompt_engine import select_prompter
+from models.prompt_parameters import PromptParameters
+from services.prompt_engine.base_prompter import BasePrompter
+from services.chat_workflow_router import chat_workflow_router
+
 # Opik observability
 from services.opik_service import get_opik_service, track
+
 
 logger = logging.getLogger(__name__)
 
@@ -664,82 +671,17 @@ User: {message}
         except Exception as e:
             logger.error(f"Image generation failed: {str(e)}")
             yield {
-                "type": "content",
-                "content": f"⚠️ I encountered an issue generating images: {str(e)}\n\nLet me provide text guidance instead."
+                "type": "error",
+                "error": f"Sorry, I couldn't generate the image. {str(e)}"
             }
-
-    @track
-    async def _handle_contextual_response(
-        self,
-        message: str,
-        images: Optional[List[bytes]],
-        session: ProjectSession
-    ) -> AsyncGenerator[Dict[str, Any], None]:
+    
+    def _build_conversation_context(
+        self, 
+        session: ProjectSession, 
+        max_messages: int = 10
+    ) -> str:
         """
-        Generate contextual text response using conversation history with streaming.
-
-        This method now supports real-time streaming for better UX and handles
-        multi-modal inputs (text + images) in a unified conversational manner.
-        """
-        try:
-            from prompt_configs.unified_system_prompt import get_system_prompt_with_context
-
-            # Build context from session history
-            context = self._build_context(session)
-
-            # Use unified system prompt with conversation context
-            system_prompt = get_system_prompt_with_context(
-                conversation_history=context,
-                location=settings.default_location
-            )
-
-            # Prepare full prompt for Gemini
-            full_prompt = f"""{system_prompt}
-
-CURRENT USER MESSAGE: {message}
-
-Respond naturally, using conversation history to understand references like "this product", "that process", etc."""
-
-            # Show thinking indicator
-            yield {
-                "type": "thinking",
-                "message": "💭 Thinking..."
-            }
-
-            # Stream response with images if provided
-            accumulated_text = ""
-            async for chunk in self._generate_text_stream(
-                prompt=full_prompt,
-                images=images,
-                temperature=0.7,
-                max_output_tokens=2048
-            ):
-                accumulated_text += chunk
-                yield {
-                    "type": "content",
-                    "content": accumulated_text  # Send accumulated text for smooth display
-                }
-
-            # Update session with complete response
-            if accumulated_text:
-                # Check if last message is from assistant (streaming update)
-                if session.messages and session.messages[-1].role == "assistant":
-                    session.messages[-1].content = accumulated_text
-                else:
-                    session.add_message("assistant", accumulated_text)
-
-        except Exception as e:
-            logger.error(f"Contextual response failed: {str(e)}")
-            yield {
-                "type": "content",
-                "content": "I'm here to help with your home improvement questions. Could you provide more details?"
-            }
-
-    def _build_context(self, session: ProjectSession, max_messages: int = 10) -> str:
-        """
-        Build rich conversation context from session history.
-
-        Includes conversation history with image indicators and analysis results
+        Build conversation context from session history
         for better context-aware multi-turn conversations.
 
         Args:
@@ -785,6 +727,77 @@ Respond naturally, using conversation history to understand references like "thi
             context_lines.append(f"{role}{img_note}: {content}")
 
         return "\n".join(context_lines)
+
+    async def _handle_contextual_response(
+        self,
+        message: str,
+        images: Optional[List[bytes]],
+        session: ProjectSession
+    ) -> AsyncGenerator[Dict[str, Any], None]:
+        """
+        Handle context-aware conversational responses.
+        
+        This is the main handler for general conversational queries that uses
+        conversation history for better multi-turn understanding.
+        
+        Args:
+            message: User's message text
+            images: Optional uploaded images
+            session: Current session for context
+            
+        Yields:
+            SSE events with streaming content
+        """
+        try:
+            # Build conversation context
+            conversation_context = self._build_conversation_context(session)
+            
+            # Build prompt with context
+            prompt = f"""You are HomeView AI: a practical home-improvement and general Q&A assistant.
+
+{conversation_context}
+
+Current user message: {message}
+
+When the question is home-related, answer with:
+- Safety first (call out hazards)
+- Diagnosis/why (brief)
+- Actionable steps
+- Materials/tools if relevant
+- When to call a pro
+- Cost ranges in CAD (when appropriate)
+
+When it's a general question unrelated to homes, answer normally.
+Be conversational and reference previous context when relevant."""
+
+            # Stream the response
+            accumulated_text = ""
+            async for chunk in self._generate_text_stream(
+                prompt=prompt,
+                images=images,
+                temperature=0.7,
+                max_output_tokens=2048
+            ):
+                accumulated_text += chunk
+                yield {
+                    "type": "content",
+                    "content": accumulated_text
+                }
+            
+            # Update session with assistant response
+            if accumulated_text:
+                session.add_message("assistant", accumulated_text)
+            
+            yield {
+                "type": "response_complete"
+            }
+            
+        except Exception as e:
+            logger.error(f"❌ Contextual response failed: {str(e)}", exc_info=True)
+            yield {
+                "type": "error",
+                "error": f"Failed to generate response: {str(e)}"
+            }
 
     async def _is_compound_question(self, message: str) -> bool:
         """
@@ -4693,6 +4706,684 @@ Provide specific, actionable advice. Reference actual measurements and visual de
         except Exception as e:
             logger.error(f"Failed to generate comparison table: {str(e)}", exc_info=True)
             return None
+
+
+
+    # 🔥 PHASE 7: Workflow Integration Helper Methods
+    async def _invoke_workflow_from_chat(
+        self,
+        workflow_type: str,
+        message: str,
+        images: Optional[List[bytes]],
+        prompt_params: PromptParameters,
+        session: ProjectSession
+    ) -> AsyncGenerator[Dict[str, Any], None]:
+        """
+        Invoke a specialized workflow from chat and present results conversationally.
+        
+        Args:
+            workflow_type: Workflow identifier (fix_repair, cost_estimator, etc.)
+            message: User's message
+            images: Optional uploaded images
+            prompt_params: Detected prompt parameters
+            session: Current session
+            
+        Yields:
+            SSE events with workflow execution and results
+        """
+        try:
+            # Get workflow metadata for display
+            metadata = chat_workflow_router.get_workflow_metadata(workflow_type)
+            
+            yield {
+                "type": "workflow_invoked",
+                "workflow": workflow_type,
+                "name": metadata["name"],
+                "icon": metadata["icon"]
+            }
+            
+            yield {
+                "type": "thinking",
+                "message": f"{metadata['icon']} Running {metadata['name']} analysis..."
+            }
+            
+            # Route to appropriate workflow service
+            if workflow_type == "fix_repair" or workflow_type == "fix_repair_validation":
+                from services.fix_repair_service import fix_repair_service
+                
+                result = await fix_repair_service.generate_fix_report(
+                    problem_description=message,
+                    images=images,
+                    prompt_parameters=prompt_params
+                )
+                
+            elif workflow_type == "cost_estimator":
+                from services.cost_estimator_service import cost_estimator_service
+                
+                result = await cost_estimator_service.estimate_project_cost(
+                    project_description=message,
+                    image_bytes_list=images,
+                    prompt_parameters=prompt_params
+                )
+                
+            elif workflow_type == "material_calculator":
+                from services.material_calculator_service import material_calculator_service
+                
+                result = await material_calculator_service.calculate_materials(
+                    project_description=message,
+                    images=images,
+                    prompt_parameters=prompt_params
+                )
+                
+            elif workflow_type == "product_comparison":
+                from services.product_comparison_service import product_comparison_service
+                
+                result = await product_comparison_service.compare_products(
+                    comparison_request=message,
+                    images=images,
+                    prompt_parameters=prompt_params
+                )
+                
+            elif workflow_type == "design_studio":
+                from services.design_studio_service import design_studio_service
+                
+                result = await design_studio_service.generate_design_concepts(
+                    design_brief=message,
+                    reference_images=images,
+                    prompt_parameters=prompt_params
+                )
+                
+            elif workflow_type == "installation_assessment":
+                from services.installation_assessment_service import installation_assessment_service
+                
+                result = await installation_assessment_service.assess_installation(
+                    description=message,
+                    images=images,
+                    prompt_parameters=prompt_params
+                )
+            else:
+                logger.warning(f"Unknown workflow type: {workflow_type}")
+                yield {
+                    "type": "error",
+                    "error": f"Unknown workflow: {workflow_type}"
+                }
+                return
+            
+            # Yield structured workflow data
+            yield {
+                "type": "workflow_result",
+                "workflow": workflow_type,
+                "data": result
+            }
+            
+            # Generate conversational summary of results
+            summary = self._summarize_workflow_results(workflow_type, result, metadata)
+            
+            yield {
+                "type": "content",
+                "content": summary
+            }
+            
+            # Save result summary to session
+            session.add_message("assistant", summary)
+            
+            # Offer related actions
+            suggestions = chat_workflow_router.generate_workflow_suggestions(prompt_params)
+            if suggestions:
+                yield {
+                    "type": "workflow_suggestions",
+                    "suggestions": suggestions
+                }
+                
+        except Exception as e:
+            logger.error(f"❌ Workflow invocation failed: {str(e)}", exc_info=True)
+            yield {
+                "type": "error",
+                "error": f"Workflow execution failed: {str(e)}"
+            }
+    
+    def _summarize_workflow_results(
+        self,
+        workflow_type: str,
+        result: Dict[str, Any],
+        metadata: Dict[str, Any]
+    ) -> str:
+        """
+        Generate a conversational summary of workflow results.
+        
+        Args:
+            workflow_type: Workflow identifier
+            result: Workflow execution result
+            metadata: Workflow metadata
+            
+        Returns:
+            Conversational summary text
+        """
+        icon = metadata.get("icon", "✅")
+        name = metadata.get("name", workflow_type)
+        
+        summary = f"{icon} **{name.upper()} COMPLETE**\n\n"
+        
+        # Workflow-specific summarization
+        if workflow_type == "fix_repair":
+            summary += self._summarize_fix_repair(result)
+        elif workflow_type == "cost_estimator":
+            summary += self._summarize_cost_estimate(result)
+        elif workflow_type == "material_calculator":
+            summary += self._summarize_materials(result)
+        elif workflow_type == "product_comparison":
+            summary += self._summarize_comparison(result)
+        elif workflow_type == "design_studio":
+            summary += self._summarize_design(result)
+        else:
+            # Generic summary
+            summary += "Analysis complete. See detailed results above."
+        
+        return summary
+    
+    def _summarize_fix_repair(self, result: Dict[str, Any]) -> str:
+        """Summarize Fix & Repair workflow results."""
+        parts = []
+        
+        if result.get("diagnosis"):
+            parts.append(f"**Diagnosis:** {result['diagnosis'][:200]}")
+        
+        if result.get("difficulty_score"):
+            parts.append(f"**Difficulty:** {result['difficulty_score']}/10")
+        
+        if result.get("estimated_cost"):
+            parts.append(f"**Estimated Cost:** {result['estimated_cost']}")
+        
+        if result.get("immediate_actions"):
+            actions = result["immediate_actions"]
+            if isinstance(actions, list):
+                parts.append(f"**Next Steps:** {', '.join(actions[:3])}")
+        
+        return "\n\n".join(parts) if parts else "Repair analysis complete."
+    
+    def _summarize_cost_estimate(self, result: Dict[str, Any]) -> str:
+        """Summarize Cost Estimator workflow results."""
+        parts = []
+        
+        if result.get("total_cost_range"):
+            parts.append(f"**Total Cost:** {result['total_cost_range']}")
+        
+        if result.get("breakdown"):
+            parts.append("**Breakdown:**")
+            breakdown = result["breakdown"]
+            for category, amount in list(breakdown.items())[:4]:
+                parts.append(f"- {category}: {amount}")
+        
+        return "\n".join(parts) if parts else "Cost estimate complete."
+    
+    def _summarize_materials(self, result: Dict[str, Any]) -> str:
+        """Summarize Material Calculator workflow results."""
+        parts = []
+        
+        if result.get("total_items"):
+            parts.append(f"**Materials Needed:** {result['total_items']} items")
+        
+        if result.get("estimated_total_cost"):
+            parts.append(f"**Total Cost:** {result['estimated_total_cost']}")
+        
+        return "\n".join(parts) if parts else "Material calculation complete."
+    
+    def _summarize_comparison(self, result: Dict[str, Any]) -> str:
+        """Summarize Product Comparison workflow results."""
+        parts = []
+        
+        if result.get("recommendation"):
+            parts.append(f"**Recommendation:** {result['recommendation'][:200]}")
+        
+        if result.get("products_compared"):
+            parts.append(f"**Products Analyzed:** {result['products_compared']}")
+        
+        return "\n\n".join(parts) if parts else "Product comparison complete."
+    
+    def _summarize_design(self, result: Dict[str, Any]) -> str:
+        """Summarize Design Studio workflow results."""
+        parts = []
+        
+        if result.get("concepts_generated"):
+            parts.append(f"**Design Concepts:** {result['concepts_generated']} options")
+        
+        if result.get("style"):
+            parts.append(f"**Style:** {result['style']}")
+        
+        return "\n".join(parts) if parts else "Design concepts generated."
+    
+    def _build_category_prompt(
+        self,
+        message: str,
+        prompter: BasePrompter,
+        prompt_params: PromptParameters,
+        session: ProjectSession
+    ) -> str:
+        """
+        Build a category-specific conversational prompt using the unified prompter.
+        
+        Args:
+            message: User's current message
+            prompter: Category-specific prompter instance
+            prompt_params: Detected parameters
+            session: Current session
+            
+        Returns:
+            Category-aware prompt string
+        """
+        # Build conversation context
+        context = self._build_context(session)
+        
+        # Get category-specific system prompt
+        base_prompt = prompter.system_prompt
+        
+        budget_guidance = f"""
+BUDGET CONTEXT: User's budget tier is {prompt_params.budget_tier}.
+- Budget tier: Focus on cost-effective solutions, value brands, DIY options
+- Moderate tier: Balance quality and cost, mid-range products
+- Premium tier: Recommend high-quality, durable, professional-grade options
+"""
+        
+        # Enhance with skill awareness
+        skill_guidance = f"""
+SKILL CONTEXT: User's skill level is {prompt_params.skill_level}.
+- Beginner: Provide detailed step-by-step guidance, warn about complexities, suggest when to hire pros
+- Intermediate: Assume basic tool knowledge, provide tips and best practices
+- Advanced: Focus on advanced techniques, efficiency, professional methods
+"""
+        
+        # Build full category-aware prompt
+        full_prompt = f"""{base_prompt}
+
+{budget_guidance}
+
+{skill_guidance}
+
+CONVERSATION HISTORY:
+{context}
+
+CURRENT USER MESSAGE: {message}
+
+Respond naturally with category-specific expertise ({prompt_params.detected_category}), 
+considering the user's budget tier and skill level. Use conversation history to understand 
+references like "it", "that", "this". Be conversational but informative.
+
+At the end, if relevant, suggest workflows that could provide deeper analysis:
+- "Would you like a detailed cost breakdown?"
+- "Want me to calculate exact materials needed?"
+- "Need a comprehensive repair guide?"
+etc. (only if truly relevant to the question)"""
+        
+        return full_prompt
+    
+    def _build_general_prompt(
+        self,
+        message: str,
+        session: ProjectSession
+    ) -> str:
+        """
+        Build a general conversational prompt for non-category-specific queries.
+        
+        Args:
+            message: User's current message
+            session: Current session
+            
+        Returns:
+            General conversational prompt
+        """
+        from prompt_configs.unified_system_prompt import get_system_prompt_with_context
+        
+        context = self._build_context(session)
+        
+        system_prompt = get_system_prompt_with_context(
+            conversation_history=context,
+            location=settings.default_location
+        )
+        
+        return f"""{system_prompt}
+
+CURRENT USER MESSAGE: {message}
+
+Respond naturally and helpfully, using conversation history to understand context and references."""
+
+
+
+    # 🔥 PHASE 7: Workflow Integration Helper Methods
+    async def _invoke_workflow_from_chat(
+        self,
+        workflow_type: str,
+        message: str,
+        images: Optional[List[bytes]],
+        prompt_params: PromptParameters,
+        session: ProjectSession
+    ) -> AsyncGenerator[Dict[str, Any], None]:
+        """
+        Invoke a specialized workflow from chat and present results conversationally.
+        
+        Args:
+            workflow_type: Workflow identifier (fix_repair, cost_estimator, etc.)
+            message: User's message
+            images: Optional uploaded images
+            prompt_params: Detected prompt parameters
+            session: Current session
+            
+        Yields:
+            SSE events with workflow execution and results
+        """
+        try:
+            # Get workflow metadata for display
+            metadata = chat_workflow_router.get_workflow_metadata(workflow_type)
+            
+            yield {
+                "type": "workflow_invoked",
+                "workflow": workflow_type,
+                "name": metadata["name"],
+                "icon": metadata["icon"]
+            }
+            
+            yield {
+                "type": "thinking",
+                "message": f"{metadata['icon']} Running {metadata['name']} analysis..."
+            }
+            
+            # Route to appropriate workflow service
+            if workflow_type == "fix_repair" or workflow_type == "fix_repair_validation":
+                from services.fix_repair_service import fix_repair_service
+                
+                result = await fix_repair_service.generate_fix_report(
+                    problem_description=message,
+                    images=images,
+                    prompt_parameters=prompt_params
+                )
+                
+            elif workflow_type == "cost_estimator":
+                from services.cost_estimator_service import cost_estimator_service
+                
+                result = await cost_estimator_service.estimate_project_cost(
+                    project_description=message,
+                    image_bytes_list=images,
+                    prompt_parameters=prompt_params
+                )
+                
+            elif workflow_type == "material_calculator":
+                from services.material_calculator_service import material_calculator_service
+                
+                result = await material_calculator_service.calculate_materials(
+                    project_description=message,
+                    images=images,
+                    prompt_parameters=prompt_params
+                )
+                
+            elif workflow_type == "product_comparison":
+                from services.product_comparison_service import product_comparison_service
+                
+                result = await product_comparison_service.compare_products(
+                    comparison_request=message,
+                    images=images,
+                    prompt_parameters=prompt_params
+                )
+                
+            elif workflow_type == "design_studio":
+                from services.design_studio_service import design_studio_service
+                
+                result = await design_studio_service.generate_design_concepts(
+                    design_brief=message,
+                    reference_images=images,
+                    prompt_parameters=prompt_params
+                )
+                
+            elif workflow_type == "installation_assessment":
+                from services.installation_assessment_service import installation_assessment_service
+                
+                result = await installation_assessment_service.assess_installation(
+                    description=message,
+                    images=images,
+                    prompt_parameters=prompt_params
+                )
+            else:
+                logger.warning(f"Unknown workflow type: {workflow_type}")
+                yield {
+                    "type": "error",
+                    "error": f"Unknown workflow: {workflow_type}"
+                }
+                return
+            
+            # Yield structured workflow data
+            yield {
+                "type": "workflow_result",
+                "workflow": workflow_type,
+                "data": result
+            }
+            
+            # Generate conversational summary of results
+            summary = self._summarize_workflow_results(workflow_type, result, metadata)
+            
+            yield {
+                "type": "content",
+                "content": summary
+            }
+            
+            # Save result summary to session
+            session.add_message("assistant", summary)
+            
+            # Offer related actions
+            suggestions = chat_workflow_router.generate_workflow_suggestions(prompt_params)
+            if suggestions:
+                yield {
+                    "type": "workflow_suggestions",
+                    "suggestions": suggestions
+                }
+                
+        except Exception as e:
+            logger.error(f"❌ Workflow invocation failed: {str(e)}", exc_info=True)
+            yield {
+                "type": "error",
+                "error": f"Workflow execution failed: {str(e)}"
+            }
+    
+    def _summarize_workflow_results(
+        self,
+        workflow_type: str,
+        result: Dict[str, Any],
+        metadata: Dict[str, Any]
+    ) -> str:
+        """
+        Generate a conversational summary of workflow results.
+        
+        Args:
+            workflow_type: Workflow identifier
+            result: Workflow execution result
+            metadata: Workflow metadata
+            
+        Returns:
+            Conversational summary text
+        """
+        icon = metadata.get("icon", "✅")
+        name = metadata.get("name", workflow_type)
+        
+        summary = f"{icon} **{name.upper()} COMPLETE**\n\n"
+        
+        # Workflow-specific summarization
+        if workflow_type == "fix_repair":
+            summary += self._summarize_fix_repair(result)
+        elif workflow_type == "cost_estimator":
+            summary += self._summarize_cost_estimate(result)
+        elif workflow_type == "material_calculator":
+            summary += self._summarize_materials(result)
+        elif workflow_type == "product_comparison":
+            summary += self._summarize_comparison(result)
+        elif workflow_type == "design_studio":
+            summary += self._summarize_design(result)
+        else:
+            # Generic summary
+            summary += "Analysis complete. See detailed results above."
+        
+        return summary
+    
+    def _summarize_fix_repair(self, result: Dict[str, Any]) -> str:
+        """Summarize Fix & Repair workflow results."""
+        parts = []
+        
+        if result.get("diagnosis"):
+            parts.append(f"**Diagnosis:** {result['diagnosis'][:200]}")
+        
+        if result.get("difficulty_score"):
+            parts.append(f"**Difficulty:** {result['difficulty_score']}/10")
+        
+        if result.get("estimated_cost"):
+            parts.append(f"**Estimated Cost:** {result['estimated_cost']}")
+        
+        if result.get("immediate_actions"):
+            actions = result["immediate_actions"]
+            if isinstance(actions, list):
+                parts.append(f"**Next Steps:** {', '.join(actions[:3])}")
+        
+        return "\n\n".join(parts) if parts else "Repair analysis complete."
+    
+    def _summarize_cost_estimate(self, result: Dict[str, Any]) -> str:
+        """Summarize Cost Estimator workflow results."""
+        parts = []
+        
+        if result.get("total_cost_range"):
+            parts.append(f"**Total Cost:** {result['total_cost_range']}")
+        
+        if result.get("breakdown"):
+            parts.append("**Breakdown:**")
+            breakdown = result["breakdown"]
+            for category, amount in list(breakdown.items())[:4]:
+                parts.append(f"- {category}: {amount}")
+        
+        return "\n".join(parts) if parts else "Cost estimate complete."
+    
+    def _summarize_materials(self, result: Dict[str, Any]) -> str:
+        """Summarize Material Calculator workflow results."""
+        parts = []
+        
+        if result.get("total_items"):
+            parts.append(f"**Materials Needed:** {result['total_items']} items")
+        
+        if result.get("estimated_total_cost"):
+            parts.append(f"**Total Cost:** {result['estimated_total_cost']}")
+        
+        return "\n".join(parts) if parts else "Material calculation complete."
+    
+    def _summarize_comparison(self, result: Dict[str, Any]) -> str:
+        """Summarize Product Comparison workflow results."""
+        parts = []
+        
+        if result.get("recommendation"):
+            parts.append(f"**Recommendation:** {result['recommendation'][:200]}")
+        
+        if result.get("products_compared"):
+            parts.append(f"**Products Analyzed:** {result['products_compared']}")
+        
+        return "\n\n".join(parts) if parts else "Product comparison complete."
+    
+    def _summarize_design(self, result: Dict[str, Any]) -> str:
+        """Summarize Design Studio workflow results."""
+        parts = []
+        
+        if result.get("concepts_generated"):
+            parts.append(f"**Design Concepts:** {result['concepts_generated']} options")
+        
+        if result.get("style"):
+            parts.append(f"**Style:** {result['style']}")
+        
+        return "\n".join(parts) if parts else "Design concepts generated."
+    
+    def _build_category_prompt(
+        self,
+        message: str,
+        prompter: BasePrompter,
+        prompt_params: PromptParameters,
+        session: ProjectSession
+    ) -> str:
+        """
+        Build a category-specific conversational prompt using the unified prompter.
+        
+        Args:
+            message: User's current message
+            prompter: Category-specific prompter instance
+            prompt_params: Detected parameters
+            session: Current session
+            
+        Returns:
+            Category-aware prompt string
+        """
+        # Build conversation context
+        context = self._build_context(session)
+        
+        # Get category-specific system prompt
+        base_prompt = prompter.system_prompt
+        
+        budget_guidance = f"""
+BUDGET CONTEXT: User's budget tier is {prompt_params.budget_tier}.
+- Budget tier: Focus on cost-effective solutions, value brands, DIY options
+- Moderate tier: Balance quality and cost, mid-range products
+- Premium tier: Recommend high-quality, durable, professional-grade options
+"""
+        
+        # Enhance with skill awareness
+        skill_guidance = f"""
+SKILL CONTEXT: User's skill level is {prompt_params.skill_level}.
+- Beginner: Provide detailed step-by-step guidance, warn about complexities, suggest when to hire pros
+- Intermediate: Assume basic tool knowledge, provide tips and best practices
+- Advanced: Focus on advanced techniques, efficiency, professional methods
+"""
+        
+        # Build full category-aware prompt
+        full_prompt = f"""{base_prompt}
+
+{budget_guidance}
+
+{skill_guidance}
+
+CONVERSATION HISTORY:
+{context}
+
+CURRENT USER MESSAGE: {message}
+
+Respond naturally with category-specific expertise ({prompt_params.detected_category}), 
+considering the user's budget tier and skill level. Use conversation history to understand 
+references like "it", "that", "this". Be conversational but informative.
+
+At the end, if relevant, suggest workflows that could provide deeper analysis:
+- "Would you like a detailed cost breakdown?"
+- "Want me to calculate exact materials needed?"
+- "Need a comprehensive repair guide?"
+etc. (only if truly relevant to the question)"""
+        
+        return full_prompt
+    
+    def _build_general_prompt(
+        self,
+        message: str,
+        session: ProjectSession
+    ) -> str:
+        """
+        Build a general conversational prompt for non-category-specific queries.
+        
+        Args:
+            message: User's current message
+            session: Current session
+            
+        Returns:
+            General conversational prompt
+        """
+        from prompt_configs.unified_system_prompt import get_system_prompt_with_context
+        
+        context = self._build_context(session)
+        
+        system_prompt = get_system_prompt_with_context(
+            conversation_history=context,
+            location=settings.default_location
+        )
+        
+        return f"""{system_prompt}
+
+CURRENT USER MESSAGE: {message}
+
+Respond naturally and helpfully, using conversation history to understand context and references."""
 
 
 # Global service instance

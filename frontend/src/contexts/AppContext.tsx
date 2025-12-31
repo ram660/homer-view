@@ -86,9 +86,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         setCurrentProjectState(project);
         if (project) {
             // Auto-save to localStorage
-            localStorage.setItem('homeview_current_project', JSON.stringify(project));
+            localStorage.setItem('homerview_current_project', JSON.stringify(project));
         } else {
-            localStorage.removeItem('homeview_current_project');
+            localStorage.removeItem('homerview_current_project');
         }
     };
 
@@ -96,20 +96,20 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         setCurrentProjectState((prev) => {
             if (!prev) return { ...updates };
             const updated = { ...prev, ...updates };
-            localStorage.setItem('homeview_current_project', JSON.stringify(updated));
+            localStorage.setItem('homerview_current_project', JSON.stringify(updated));
             return updated;
         });
     };
 
     const clearProject = () => {
         setCurrentProjectState(null);
-        localStorage.removeItem('homeview_current_project');
+        localStorage.removeItem('homerview_current_project');
     };
 
     const updateSettings = (updates: Partial<AppSettings>) => {
         setSettings((prev) => {
             const updated = { ...prev, ...updates };
-            localStorage.setItem('homeview_settings', JSON.stringify(updated));
+            localStorage.setItem('homerview_settings', JSON.stringify(updated));
             return updated;
         });
     };
@@ -117,7 +117,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     // Load persisted data on mount
     React.useEffect(() => {
         // Load project
-        const savedProject = localStorage.getItem('homeview_current_project');
+        const savedProject = localStorage.getItem('homerview_current_project');
         if (savedProject) {
             try {
                 setCurrentProjectState(JSON.parse(savedProject));
@@ -127,7 +127,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         }
 
         // Load settings
-        const savedSettings = localStorage.getItem('homeview_settings');
+        const savedSettings = localStorage.getItem('homerview_settings');
         if (savedSettings) {
             try {
                 setSettings(JSON.parse(savedSettings));

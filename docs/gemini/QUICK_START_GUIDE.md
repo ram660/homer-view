@@ -26,8 +26,8 @@ class ContextCacheService:
     def __init__(self, client: genai.Client):
         self.client = client
         self.cache_registry = {}
-    
-    def create_cache(self, cache_name: str, system_instruction: str, 
+
+    def create_cache(self, cache_name: str, system_instruction: str,
                      contents: list[str], ttl_seconds: int = 3600) -> str:
         cache = self.client.caches.create(
             model="gemini-2.5-flash",
@@ -39,7 +39,7 @@ class ContextCacheService:
         )
         self.cache_registry[cache_name] = cache.name
         return cache.name
-    
+
     def generate_with_cache(self, cache_name: str, prompt: str):
         response = self.client.models.generate_content(
             model="gemini-2.5-flash",
@@ -86,14 +86,14 @@ class SearchGroundingService:
         self.grounding_tool = types.Tool(
             google_search=types.GoogleSearch()
         )
-    
+
     def verify_building_code(self, location: str, project_type: str) -> dict:
         prompt = f"""
-        What are the current building code requirements for {project_type} 
+        What are the current building code requirements for {project_type}
         in {location}? Include electrical, plumbing, structural, and permit requirements.
         Provide official code citations and sources.
         """
-        
+
         response = self.client.models.generate_content(
             model="gemini-2.5-flash",
             contents=prompt,
@@ -102,9 +102,9 @@ class SearchGroundingService:
                 temperature=0.1
             )
         )
-        
+
         grounding_metadata = response.candidates[0].grounding_metadata
-        
+
         return {
             "answer": response.text,
             "sources": [
@@ -148,14 +148,14 @@ class DesignStudioAgent:
     def __init__(self, client: genai.Client, enable_code_exec: bool = True):  # Changed to True
         self.client = client
         self.enable_code_exec = enable_code_exec
-        
+
         if self.enable_code_exec:
             self.code_exec_tool = types.Tool(
                 code_execution=types.ToolCodeExecution()
             )
-    
-    def calculate_material_quantities(self, room_length_m: float, 
-                                     room_width_m: float, 
+
+    def calculate_material_quantities(self, room_length_m: float,
+                                     room_width_m: float,
                                      ceiling_height_m: float,
                                      material_type: str) -> dict:
         prompt = f"""
@@ -163,13 +163,13 @@ class DesignStudioAgent:
         - Length: {room_length_m} meters
         - Width: {room_width_m} meters
         - Ceiling height: {ceiling_height_m} meters
-        
+
         For flooring: Add 10% waste factor, account for doorway (0.9m × 0.05m)
         For paint: 2 coats, 10 m²/liter coverage, subtract 15% for windows/doors
-        
+
         Write Python code to calculate exact quantities step-by-step.
         """
-        
+
         response = self.client.models.generate_content(
             model="gemini-2.5-flash",
             contents=prompt,
@@ -178,17 +178,17 @@ class DesignStudioAgent:
                 temperature=0.1
             )
         )
-        
+
         # Extract code and results
         code_executed = None
         code_result = None
-        
+
         for part in response.candidates[0].content.parts:
             if part.executable_code:
                 code_executed = part.executable_code.code
             if part.code_execution_result:
                 code_result = part.code_execution_result.output
-        
+
         return {
             "answer": response.text,
             "code": code_executed,
@@ -232,7 +232,7 @@ python -m pytest tests/test_integration.py -v
 cd backend
 
 # Deploy
-gcloud run deploy homeview-backend \
+gcloud run deploy homerview-backend \
   --source . \
   --platform managed \
   --region us-central1 \
@@ -244,7 +244,7 @@ gcloud run deploy homeview-backend \
   --max-instances 10
 
 # Get backend URL
-export BACKEND_URL=$(gcloud run services describe homeview-backend \
+export BACKEND_URL=$(gcloud run services describe homerview-backend \
   --region us-central1 \
   --format="value(status.url)")
 
@@ -266,24 +266,28 @@ curl $BACKEND_URL/health
 ## Validation Checklist
 
 ### Context Caching
+
 - [ ] Cache created successfully
 - [ ] Repeated requests use cache
 - [ ] Cost reduced by 97%
 - [ ] Cache TTL working
 
 ### Google Search Grounding
+
 - [ ] Building code lookups return real data
 - [ ] Product pricing returns real prices
 - [ ] Citations include URLs
 - [ ] Sources are official (vancouver.ca, homedepot.ca)
 
 ### Code Execution
+
 - [ ] Material calculations accurate
 - [ ] Python code visible in response
 - [ ] No LLM hallucinations
 - [ ] Waste factors applied correctly
 
 ### Deployment
+
 - [ ] Backend deployed to Cloud Run
 - [ ] Health endpoint responding
 - [ ] Secrets configured correctly
@@ -291,6 +295,7 @@ curl $BACKEND_URL/health
 - [ ] Cloud Storage connected
 
 ### Cost Monitoring
+
 - [ ] Request count < 1,500/day
 - [ ] Grounded requests < 500/day
 - [ ] Total cost = $0/month
@@ -301,37 +306,45 @@ curl $BACKEND_URL/health
 ## Troubleshooting
 
 ### "Cache not found"
+
 **Solution:** Ensure cache is created before use. Check `cache_registry`.
 
 ### "Grounding not working"
+
 **Solution:** Verify `tools=[Tool(google_search=GoogleSearch())]` is set correctly.
 
 ### "Code execution disabled"
+
 **Solution:** Set `enable_code_exec=True` in agent initialization.
 
 ### "Rate limit exceeded"
+
 **Solution:** Implement exponential backoff or upgrade to paid tier.
 
 ### "Deployment failed"
-**Solution:** Check logs: `gcloud run services logs read homeview-backend --limit=50`
+
+**Solution:** Check logs: `gcloud run services logs read homerview-backend --limit=50`
 
 ---
 
 ## Success Metrics
 
 ### Week 1
+
 - [ ] 0 errors in production
 - [ ] <1,500 RPD (within free tier)
 - [ ] <500 grounded requests/day (within free tier)
 - [ ] $0/month cost
 
 ### Month 1
+
 - [ ] 10-100 users
 - [ ] <10,000 requests/month
 - [ ] $0/month cost
 - [ ] 95%+ uptime
 
 ### Month 6
+
 - [ ] 100-1,000 users
 - [ ] <100,000 requests/month
 - [ ] $0/month cost (still within free tier)
@@ -362,6 +375,7 @@ curl $BACKEND_URL/health
 ## Support
 
 If you encounter issues:
+
 1. Check troubleshooting section above
 2. Review official Gemini documentation
 3. Check Cloud Run logs

@@ -27,11 +27,11 @@ const CommunityPageContent: React.FC = () => {
 
   return (
     <AppShell>
-      <div className="h-full flex flex-col bg-gray-50 dark:bg-gray-900">
+      <div className="h-full flex flex-col bg-cream-200 dark:bg-gray-900">
         {/* Header */}
-        <div className="border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 px-6 py-4">
+        <div className="border-b border-cream-400 dark:border-gray-800 bg-cream-100 dark:bg-gray-900 px-6 py-4">
           <div className="flex items-start gap-3 mb-4">
-            <div className="p-2 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg">
+            <div className="p-2 bg-gradient-brand rounded-lg">
               <Users className="w-5 h-5 text-white" />
             </div>
             <div>
@@ -84,7 +84,7 @@ const CommunityPageContent: React.FC = () => {
                     {/* Post Header */}
                     <div className="p-4 border-b border-gray-100 dark:border-gray-700">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-400 to-blue-600"></div>
+                        <div className="w-10 h-10 rounded-full bg-gradient-brand"></div>
                         <div className="flex-1">
                           <h3 className="font-semibold text-gray-900 dark:text-white">{post.title}</h3>
                           <p className="text-sm text-gray-500 dark:text-gray-400">

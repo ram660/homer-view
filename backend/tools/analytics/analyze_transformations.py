@@ -2,7 +2,7 @@ import sqlite3
 import json
 from datetime import datetime
 
-conn = sqlite3.connect('homeview_ai.db')
+conn = sqlite3.connect('homerview_ai.db')
 cursor = conn.cursor()
 
 # Get recent transformations

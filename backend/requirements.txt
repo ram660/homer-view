@@ -5,6 +5,8 @@
 
 # ADK & Google AI
 google-genai>=1.51.0,<2.0.0
+google-generativeai>=0.8.3 # Legacy SDK still used in some modules
+google-adk>=0.1.0 # Google Agent Development Kit
 google-cloud-firestore>=2.14.0
 google-cloud-storage>=2.14.0
 
@@ -14,9 +16,9 @@ google-auth-oauthlib>=1.1.0
 google-auth-httplib2>=0.1.1
 
 # Observability (OpenTelemetry for ADK tracing + Opik for LLM monitoring)
-opentelemetry-api==1.28.2
-opentelemetry-sdk==1.28.2
-opentelemetry-exporter-otlp==1.28.2
+opentelemetry-api>=1.31.0
+opentelemetry-sdk>=1.31.0
+opentelemetry-exporter-otlp>=1.31.0
 opik>=0.2.0  # LLM observability and evaluation
 
 # FastAPI & Web
@@ -35,6 +37,8 @@ pydantic-settings>=2.1.0
 
 # Image Processing (for IntakeVisionAgent)
 Pillow>=10.1.0
+reportlab>=4.0.0 # PDF Generation
+matplotlib>=3.7.0 # PDF Charts
 opencv-python>=4.8.0  # For blur detection in upscaling
 numpy>=1.24.0  # For image processing
 
@@ -47,7 +51,7 @@ psycopg2-binary>=2.9.9
 PyJWT>=2.8.0
 python-jose[cryptography]>=3.3.0
 passlib[bcrypt]>=1.7.4
-bcrypt>=4.1.1
+bcrypt==3.2.2  # Pin to 3.2.2 - last version before API changes that break passlib
 
 # Utilities
 python-dotenv>=1.0.0
@@ -68,3 +72,4 @@ python-multipart>=0.0.6
 # All AI functionality now handled by:
 # - google-genai (Gemini 2.5 Flash for LLM + Vision)
 # - ADK agents (IntakeVisionAgent replaces detection/analysis)
+email-validator>=2.0.0  # Required for Pydantic EmailStr

@@ -15,15 +15,15 @@ interface ThinkingProcessDisplayProps {
 }
 
 const PHASE_LABELS: Record<string, { label: string; icon: string; color: string }> = {
-  preparing: { label: 'Preparing', icon: '⚙️', color: '#718096' },
-  analyzing: { label: 'Analyzing Images', icon: '🔍', color: '#4299e1' },
-  researching: { label: 'Researching', icon: '🔬', color: '#9f7aea' },
-  calculating: { label: 'Calculating', icon: '📐', color: '#ed8936' },
-  generating: { label: 'Generating Guide', icon: '📝', color: '#48bb78' },
-  generating_ui: { label: 'Creating Tools', icon: '🛠️', color: '#ed64a6' },
-  generating_images: { label: 'Creating Visuals', icon: '🎨', color: '#f6ad55' },
-  verifying: { label: 'Verifying', icon: '✓', color: '#38b2ac' },
-  complete: { label: 'Complete', icon: '✨', color: '#48bb78' }
+  preparing: { label: 'Preparing', icon: '⚙️', color: '#64748B' },
+  analyzing: { label: 'Analyzing Images', icon: '🔍', color: '#F85A2E' },
+  researching: { label: 'Researching', icon: '🔬', color: '#F85A2E' },
+  calculating: { label: 'Calculating', icon: '📐', color: '#FF7A4D' },
+  generating: { label: 'Generating Guide', icon: '📝', color: '#10B981' },
+  generating_ui: { label: 'Creating Tools', icon: '🛠️', color: '#F85A2E' },
+  generating_images: { label: 'Creating Visuals', icon: '🎨', color: '#FF9E7C' },
+  verifying: { label: 'Verifying', icon: '✓', color: '#10B981' },
+  complete: { label: 'Complete', icon: '✨', color: '#10B981' }
 };
 
 export const ThinkingProcessDisplay: React.FC<ThinkingProcessDisplayProps> = ({
@@ -64,7 +64,7 @@ export const ThinkingProcessDisplay: React.FC<ThinkingProcessDisplayProps> = ({
             </span>
           )}
         </div>
-        
+
         <button className="expand-btn" aria-label={isExpanded ? 'Collapse' : 'Expand'}>
           <svg
             width="20"
@@ -73,7 +73,7 @@ export const ThinkingProcessDisplay: React.FC<ThinkingProcessDisplayProps> = ({
             fill="none"
             style={{ transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.3s' }}
           >
-            <path d="M6 9L12 15L18 9" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+            <path d="M6 9L12 15L18 9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
           </svg>
         </button>
       </div>
@@ -109,10 +109,10 @@ export const ThinkingProcessDisplay: React.FC<ThinkingProcessDisplayProps> = ({
               <p>No thinking process yet. Upload images and start generating to see the AI's reasoning.</p>
             </div>
           )}
-          
+
           {thinkingSteps.map((step, index) => {
             const stepPhaseInfo = PHASE_LABELS[step.phase] || PHASE_LABELS.preparing;
-            
+
             return (
               <div
                 key={index}
@@ -122,11 +122,11 @@ export const ThinkingProcessDisplay: React.FC<ThinkingProcessDisplayProps> = ({
                 <div className="step-icon" style={{ color: stepPhaseInfo.color }}>
                   {stepPhaseInfo.icon}
                 </div>
-                
+
                 <div className="step-content">
                   <div className="step-phase">{stepPhaseInfo.label}</div>
                   <div className="step-reasoning">{step.reasoning}</div>
-                  
+
                   {step.sources_consulted && step.sources_consulted.length > 0 && (
                     <div className="step-sources">
                       <div className="sources-label">Sources consulted:</div>
@@ -151,7 +151,7 @@ export const ThinkingProcessDisplay: React.FC<ThinkingProcessDisplayProps> = ({
                       })}
                     </div>
                   )}
-                  
+
                   {step.confidence !== undefined && (
                     <div className="step-confidence">
                       Confidence: {Math.round(step.confidence * 100)}%

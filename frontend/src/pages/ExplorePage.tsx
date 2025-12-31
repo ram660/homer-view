@@ -40,11 +40,11 @@ const ExplorePageContent: React.FC = () => {
 
   return (
     <AppShell>
-      <div className="h-full flex flex-col bg-gray-50 dark:bg-gray-900">
+      <div className="h-full flex flex-col bg-cream-200 dark:bg-gray-900">
         {/* Header */}
-        <div className="border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 px-6 py-4">
+        <div className="border-b border-cream-400 dark:border-gray-800 bg-cream-100 dark:bg-gray-900 px-6 py-4">
           <div className="flex items-start gap-3 mb-4">
-            <div className="p-2 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg">
+            <div className="p-2 bg-gradient-brand rounded-lg">
               <SlidersHorizontal className="w-5 h-5 text-white" />
             </div>
             <div>
@@ -132,7 +132,7 @@ const ExplorePageContent: React.FC = () => {
                   >
                     <div className="relative aspect-[4/3] bg-gray-100 dark:bg-gray-700">
                       {/* In production, would use real image URLs */}
-                      <div className="absolute inset-0 bg-gradient-to-br from-blue-100 dark:from-blue-900/20 to-gray-200 dark:to-gray-700 flex items-center justify-center text-gray-400 dark:text-gray-500">
+                      <div className="absolute inset-0 bg-gradient-to-br from-primary-100 dark:from-primary-900/20 to-gray-200 dark:to-gray-700 flex items-center justify-center text-gray-400 dark:text-gray-500">
                         <SlidersHorizontal className="w-16 h-16 opacity-50" />
                       </div>
                       <button className="absolute top-3 right-3 w-10 h-10 bg-white/90 dark:bg-gray-800/90 hover:bg-white dark:hover:bg-gray-800 rounded-full flex items-center justify-center shadow-sm opacity-0 group-hover:opacity-100 transition-opacity">

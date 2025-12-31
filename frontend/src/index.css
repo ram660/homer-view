@@ -4,37 +4,164 @@
 
 @layer base {
   :root {
-    /* HomerView.AI Brand Colors */
-    --brand-cyan: #00D4FF;
-    --brand-blue: #0099FF;
-    --brand-purple: #9D4EDD;
-    --brand-magenta: #FF006E;
-    --brand-coral: #FF7C43;
-    
-    /* Primary Brand Gradient (Logo) */
-    --brand-gradient: linear-gradient(90deg, 
-      var(--brand-cyan) 0%, 
-      var(--brand-blue) 25%, 
-      var(--brand-purple) 50%, 
-      var(--brand-magenta) 75%, 
-      var(--brand-coral) 100%
-    );
-    
-    /* Gradient Backgrounds (subtle) */
-    --brand-gradient-light: linear-gradient(135deg, 
-      rgba(0, 212, 255, 0.05) 0%, 
-      rgba(157, 78, 221, 0.05) 50%, 
-      rgba(255, 124, 67, 0.05) 100%
-    );
+    /* ========================================
+       HomeView AI - Unified 4-Color System
+       ======================================== */
+
+    /* COLOR 1: Primary Orange - Brand & CTAs */
+    --primary-50: #FFF4F0;
+    --primary-100: #FFE4DB;
+    --primary-200: #FFC4B0;
+    --primary-300: #FF9E7C;
+    --primary-400: #FF7A4D;
+    --primary-500: #F85A2E;
+    /* Main brand color */
+    --primary-600: #E04418;
+    /* Hover state */
+    --primary-700: #B83510;
+    /* Active state */
+    --primary-800: #8F2A0D;
+    --primary-900: #6B1F0A;
+
+    /* COLOR 2: Dark Slate - Text & Dark Backgrounds */
+    --slate-50: #F8FAFC;
+    --slate-100: #F1F5F9;
+    --slate-200: #E2E8F0;
+    --slate-300: #CBD5E1;
+    --slate-400: #94A3B8;
+    --slate-500: #64748B;
+    /* Secondary text */
+    --slate-600: #475569;
+    --slate-700: #334155;
+    --slate-800: #1E293B;
+    /* Dark backgrounds */
+    --slate-900: #0F172A;
+    /* Darkest */
+
+    /* COLOR 3: Neutral Gray - Subtle Elements */
+    --gray-50: #F9FAFB;
+    --gray-100: #F3F4F6;
+    --gray-200: #E5E7EB;
+    --gray-300: #D1D5DB;
+    --gray-400: #9CA3AF;
+    --gray-500: #6B7280;
+    --gray-600: #4B5563;
+    --gray-700: #374151;
+    --gray-800: #1F2937;
+    --gray-900: #111827;
+
+    /* COLOR 4: Success Green - Positive States */
+    --success-50: #ECFDF5;
+    --success-100: #D1FAE5;
+    --success-200: #A7F3D0;
+    --success-300: #6EE7B7;
+    --success-400: #34D399;
+    --success-500: #10B981;
+    /* Main success color */
+    --success-600: #059669;
+    --success-700: #047857;
+    --success-800: #065F46;
+    --success-900: #064E3B;
+
+    /* Backgrounds */
+    --bg-main: #FFFFFF;
+    /* Clean white background */
+    --bg-card: #FFFFFF;
+    /* Card background */
+    --bg-soft: #F8FAFC;
+    /* Subtle gray background */
+
+    /* Typography */
+    --text-heading: #0F172A;
+    /* Slate-900 for headings */
+    --text-body: #334155;
+    /* Slate-700 for body */
+    --text-secondary: #64748B;
+    /* Slate-500 for secondary */
+    --text-muted: #94A3B8;
+    /* Slate-400 for muted */
+
+    /* Borders */
+    --border-light: #E2E8F0;
+    /* Slate-200 */
+    --border-medium: #CBD5E1;
+    /* Slate-300 */
+
+    /* Gradients - Using only our 4 colors */
+    --brand-gradient: linear-gradient(135deg,
+        #F85A2E 0%,
+        #FF7A4D 50%,
+        #FF9E7C 100%);
+
+    --brand-gradient-dark: linear-gradient(135deg,
+        #0F172A 0%,
+        #1E293B 50%,
+        #334155 100%);
+
+    --brand-gradient-light: linear-gradient(135deg,
+        rgba(248, 90, 46, 0.05) 0%,
+        rgba(255, 122, 77, 0.03) 100%);
   }
 
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    @apply antialiased;
+    background-color: var(--bg-main);
+    color: var(--text-body);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  /* Modern sans-serif headings for clarity & professionalism */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    color: var(--text-heading);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    /* Tight tracking for modern feel */
+    line-height: 1.2;
+  }
+
+  h1 {
+    font-weight: 800;
+    /* Extra bold for hero */
+    font-size: 3.5rem;
+    /* 56px */
+  }
+
+  h2 {
+    font-weight: 700;
+    /* Bold */
+    font-size: 2.25rem;
+    /* 36px */
+  }
+
+  h3 {
+    font-weight: 600;
+    /* Semi-bold */
+    font-size: 1.875rem;
+    /* 30px */
+  }
+
+  h4 {
+    font-weight: 600;
+    font-size: 1.5rem;
+    /* 24px */
+  }
+
+  p {
+    line-height: 1.7;
+    /* Excellent readability */
+    color: var(--text-body);
   }
 }
 
 @layer utilities {
+
   /* Brand Gradient Text */
   .text-gradient-brand {
     background: var(--brand-gradient);
@@ -42,22 +169,27 @@
     -webkit-text-fill-color: transparent;
     background-clip: text;
   }
-  
+
   /* Brand Gradient Background */
   .bg-gradient-brand {
     background: var(--brand-gradient);
   }
-  
-  /* Primary Gradient (Blue to Purple) */
+
+  /* Primary Gradient (Orange) */
   .bg-gradient-primary {
-    background: linear-gradient(90deg, var(--brand-blue), var(--brand-purple));
+    background: var(--brand-gradient);
   }
-  
-  /* Accent Gradient (Magenta to Coral) */
-  .bg-gradient-accent {
-    background: linear-gradient(90deg, var(--brand-magenta), var(--brand-coral));
+
+  /* Dark Gradient (Slate) */
+  .bg-gradient-dark {
+    background: var(--brand-gradient-dark);
   }
-  
+
+  /* Success Gradient (Green) */
+  .bg-gradient-success {
+    background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+  }
+
   /* Gradient Border */
   .border-gradient-brand {
     border: 2px solid transparent;
@@ -65,7 +197,7 @@
     background-clip: padding-box, border-box;
     background-image: linear-gradient(white, white), var(--brand-gradient);
   }
-  
+
   /* Subtle Background Gradient */
   .bg-gradient-subtle {
     background: var(--brand-gradient-light);
@@ -74,16 +206,18 @@
   .text-balance {
     text-wrap: balance;
   }
-  
+
   /* Hide scrollbar for Chrome, Safari and Opera */
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
-  
+
   /* Hide scrollbar for IE, Edge and Firefox */
   .no-scrollbar {
-    -ms-overflow-style: none;  /* IE and Edge */
-    scrollbar-width: none;  /* Firefox */
+    -ms-overflow-style: none;
+    /* IE and Edge */
+    scrollbar-width: none;
+    /* Firefox */
   }
 
   .glass-panel {
@@ -115,7 +249,7 @@
     background: white;
     color: black;
   }
-  
+
   .download-pdf-btn,
   .download-btn,
   .section-header button,

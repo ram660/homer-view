@@ -70,7 +70,7 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
   useEffect(() => {
     const generateImagesForComplexSteps = async () => {
       if (!guide || !guide.steps || guide.steps.length === 0 || generatingImages) return;
-      
+
       // Don't regenerate if we already have images for all steps (or max 6)
       const maxImages = Math.min(6, guide.steps.length);
       if (Object.keys(stepImages).length >= maxImages && retryCount === 0) return;
@@ -78,7 +78,7 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
       try {
         setGeneratingImages(true);
         console.log('🎨 Requesting step images from:', `${API_URL}/api/v1/design/images/batch-generate-step-images`);
-        
+
         const response = await fetch(`${API_URL}/api/v1/design/images/batch-generate-step-images`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -108,7 +108,7 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
           });
 
           console.log('🔄 Normalized step images:', Object.keys(normalizedImages));
-          setStepImages(prev => ({...prev, ...normalizedImages}));
+          setStepImages(prev => ({ ...prev, ...normalizedImages }));
         } else {
           console.error('❌ Failed to generate images:', response.status, await response.text());
         }
@@ -123,7 +123,7 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
     if (guide && guide.steps && guide.steps.length > 0) {
       generateImagesForComplexSteps();
     }
-  }, [guide?.steps?.length, retryCount]); 
+  }, [guide?.steps?.length, retryCount]);
 
   const handleRetryImages = () => {
     setStepImages({}); // Clear existing
@@ -191,7 +191,7 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
   const handleDownloadPDF = async () => {
     try {
       setIsGeneratingPDF(true);
-      
+
       // Load logo as base64
       const logoResponse = await fetch('/assets/homerview-logo.png');
       const logoBlob = await logoResponse.blob();
@@ -203,7 +203,7 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
         };
         reader.readAsDataURL(logoBlob);
       });
-      
+
       // Call PDF generation API
       const response = await fetch(`${API_URL}/api/v1/pdf/generate-guide`, {
         method: 'POST',
@@ -230,7 +230,7 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
       a.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
-      
+
       console.log('✅ PDF downloaded successfully');
     } catch (error) {
       console.error('Failed to generate PDF:', error);
@@ -251,7 +251,7 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
         <button onClick={handleDownloadPDF} className="download-pdf-btn" disabled={isGeneratingPDF}>
           {isGeneratingPDF ? '⏳ Generating PDF...' : '📄 Download PDF Guide'}
         </button>
-        
+
         <div className="guide-stats">
           <div className="stat">
             <span className="stat-icon">⏱️</span>
@@ -260,7 +260,7 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
               <div className="stat-label">Estimated Time</div>
             </div>
           </div>
-          
+
           <div className="stat">
             <span className="stat-icon">📊</span>
             <div className="stat-content">
@@ -268,7 +268,7 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
               <div className="stat-label">Difficulty</div>
             </div>
           </div>
-          
+
           <div className="stat">
             <span className="stat-icon">💰</span>
             <div className="stat-content">
@@ -276,7 +276,7 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
               <div className="stat-label">DIY Cost</div>
             </div>
           </div>
-          
+
           <div className="stat">
             <span className="stat-icon">👷</span>
             <div className="stat-content">
@@ -305,104 +305,104 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
               <div className="things-category">
                 <h3>📦 Materials</h3>
                 <div className="things-grid">
-                {guide.things_you_need.materials.map((material: any, idx: number) => (
-                  <div key={idx} className="thing-item material-item">
-                    <div className="thing-header">
-                      <strong>{material.item || material.name}</strong>
-                      {material.estimated_cost && (
-                        <span className="thing-cost">${material.estimated_cost.toFixed(2)}</span>
-                      )}
-                    </div>
-                    <div className="thing-quantity">{material.quantity}</div>
-                    {material.purpose && <div className="thing-purpose">{material.purpose}</div>}
-                    {material.alternatives && material.alternatives.length > 0 && (
-                      <div className="thing-alternatives">
-                        💡 Alternative: {material.alternatives[0]}
+                  {guide.things_you_need.materials.map((material: any, idx: number) => (
+                    <div key={idx} className="thing-item material-item">
+                      <div className="thing-header">
+                        <strong>{material.item || material.name}</strong>
+                        {material.estimated_cost && (
+                          <span className="thing-cost">${material.estimated_cost.toFixed(2)}</span>
+                        )}
                       </div>
-                    )}
-                    {/* Product Links */}
-                    <div className="product-links">
-                      <a 
-                        href={`https://www.homedepot.ca/search?q=${encodeURIComponent(material.item || material.name)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="product-link home-depot"
-                      >
-                        🏠 Home Depot
-                      </a>
-                      <a 
-                        href={`https://www.lowes.ca/search?searchTerm=${encodeURIComponent(material.item || material.name)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="product-link lowes"
-                      >
-                        🔨 Lowes
-                      </a>
-                      <a 
-                        href={`https://www.amazon.ca/s?k=${encodeURIComponent(material.item || material.name)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="product-link amazon"
-                      >
-                        📦 Amazon
-                      </a>
+                      <div className="thing-quantity">{material.quantity}</div>
+                      {material.purpose && <div className="thing-purpose">{material.purpose}</div>}
+                      {material.alternatives && material.alternatives.length > 0 && (
+                        <div className="thing-alternatives">
+                          💡 Alternative: {material.alternatives[0]}
+                        </div>
+                      )}
+                      {/* Product Links */}
+                      <div className="product-links">
+                        <a
+                          href={`https://www.homedepot.ca/search?q=${encodeURIComponent(material.item || material.name)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="product-link home-depot"
+                        >
+                          🏠 Home Depot
+                        </a>
+                        <a
+                          href={`https://www.lowes.ca/search?searchTerm=${encodeURIComponent(material.item || material.name)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="product-link lowes"
+                        >
+                          🔨 Lowes
+                        </a>
+                        <a
+                          href={`https://www.amazon.ca/s?k=${encodeURIComponent(material.item || material.name)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="product-link amazon"
+                        >
+                          📦 Amazon
+                        </a>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* Tools */}
-          {guide.things_you_need.tools && guide.things_you_need.tools.length > 0 && (
-            <div className="things-category">
-              <h3>🔧 Tools</h3>
-              <div className="things-grid">
-                {guide.things_you_need.tools.map((tool: any, idx: number) => (
-                  <div key={idx} className="thing-item tool-item">
-                    <div className="thing-header">
-                      <strong>{tool.name}</strong>
-                      {tool.can_rent && tool.rental_cost_per_day && (
-                        <span className="rental-badge">${tool.rental_cost_per_day}/day</span>
+            {/* Tools */}
+            {guide.things_you_need.tools && guide.things_you_need.tools.length > 0 && (
+              <div className="things-category">
+                <h3>🔧 Tools</h3>
+                <div className="things-grid">
+                  {guide.things_you_need.tools.map((tool: any, idx: number) => (
+                    <div key={idx} className="thing-item tool-item">
+                      <div className="thing-header">
+                        <strong>{tool.name}</strong>
+                        {tool.can_rent && tool.rental_cost_per_day && (
+                          <span className="rental-badge">${tool.rental_cost_per_day}/day</span>
+                        )}
+                      </div>
+                      {tool.alternative && (
+                        <div className="tool-alternative">Alternative: {tool.alternative}</div>
+                      )}
+                      {tool.recommendation && (
+                        <div className="tool-recommendation">💡 {tool.recommendation}</div>
+                      )}
+                      {tool.purchase_cost_range && (
+                        <div className="tool-cost">Buy: {tool.purchase_cost_range}</div>
                       )}
                     </div>
-                    {tool.alternative && (
-                      <div className="tool-alternative">Alternative: {tool.alternative}</div>
-                    )}
-                    {tool.recommendation && (
-                      <div className="tool-recommendation">💡 {tool.recommendation}</div>
-                    )}
-                    {tool.purchase_cost_range && (
-                      <div className="tool-cost">Buy: {tool.purchase_cost_range}</div>
-                    )}
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* Safety Equipment */}
-          {guide.things_you_need.safety_equipment && guide.things_you_need.safety_equipment.length > 0 && (
-            <div className="things-category">
-              <h3>⚠️ Safety Equipment (Required)</h3>
-              <div className="safety-grid">
-                {guide.things_you_need.safety_equipment.map((gear: any, idx: number) => (
-                  <div key={idx} className="safety-item">
-                    <div className="safety-header">
-                      {gear.required && <span className="required-badge">REQUIRED</span>}
-                      <strong>{gear.name}</strong>
+            {/* Safety Equipment */}
+            {guide.things_you_need.safety_equipment && guide.things_you_need.safety_equipment.length > 0 && (
+              <div className="things-category">
+                <h3>⚠️ Safety Equipment (Required)</h3>
+                <div className="safety-grid">
+                  {guide.things_you_need.safety_equipment.map((gear: any, idx: number) => (
+                    <div key={idx} className="safety-item">
+                      <div className="safety-header">
+                        {gear.required && <span className="required-badge">REQUIRED</span>}
+                        <strong>{gear.name}</strong>
+                      </div>
+                      {gear.note && <div className="safety-note">{gear.note}</div>}
                     </div>
-                    {gear.note && <div className="safety-note">{gear.note}</div>}
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {guide.things_you_need.estimated_total_cost && (
-            <div className="total-cost-estimate">
-              <strong>Estimated Total Cost:</strong> ${guide.things_you_need.estimated_total_cost.toFixed(2)}
-            </div>
+            {guide.things_you_need.estimated_total_cost && (
+              <div className="total-cost-estimate">
+                <strong>Estimated Total Cost:</strong> ${guide.things_you_need.estimated_total_cost.toFixed(2)}
+              </div>
             )}
           </div>
         )
@@ -413,7 +413,7 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
       {/* ============================================
           PERMITS & PROFESSIONAL GUIDANCE
           ============================================ */}
-      
+
       {/* Skill Level Badge */}
       {guide.skill_level_required && (
         <div className="skill-level-badge">
@@ -451,7 +451,7 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
         <div className="transformation-preview">
           <h2 className="transformation-title">🎨 Your Vision: Before & After</h2>
           <p className="transformation-subtitle">Drag the slider to compare before and after - see your completed project!</p>
-          
+
           <div className="transformation-comparison">
             <BeforeAfterView
               beforeImage={guide.transformation_before_image}
@@ -459,22 +459,22 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
               title=""
             />
           </div>
-          
+
           {guide.transformation_prompt && (
             <div className="transformation-description">
               <strong>Transformation:</strong> {guide.transformation_prompt}
             </div>
           )}
-          
+
           <div className="transformation-download-buttons">
             {guide.transformation_before_image && (
-              <DownloadButton 
+              <DownloadButton
                 imageUrl={guide.transformation_before_image}
                 filename={`${guide.title.replace(/[^a-z0-9]/gi, '_')}_before.png`}
               />
             )}
             {guide.transformation_after_image && (
-              <DownloadButton 
+              <DownloadButton
                 imageUrl={guide.transformation_after_image}
                 filename={`${guide.title.replace(/[^a-z0-9]/gi, '_')}_after.png`}
               />
@@ -488,18 +488,18 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
         <div className="progress-visualization-section">
           <h2 className="progress-title">🔨 Renovation Progress Journey</h2>
           <p className="progress-subtitle">See how your project evolves from start to finish</p>
-          
+
           <div className="progress-images-grid">
             {guide.progress_images.map((progressImg: any, idx: number) => (
               <div key={idx} className="progress-image-card">
                 <div className="progress-stage-label">{progressImg.stage}</div>
-                <img 
-                  src={progressImg.image_url} 
+                <img
+                  src={progressImg.image_url}
                   alt={progressImg.stage}
                   className="progress-image"
                 />
                 <div className="progress-percentage">{progressImg.completion_percentage}% Complete</div>
-                <DownloadButton 
+                <DownloadButton
                   imageUrl={progressImg.image_url}
                   filename={`${guide.title.replace(/[^a-z0-9]/gi, '_')}_progress_${idx + 1}.png`}
                 />
@@ -514,7 +514,7 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
         <div className="spatial-analysis-card">
           <h2 className="spatial-title">📐 Spatial Analysis & Measurements</h2>
           <p className="spatial-subtitle">AI-analyzed dimensions and material calculations</p>
-          
+
           <div className="spatial-grid">
             <div className="spatial-metric primary">
               <div className="metric-icon">📏</div>
@@ -585,7 +585,7 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
           <div className="section-badge">
             ✨ <strong>AI Visual Intelligence</strong> - What ChatGPT Can't Do
           </div>
-          <ImageAnalysisDisplay 
+          <ImageAnalysisDisplay
             dimensions={dimensions}
             imageContexts={imageContexts}
           />
@@ -603,139 +603,139 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
           {expandedSections.has('steps') && (
             <div className="section-content">
               {guide.steps?.map((step, index) => (
-              <div key={index} className="step-card">
-                <h4>{step.step_number}. {step.title}</h4>
-                <p className="step-meta">⏱️ {step.estimated_time_minutes || step.time_minutes || 30}min | Difficulty: {step.difficulty || 'medium'}</p>
-                
-                {/* Step Description */}
-                {step.description && (
-                  <p className="step-description">{step.description}</p>
-                )}
-                {stepImages[step.step_number] && (
-                  <div className="step-image-container">
-                    <img
-                      src={(() => {
-                        const url = stepImages[step.step_number];
-                        console.log(`🖼️ Rendering image for step ${step.step_number}:`, {
-                          hasImage: !!url,
-                          urlType: url?.startsWith('data:') ? 'base64' : url?.startsWith('http') ? 'external' : 'unknown',
-                          urlLength: url?.length
-                        });
-                        // Base64 data URI - use as is
-                        if (url?.startsWith('data:image/')) {
-                          return url;
-                        }
-                        // GCS or external URL - use as is
-                        if (url?.startsWith('http://') || url?.startsWith('https://')) {
-                          return url;
-                        }
-                        // Relative path - prepend API URL
-                        if (url?.startsWith('/')) {
-                          return `${API_URL}${url}`;
-                        }
-                        // Fallback
-                        return url;
-                      })()} 
-                      alt={`Step ${step.step_number}: ${step.title}`}
-                      className="step-image"
-                      onError={(e) => {
-                        const url = stepImages[step.step_number];
-                        console.error(`❌ Failed to load step ${step.step_number} image:`, {
-                          urlType: url?.startsWith('data:') ? 'base64' : url?.startsWith('http') ? 'external' : 'relative',
-                          urlPreview: url?.substring(0, 100)
-                        });
-                      }}
-                      onLoad={() => console.log(`✅ Loaded step ${step.step_number} image`)}
-                    />
-                    <div className="ai-generated-badge">
-                      ✨ AI-Generated Visual Guide
-                    </div>
-                  </div>
-                )}
+                <div key={index} className="step-card">
+                  <h4>{step.step_number}. {step.title}</h4>
+                  <p className="step-meta">⏱️ {step.estimated_time_minutes || step.time_minutes || 30}min | Difficulty: {step.difficulty || 'medium'}</p>
 
-                
-                {/* Loading state for hard/expert steps */}
-                {generatingImages && !stepImages[step.step_number] && 
-                 (step.difficulty === 'hard' || step.difficulty === 'expert') && (
-                  <div className="image-generating">
-                    <div className="spinner"></div>
-                    <span>Generating visual guide with Nano Banana Pro...</span>
-                  </div>
-                )}
-                
-                <ol>
-                  {step.instructions.map((inst: string, idx: number) => (
-                    <li key={idx}>{inst}</li>
-                  ))}
-                </ol>
-                
-                {/* Visual Checkpoint */}
-                {step.visual_checkpoint && (
-                  <div className="visual-checkpoint">
-                    <div className="checkpoint-header">
-                      <span className="checkpoint-icon">✅</span>
-                      <strong>Success Check</strong>
-                    </div>
-                    <p>{step.visual_checkpoint}</p>
-                  </div>
-                )}
-
-                {/* Code Requirements */}
-                {step.code_requirements && step.code_requirements.length > 0 && (
-                  <div className="code-requirements">
-                    <div className="code-header">
-                      <span className="code-icon">📖</span>
-                      <strong>Building Code Requirements</strong>
-                    </div>
-                    {step.code_requirements.map((code: any, codeIdx: number) => (
-                      <div key={codeIdx} className="code-requirement">
-                        <div className="code-reference">{code.code_reference}</div>
-                        <div className="code-text">{code.requirement}</div>
-                        <div className="code-why">{code.why_it_matters}</div>
+                  {/* Step Description */}
+                  {step.description && (
+                    <p className="step-description">{step.description}</p>
+                  )}
+                  {stepImages[step.step_number] && (
+                    <div className="step-image-container">
+                      <img
+                        src={(() => {
+                          const url = stepImages[step.step_number];
+                          console.log(`🖼️ Rendering image for step ${step.step_number}:`, {
+                            hasImage: !!url,
+                            urlType: url?.startsWith('data:') ? 'base64' : url?.startsWith('http') ? 'external' : 'unknown',
+                            urlLength: url?.length
+                          });
+                          // Base64 data URI - use as is
+                          if (url?.startsWith('data:image/')) {
+                            return url;
+                          }
+                          // GCS or external URL - use as is
+                          if (url?.startsWith('http://') || url?.startsWith('https://')) {
+                            return url;
+                          }
+                          // Relative path - prepend API URL
+                          if (url?.startsWith('/')) {
+                            return `${API_URL}${url}`;
+                          }
+                          // Fallback
+                          return url;
+                        })()}
+                        alt={`Step ${step.step_number}: ${step.title}`}
+                        className="step-image"
+                        onError={(e) => {
+                          const url = stepImages[step.step_number];
+                          console.error(`❌ Failed to load step ${step.step_number} image:`, {
+                            urlType: url?.startsWith('data:') ? 'base64' : url?.startsWith('http') ? 'external' : 'relative',
+                            urlPreview: url?.substring(0, 100)
+                          });
+                        }}
+                        onLoad={() => console.log(`✅ Loaded step ${step.step_number} image`)}
+                      />
+                      <div className="ai-generated-badge">
+                        ✨ AI-Generated Visual Guide
                       </div>
+                    </div>
+                  )}
+
+
+                  {/* Loading state for hard/expert steps */}
+                  {generatingImages && !stepImages[step.step_number] &&
+                    (step.difficulty === 'hard' || step.difficulty === 'expert') && (
+                      <div className="image-generating">
+                        <div className="spinner"></div>
+                        <span>Generating visual guide with Nano Banana Pro...</span>
+                      </div>
+                    )}
+
+                  <ol>
+                    {step.instructions.map((inst: string, idx: number) => (
+                      <li key={idx}>{inst}</li>
                     ))}
-                  </div>
-                )}
-                
-                {/* YouTube Video Embedding */}
-                {step.video_tutorial_url && (
-                  <div className="video-tutorial">
-                    <h5>📺 Video Tutorial for this Step</h5>
-                    <iframe
-                      width="100%"
-                      height="315"
-                      src={step.video_tutorial_url.replace('watch?v=', 'embed/')}
-                      frameBorder="0"
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                    ></iframe>
-                  </div>
-                )}
-                
-                {/* Pro Tips */}
-                {step.pro_tips && step.pro_tips.length > 0 && (
-                  <div className="pro-tips">
-                    <h5>💡 Pro Tips</h5>
-                    <ul>
-                      {step.pro_tips.map((tip: string, idx: number) => (
-                        <li key={idx}>{tip}</li>
+                  </ol>
+
+                  {/* Visual Checkpoint */}
+                  {step.visual_checkpoint && (
+                    <div className="visual-checkpoint">
+                      <div className="checkpoint-header">
+                        <span className="checkpoint-icon">✅</span>
+                        <strong>Success Check</strong>
+                      </div>
+                      <p>{step.visual_checkpoint}</p>
+                    </div>
+                  )}
+
+                  {/* Code Requirements */}
+                  {step.code_requirements && step.code_requirements.length > 0 && (
+                    <div className="code-requirements">
+                      <div className="code-header">
+                        <span className="code-icon">📖</span>
+                        <strong>Building Code Requirements</strong>
+                      </div>
+                      {step.code_requirements.map((code: any, codeIdx: number) => (
+                        <div key={codeIdx} className="code-requirement">
+                          <div className="code-reference">{code.code_reference}</div>
+                          <div className="code-text">{code.requirement}</div>
+                          <div className="code-why">{code.why_it_matters}</div>
+                        </div>
                       ))}
-                    </ul>
-                  </div>
-                )}
-                
-                {/* Safety Warnings */}
-                {step.safety_warnings && step.safety_warnings.length > 0 && (
-                  <div className="safety-warnings">
-                    <h5>⚠️ Safety Warnings</h5>
-                    <ul>
-                      {step.safety_warnings.map((warning: string, idx: number) => (
-                        <li key={idx}>{warning}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
+                    </div>
+                  )}
+
+                  {/* YouTube Video Embedding */}
+                  {step.video_tutorial_url && (
+                    <div className="video-tutorial">
+                      <h5>📺 Video Tutorial for this Step</h5>
+                      <iframe
+                        width="100%"
+                        height="315"
+                        src={step.video_tutorial_url.replace('watch?v=', 'embed/')}
+                        frameBorder="0"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                      ></iframe>
+                    </div>
+                  )}
+
+                  {/* Pro Tips */}
+                  {step.pro_tips && step.pro_tips.length > 0 && (
+                    <div className="pro-tips">
+                      <h5>💡 Pro Tips</h5>
+                      <ul>
+                        {step.pro_tips.map((tip: string, idx: number) => (
+                          <li key={idx}>{tip}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {/* Safety Warnings */}
+                  {step.safety_warnings && step.safety_warnings.length > 0 && (
+                    <div className="safety-warnings">
+                      <h5>⚠️ Safety Warnings</h5>
+                      <ul>
+                        {step.safety_warnings.map((warning: string, idx: number) => (
+                          <li key={idx}>{warning}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
               ))}
             </div>
           )}
@@ -773,8 +773,8 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
                         />
                         <div className="youtube-play-overlay">
                           <svg className="youtube-play-icon" viewBox="0 0 68 48" fill="none">
-                            <path d="M66.52,7.74c-0.78-2.93-2.49-5.41-5.42-6.19C55.79,.13,34,0,34,0S12.21,.13,6.9,1.55 C3.97,2.33,2.27,4.81,1.48,7.74C0.06,13.05,0,24,0,24s0.06,10.95,1.48,16.26c0.78,2.93,2.49,5.41,5.42,6.19 C12.21,47.87,34,48,34,48s21.79-0.13,27.1-1.55c2.93-0.78,4.64-3.26,5.42-6.19C67.94,34.95,68,24,68,24S67.94,13.05,66.52,7.74z" fill="#FF0000"/>
-                            <path d="M 45,24 27,14 27,34" fill="#FFFFFF"/>
+                            <path d="M66.52,7.74c-0.78-2.93-2.49-5.41-5.42-6.19C55.79,.13,34,0,34,0S12.21,.13,6.9,1.55 C3.97,2.33,2.27,4.81,1.48,7.74C0.06,13.05,0,24,0,24s0.06,10.95,1.48,16.26c0.78,2.93,2.49,5.41,5.42,6.19 C12.21,47.87,34,48,34,48s21.79-0.13,27.1-1.55c2.93-0.78,4.64-3.26,5.42-6.19C67.94,34.95,68,24,68,24S67.94,13.05,66.52,7.74z" fill="#FF0000" />
+                            <path d="M 45,24 27,14 27,34" fill="#FFFFFF" />
                           </svg>
                         </div>
                         {video.duration && (
@@ -826,7 +826,7 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
       {/* Visual Guide Gallery - At the END after all steps */}
       <div className="visual-guide-gallery">
         <h2 className="gallery-title">🎨 Complete Visual Reference Guide</h2>
-        
+
         {generatingImages && (
           <div className="gallery-loading">
             <div className="loading-spinner"></div>
@@ -837,13 +837,13 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
             <p className="loading-count">{Object.keys(stepImages).length} of {Math.min(6, guide.steps.length)} complete</p>
           </div>
         )}
-        
+
         {Object.keys(stepImages).length > 0 && (
           <>
             <p className="gallery-subtitle">
               Review all {Object.keys(stepImages).length} AI-generated instructional diagrams
             </p>
-            
+
             <div className="gallery-grid">
               {Object.entries(stepImages)
                 .sort(([a], [b]) => parseInt(a) - parseInt(b))
@@ -852,7 +852,7 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
                   return (
                     <div key={stepNum} className="gallery-item">
                       <div className="gallery-image-wrapper">
-                        <img 
+                        <img
                           src={(() => {
                             const url = imageUrl;
                             // Base64 data URI - use as is
@@ -863,7 +863,7 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
                             if (url?.startsWith('/')) return `${API_URL}${url}`;
                             // Fallback
                             return url;
-                          })()} 
+                          })()}
                           alt={step ? `Step ${stepNum}: ${step.title}` : `Step ${stepNum}`}
                           className="gallery-image"
                           onError={(e) => {
@@ -890,7 +890,7 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
             </div>
           </>
         )}
-        
+
         {!generatingImages && Object.keys(stepImages).length === 0 && (
           <p className="gallery-empty">Visual diagrams will appear here after generation completes...</p>
         )}
@@ -902,7 +902,7 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
         }
 
         .guide-header {
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          background: linear-gradient(135deg, #F85A2E 0%, #E04418 100%);
           color: white;
           padding: 2rem;
           border-radius: 12px;
@@ -921,7 +921,7 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
 
         .download-pdf-btn {
           background: white;
-          color: #667eea;
+          color: #F85A2E;
           border: none;
           padding: 0.75rem 1.5rem;
           border-radius: 8px;
@@ -1043,7 +1043,7 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
         }
 
         .step-meta {
-          color: #667eea;
+          color: #F85A2E;
           font-size: 0.875rem;
           font-weight: 500;
           margin-bottom: 0.75rem;
@@ -1056,7 +1056,7 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
           padding: 0.75rem;
           background: white;
           border-radius: 6px;
-          border-left: 3px solid #667eea;
+          border-left: 3px solid #F85A2E;
         }
 
         /* Visual Intelligence Section */
@@ -1070,14 +1070,14 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
 
         .section-badge {
           display: inline-block;
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          background: linear-gradient(135deg, #F85A2E 0%, #E04418 100%);
           color: white;
           padding: 0.5rem 1rem;
           border-radius: 20px;
           font-size: 0.875rem;
           font-weight: 600;
           margin-bottom: 1rem;
-          box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+          box-shadow: 0 4px 12px rgba(248, 90, 46, 0.3);
         }
 
         /* Step Images */
@@ -1099,7 +1099,7 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
           position: absolute;
           top: 12px;
           right: 12px;
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          background: linear-gradient(135deg, #F85A2E 0%, #E04418 100%);
           color: white;
           padding: 0.5rem 1rem;
           border-radius: 20px;
@@ -1125,7 +1125,7 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
           width: 24px;
           height: 24px;
           border: 3px solid #e5e7eb;
-          border-top-color: #667eea;
+          border-top-color: #F85A2E;
           border-radius: 50%;
           animation: spin 1s linear infinite;
         }
@@ -1370,7 +1370,7 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
 
         /* Things You'll Need Section */
         .things-you-need-section {
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          background: linear-gradient(135deg, #F85A2E 0%, #E04418 100%);
           color: white;
           padding: 2rem;
           border-radius: 12px;
@@ -1669,7 +1669,7 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
         
         /* Visual Guide Gallery */
         .visual-guide-gallery {
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          background: linear-gradient(135deg, #F85A2E 0%, #E04418 100%);
           color: white;
           padding: 2rem;
           border-radius: 12px;
@@ -1992,7 +1992,7 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
 
         /* Download Button */
         .download-btn {
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          background: linear-gradient(135deg, #F85A2E 0%, #E04418 100%);
           color: white;
           border: none;
           padding: 0.5rem 1rem;
@@ -2187,7 +2187,7 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
 
         /* Download Button */
         .download-btn {
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          background: linear-gradient(135deg, #F85A2E 0%, #E04418 100%);
           color: white;
           border: none;
           padding: 0.5rem 1rem;
@@ -2204,7 +2204,7 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
 
         .download-btn:hover {
           transform: translateY(-2px);
-          box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+          box-shadow: 0 4px 12px rgba(248, 90, 46, 0.4);
         }
 
         /* Progress Images Section */
@@ -2257,7 +2257,7 @@ export const DIYGuideDisplay: React.FC<DIYGuideDisplayProps> = ({
 
         .progress-percentage {
           font-size: 0.875rem;
-          color: #667eea;
+          color: #F85A2E;
           font-weight: 600;
           margin-bottom: 0.75rem;
           gap: 1rem;

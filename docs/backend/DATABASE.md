@@ -7,10 +7,12 @@ Complete guide to HomeView AI's database setup, migrations, and management.
 ## Overview
 
 HomeView AI uses **dual database architecture**:
+
 - **SQLite** (local development): Fast, zero-config
 - **PostgreSQL** (production): Scalable, multi-user
 
 **Plus**:
+
 - **Firestore** (ADK sessions): Durable agent state persistence
 
 ---
@@ -20,6 +22,7 @@ HomeView AI uses **dual database architecture**:
 ### Tables
 
 #### 1. `users`
+
 User accounts and authentication.
 
 ```sql
@@ -32,6 +35,7 @@ CREATE TABLE users (
 ```
 
 #### 2. `projects`
+
 Renovation projects (legacy, pre-ADK).
 
 ```sql
@@ -47,6 +51,7 @@ CREATE TABLE projects (
 ```
 
 #### 3. `images`
+
 Uploaded room photos.
 
 ```sql
@@ -62,6 +67,7 @@ CREATE TABLE images (
 ```
 
 #### 4. `transformations`
+
 Design Studio transformation history.
 
 ```sql
@@ -78,6 +84,7 @@ CREATE TABLE transformations (
 ```
 
 #### 5. `execution_logs`
+
 Agent execution audit trail.
 
 ```sql
@@ -104,11 +111,11 @@ SQLite database is auto-created on first run:
 
 ```powershell
 cd backend
-$env:DATABASE_URL = "sqlite:///./homeview_ai.db"
+$env:DATABASE_URL = "sqlite:///./homerview_ai.db"
 python -m uvicorn api.main:app --reload
 ```
 
-Database file: `backend/homeview_ai.db`
+Database file: `backend/homerview_ai.db`
 
 ### Migrations
 
@@ -126,12 +133,13 @@ python migrate.py down
 ### View Data
 
 Use DB Browser for SQLite:
+
 ```powershell
 # Install
 winget install DB.Browser.for.SQLite
 
 # Open database
-& "C:\Program Files\DB Browser for SQLite\DB Browser for SQLite.exe" homeview_ai.db
+& "C:\Program Files\DB Browser for SQLite\DB Browser for SQLite.exe" homerview_ai.db
 ```
 
 ---
@@ -143,15 +151,15 @@ winget install DB.Browser.for.SQLite
 1. **Create PostgreSQL database**:
 
 ```sql
-CREATE DATABASE homeview_ai;
-CREATE USER homeview_user WITH PASSWORD 'secure_password';
-GRANT ALL PRIVILEGES ON DATABASE homeview_ai TO homeview_user;
+CREATE DATABASE homerview_ai;
+CREATE USER homerview_user WITH PASSWORD 'secure_password';
+GRANT ALL PRIVILEGES ON DATABASE homerview_ai TO homerview_user;
 ```
 
 2. **Configure environment**:
 
 ```bash
-export DATABASE_URL="postgresql://homeview_user:secure_password@localhost:5432/homeview_ai"
+export DATABASE_URL="postgresql://homerview_user:secure_password@localhost:5432/homerview_ai"
 ```
 
 3. **Run migrations**:
@@ -182,13 +190,15 @@ engine = create_engine(
 ### Backup & Restore
 
 **Backup**:
+
 ```bash
-pg_dump -U homeview_user -F c -b -v -f backup_$(date +%Y%m%d).dump homeview_ai
+pg_dump -U homerview_user -F c -b -v -f backup_$(date +%Y%m%d).dump homerview_ai
 ```
 
 **Restore**:
+
 ```bash
-pg_restore -U homeview_user -d homeview_ai -v backup_20251213.dump
+pg_restore -U homerview_user -d homerview_ai -v backup_20251213.dump
 ```
 
 ---
@@ -198,6 +208,7 @@ pg_restore -U homeview_user -d homeview_ai -v backup_20251213.dump
 ### Setup
 
 1. **Enable Firestore in Google Cloud Console**:
+
    - Navigate to Firestore → Create Database
    - Choose **Native mode**
    - Select region (us-central1)
@@ -215,12 +226,13 @@ $env:GOOGLE_APPLICATION_CREDENTIALS = "path\to\service-account-key.json"
 # backend/adk_config.py
 from google.cloud import firestore
 
-db = firestore.Client(project="homeview-ai-project")
+db = firestore.Client(project="homerview-ai-project")
 ```
 
 ### Collections
 
 #### `sessions`
+
 ADK workflow sessions.
 
 ```typescript
@@ -241,6 +253,7 @@ ADK workflow sessions.
 ```
 
 #### `approvals`
+
 HITL approval requests.
 
 ```typescript
@@ -342,6 +355,7 @@ python view_execution_log.py --session <session_id>
 ```
 
 Output:
+
 ```
 2025-12-13 10:30:15 | IntakeVisionAgent | analyze | {"dimensions": {...}}
 2025-12-13 10:30:18 | ComplianceLoopAgent | code_check | {"compliant": true}
@@ -358,6 +372,7 @@ python check_sessions.py --user <user_id>
 ```
 
 Output:
+
 ```
 Session: sess_abc123
 Status: completed
@@ -403,6 +418,7 @@ LIMIT 10;
 ```
 
 Look for:
+
 - **Seq Scan** → Add index
 - **High cost** → Simplify query or add indexes
 - **Slow execution time** → Optimize joins
@@ -416,10 +432,11 @@ Look for:
 **Cause**: Multiple processes accessing SQLite concurrently.
 
 **Solution**:
+
 ```python
 # backend/db_config.py
 engine = create_engine(
-    "sqlite:///./homeview_ai.db",
+    "sqlite:///./homerview_ai.db",
     connect_args={"check_same_thread": False, "timeout": 30}
 )
 ```
@@ -429,6 +446,7 @@ engine = create_engine(
 **Cause**: Connection pool exhausted.
 
 **Solution**:
+
 1. Increase `pool_size` and `max_overflow`
 2. Check for connection leaks (unclosed sessions)
 3. Increase PostgreSQL `max_connections`:
@@ -443,6 +461,7 @@ SELECT pg_reload_conf();
 **Cause**: Too many reads/writes.
 
 **Solution**:
+
 1. Use context caching to reduce Gemini API calls
 2. Batch Firestore operations:
 
@@ -469,12 +488,14 @@ batch.commit()  # Single network call
 ### Example: Secure Query
 
 **Bad** (SQL injection risk):
+
 ```python
 query = f"SELECT * FROM users WHERE email = '{email}'"
 cursor.execute(query)
 ```
 
 **Good** (parameterized):
+
 ```python
 from sqlalchemy import select
 stmt = select(User).where(User.email == email)

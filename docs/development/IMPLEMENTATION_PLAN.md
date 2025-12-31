@@ -18,11 +18,13 @@ This document provides a detailed implementation plan for integrating Interactio
 ### 1.1 Infrastructure Setup
 
 #### Task 1.1.1: API Access Validation
+
 **Owner**: Backend Team  
 **Duration**: 1 day  
 **Priority**: Critical
 
 **Technical Specs**:
+
 ```python
 # File: backend/tests/test_interactions_api_access.py
 
@@ -34,7 +36,7 @@ from google import genai
 async def test_interactions_api_availability():
     """Verify Interactions API endpoint is accessible"""
     client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
-    
+
     try:
         interaction = client.interactions.create(
             model="gemini-2.5-flash",
@@ -52,26 +54,28 @@ async def test_interactions_api_availability():
 async def test_interactions_api_usage_tracking():
     """Verify usage metrics are captured"""
     client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
-    
+
     interaction = client.interactions.create(
         model="gemini-2.5-flash",
         input="Calculate 2+2"
     )
-    
+
     usage = interaction.usage
     assert usage.total_tokens > 0
     assert usage.total_input_tokens > 0
     assert usage.total_output_tokens > 0
-    
+
     print(f"Usage: {usage.total_tokens} tokens")
     return usage
 ```
 
 **Dependencies**:
+
 - `google-genai>=1.55.0` (verify current version in `backend/requirements.txt`)
 - Valid Gemini API key with Interactions API beta access
 
 **Success Criteria**:
+
 - ✅ Test passes with HTTP 200 response
 - ✅ Usage metrics captured correctly
 - ✅ Response time < 3 seconds for simple query
@@ -81,11 +85,13 @@ async def test_interactions_api_usage_tracking():
 ---
 
 #### Task 1.1.2: Feature Flags Configuration
+
 **Owner**: DevOps/Backend  
 **Duration**: 0.5 days  
 **Priority**: Critical
 
 **Technical Specs**:
+
 ```python
 # File: backend/config/feature_flags.py
 
@@ -95,22 +101,22 @@ import os
 
 class FeatureFlags(BaseModel):
     """Centralized feature flag management"""
-    
+
     # Interactions API features
     enable_interactions_api: bool = False
     enable_code_execution: bool = False
     enable_structured_outputs: bool = False
     enable_background_execution: bool = False
     enable_server_side_state: bool = False
-    
+
     # Memory features
     enable_memory_features: bool = False
     enable_design_preferences: bool = False
     enable_home_profile: bool = False
-    
+
     # A/B testing
     interactions_api_traffic_percent: int = 0  # 0-100
-    
+
     @classmethod
     def from_env(cls) -> "FeatureFlags":
         """Load from environment variables"""
@@ -150,6 +156,7 @@ INTERACTIONS_API_TRAFFIC_PERCENT=0
 ```
 
 **Success Criteria**:
+
 - ✅ Feature flags load from environment
 - ✅ Default values are all `false` (safety)
 - ✅ Can toggle individual features independently
@@ -157,11 +164,13 @@ INTERACTIONS_API_TRAFFIC_PERCENT=0
 ---
 
 #### Task 1.1.3: Monitoring Setup
+
 **Owner**: Backend Team  
 **Duration**: 1 day  
 **Priority**: High
 
 **Technical Specs**:
+
 ```python
 # File: backend/services/interactions_metrics_service.py
 
@@ -172,7 +181,7 @@ from database.db_config import get_session
 
 class InteractionsMetricsService:
     """Track Interactions API usage, costs, and performance"""
-    
+
     @staticmethod
     async def log_interaction(
         interaction_id: str,
@@ -185,7 +194,7 @@ class InteractionsMetricsService:
     ):
         """
         Log interaction metrics to database.
-        
+
         Args:
             interaction_id: Unique interaction ID
             model: Model used (e.g., "gemini-2.5-flash")
@@ -196,17 +205,17 @@ class InteractionsMetricsService:
             error: Error message if failed
         """
         session = get_session()
-        
+
         # Calculate cost (example pricing as of Dec 2025)
         cost_per_1k_input = 0.000125  # $0.125 per 1M tokens
         cost_per_1k_output = 0.000375
         cost_per_1k_cached = 0.0000125  # 90% discount
-        
+
         input_cost = (usage.get("total_input_tokens", 0) / 1000) * cost_per_1k_input
         output_cost = (usage.get("total_output_tokens", 0) / 1000) * cost_per_1k_output
         cached_savings = (usage.get("total_cached_tokens", 0) / 1000) * (cost_per_1k_input - cost_per_1k_cached)
         total_cost = input_cost + output_cost - cached_savings
-        
+
         metric = InteractionsAPIMetric(
             interaction_id=interaction_id,
             model=model,
@@ -222,10 +231,10 @@ class InteractionsMetricsService:
             error_message=error,
             timestamp=datetime.now()
         )
-        
+
         session.add(metric)
         session.commit()
-        
+
         return metric
 ```
 
@@ -255,6 +264,7 @@ CREATE INDEX idx_interactions_metrics_success ON interactions_api_metrics(succes
 ```
 
 **Success Criteria**:
+
 - ✅ Metrics table created successfully
 - ✅ Cost calculation accurate within 1%
 - ✅ Logs captured for all interaction types
@@ -266,11 +276,13 @@ CREATE INDEX idx_interactions_metrics_success ON interactions_api_metrics(succes
 **Goal**: Replace LLM-approximated calculations with deterministic code execution
 
 #### Task 1.2.1: Create Interactions Service Wrapper
+
 **Owner**: Backend Team  
 **Duration**: 2 days  
 **Priority**: High
 
 **Technical Specs**:
+
 ```python
 # File: backend/services/interactions_service.py
 
@@ -285,11 +297,11 @@ logger = logging.getLogger(__name__)
 
 class InteractionsService:
     """Wrapper for Interactions API with fallback to generateContent"""
-    
+
     def __init__(self, gemini_client: genai.Client):
         self.client = gemini_client
         self.metrics_service = InteractionsMetricsService()
-    
+
     async def create_with_code_execution(
         self,
         prompt: str,
@@ -298,16 +310,16 @@ class InteractionsService:
     ) -> Dict[str, Any]:
         """
         Create interaction with code execution tool enabled.
-        
+
         Returns both the text response and executed code/results.
         """
         if not FEATURE_FLAGS.enable_code_execution:
             # Fallback to regular generateContent
             logger.info("Code execution disabled, using generateContent")
             return await self._fallback_generate_content(prompt, model, temperature)
-        
+
         start_time = time.time()
-        
+
         try:
             interaction = self.client.interactions.create(
                 model=model,
@@ -317,14 +329,14 @@ class InteractionsService:
                     "temperature": temperature,
                 }
             )
-            
+
             execution_time_ms = int((time.time() - start_time) * 1000)
-            
+
             # Extract results
             code_executed = None
             code_result = None
             final_text = None
-            
+
             for output in interaction.outputs:
                 if output.type == "function_call" and output.name == "code_execution":
                     code_executed = output.arguments.get("code", "")
@@ -332,7 +344,7 @@ class InteractionsService:
                     code_result = output.result
                 elif output.type == "text":
                     final_text = output.text
-            
+
             # Log metrics
             await self.metrics_service.log_interaction(
                 interaction_id=interaction.id,
@@ -347,7 +359,7 @@ class InteractionsService:
                 execution_time_ms=execution_time_ms,
                 success=True
             )
-            
+
             return {
                 "interaction_id": interaction.id,
                 "text": final_text,
@@ -356,7 +368,7 @@ class InteractionsService:
                 "usage": interaction.usage.__dict__,
                 "execution_time_ms": execution_time_ms
             }
-            
+
         except Exception as e:
             logger.error(f"Code execution failed: {e}, falling back")
             await self.metrics_service.log_interaction(
@@ -369,7 +381,7 @@ class InteractionsService:
                 error=str(e)
             )
             return await self._fallback_generate_content(prompt, model, temperature)
-    
+
     async def _fallback_generate_content(self, prompt, model, temperature):
         """Fallback to traditional generateContent if Interactions API fails"""
         response = await self.client.models.generate_content(
@@ -388,6 +400,7 @@ class InteractionsService:
 ```
 
 **Success Criteria**:
+
 - ✅ Code execution works for simple arithmetic (`Calculate 2+2`)
 - ✅ Fallback to generateContent when feature disabled
 - ✅ Metrics logged for both success and failure cases
@@ -395,11 +408,13 @@ class InteractionsService:
 ---
 
 #### Task 1.2.2: Update MaterialIntelligenceEngine
+
 **Owner**: Backend Team  
 **Duration**: 2 days  
 **Priority**: High
 
 **Technical Specs**:
+
 ```python
 # File: backend/services/material_intelligence_engine.py (update)
 
@@ -410,7 +425,7 @@ class MaterialIntelligenceEngine:
     def __init__(self, gemini_client):
         self.client = gemini_client
         self.interactions_service = InteractionsService(gemini_client)
-    
+
     async def calculate_material_quantities(
         self,
         room_dimensions: Dict[str, float],
@@ -418,15 +433,15 @@ class MaterialIntelligenceEngine:
     ) -> Dict[str, Any]:
         """
         Calculate precise material quantities using code execution.
-        
+
         Args:
             room_dimensions: {width_m, length_m, ceiling_height_m}
             material_specs: {tile_size_m, waste_factor, coverage_rate}
-        
+
         Returns:
             {quantity, unit, calculation_method, code_used, accuracy}
         """
-        
+
         # Build calculation prompt
         prompt = f"""
 Calculate the exact material quantities needed:
@@ -448,12 +463,12 @@ Calculate:
 
 Write Python code to perform these calculations with precision.
 """
-        
+
         result = await self.interactions_service.create_with_code_execution(
             prompt=prompt,
             temperature=0.1  # Low temperature for deterministic math
         )
-        
+
         if result["code_executed"]:
             # Code execution path (high accuracy)
             return {
@@ -474,7 +489,7 @@ Write Python code to perform these calculations with precision.
                 "accuracy": "medium",
                 "interaction_id": None
             }
-    
+
     def _extract_quantity_from_code_result(self, code_result: str) -> float:
         """Parse code execution result to extract quantity"""
         # Implementation depends on code output format
@@ -482,7 +497,7 @@ Write Python code to perform these calculations with precision.
         import re
         match = re.search(r'(\d+\.?\d*)', str(code_result))
         return float(match.group(1)) if match else 0.0
-    
+
     def _extract_quantity_from_text(self, text: str) -> float:
         """Parse LLM text response (less reliable)"""
         import re
@@ -491,6 +506,7 @@ Write Python code to perform these calculations with precision.
 ```
 
 **Testing**:
+
 ```python
 # File: backend/tests/test_material_intelligence_code_exec.py
 
@@ -501,18 +517,18 @@ from services.material_intelligence_engine import MaterialIntelligenceEngine
 async def test_code_execution_accuracy():
     """Verify code execution produces accurate results"""
     engine = MaterialIntelligenceEngine(gemini_client)
-    
+
     # Test case: 4m × 3m room, 0.3048m tiles (12"), 10% waste
     result = await engine.calculate_material_quantities(
         room_dimensions={"width_m": 4.0, "length_m": 3.0},
         material_specs={"tile_size_m": 0.3048, "waste_factor": 0.10}
     )
-    
+
     # Expected: floor_area = 12 m²
     # Tile area = 0.3048² = 0.0929 m²
     # Tiles needed = 12 / 0.0929 = 129.2 tiles
     # With 10% waste = 142.1 tiles
-    
+
     assert result["calculation_method"] == "code_execution"
     assert 140 <= result["quantity"] <= 145  # Allow small variance
     assert result["accuracy"] == "high"
@@ -523,20 +539,21 @@ async def test_fallback_when_feature_disabled():
     # Temporarily disable feature
     original_value = FEATURE_FLAGS.enable_code_execution
     FEATURE_FLAGS.enable_code_execution = False
-    
+
     engine = MaterialIntelligenceEngine(gemini_client)
     result = await engine.calculate_material_quantities(
         room_dimensions={"width_m": 4.0, "length_m": 3.0},
         material_specs={}
     )
-    
+
     assert result["calculation_method"] == "llm_estimation"
-    
+
     # Restore flag
     FEATURE_FLAGS.enable_code_execution = original_value
 ```
 
 **Success Criteria**:
+
 - ✅ Code execution produces results within 1% of expected value
 - ✅ 100% of test cases pass with code execution enabled
 - ✅ Fallback works when feature disabled
@@ -547,11 +564,13 @@ async def test_fallback_when_feature_disabled():
 ### 1.3 Feature: Structured Output Schemas
 
 #### Task 1.3.1: Define Pydantic Models for Structured Outputs
+
 **Owner**: Backend Team  
 **Duration**: 1 day  
 **Priority**: High
 
 **Technical Specs**:
+
 ```python
 # File: backend/models/structured_outputs.py
 
@@ -611,6 +630,7 @@ class RoomDimensions(BaseModel):
 ```
 
 **Success Criteria**:
+
 - ✅ All schemas valid Pydantic models
 - ✅ JSON schema generation works (`model_json_schema()`)
 - ✅ Validation catches invalid data
@@ -618,11 +638,13 @@ class RoomDimensions(BaseModel):
 ---
 
 #### Task 1.3.2: Update IntakeVisionAgent to Use Structured Outputs
+
 **Owner**: Backend Team  
 **Duration**: 2 days  
 **Priority**: High
 
 **Technical Specs**:
+
 ```python
 # File: backend/adk_agents/intake_vision_agent.py (update)
 
@@ -634,7 +656,7 @@ class IntakeVisionAgent:
         self.client = gemini_client
         self.interactions_service = InteractionsService(gemini_client)
         # ... existing init code
-    
+
     async def _detect_hazards_structured(
         self,
         image_bytes: bytes,
@@ -642,17 +664,17 @@ class IntakeVisionAgent:
     ) -> HazardDetectionResponse:
         """
         Detect hazards using structured output schema.
-        
+
         Returns guaranteed-valid HazardDetectionResponse.
         """
         if not FEATURE_FLAGS.enable_structured_outputs:
             # Fallback to old text parsing
             return await self._detect_hazards_legacy(image_bytes, project_type)
-        
+
         prompt = PROMPTS.intake_vision.hazard_detection.format(
             project_type=project_type
         )
-        
+
         interaction = self.client.interactions.create(
             model="gemini-2.5-flash",
             input=[
@@ -662,7 +684,7 @@ class IntakeVisionAgent:
             response_format=HazardDetectionResponse.model_json_schema(),
             generation_config={"temperature": 0.2}
         )
-        
+
         # Parse JSON output into Pydantic model
         try:
             hazards = HazardDetectionResponse.model_validate_json(
@@ -677,6 +699,7 @@ class IntakeVisionAgent:
 ```
 
 **Testing**:
+
 ```python
 # File: backend/tests/test_structured_hazard_detection.py
 
@@ -684,20 +707,20 @@ class IntakeVisionAgent:
 async def test_structured_hazard_output():
     """Verify structured hazard detection returns valid schema"""
     agent = IntakeVisionAgent(gemini_client)
-    
+
     with open("tests/fixtures/kitchen_asbestos.jpg", "rb") as f:
         image_bytes = f.read()
-    
+
     result = await agent._detect_hazards_structured(
         image_bytes=image_bytes,
         project_type="kitchen"
     )
-    
+
     # Pydantic validation ensures all required fields present
     assert isinstance(result, HazardDetectionResponse)
     assert result.total_hazards >= 0
     assert all(isinstance(h, SafetyHazard) for h in result.hazards)
-    
+
     # Check severity enum validation
     if result.hazards:
         assert result.hazards[0].severity in ["CRITICAL", "HIGH", "MODERATE", "LOW"]
@@ -706,12 +729,12 @@ async def test_structured_hazard_output():
 async def test_structured_output_reduces_parsing_errors():
     """
     Compare error rate: structured vs. text parsing.
-    
+
     Run 100 analyses, measure success rate.
     """
     agent = IntakeVisionAgent(gemini_client)
     test_images = load_test_images(count=100)
-    
+
     # Enable structured outputs
     FEATURE_FLAGS.enable_structured_outputs = True
     structured_errors = 0
@@ -720,7 +743,7 @@ async def test_structured_output_reduces_parsing_errors():
             await agent._detect_hazards_structured(img, "kitchen")
         except Exception:
             structured_errors += 1
-    
+
     # Disable for comparison
     FEATURE_FLAGS.enable_structured_outputs = False
     text_parsing_errors = 0
@@ -729,13 +752,14 @@ async def test_structured_output_reduces_parsing_errors():
             await agent._detect_hazards_legacy(img, "kitchen")
         except Exception:
             text_parsing_errors += 1
-    
+
     # Expect structured to have <1% errors vs. ~5% for text parsing
     assert structured_errors < 2  # <2% error rate
     assert text_parsing_errors > structured_errors  # Measurable improvement
 ```
 
 **Success Criteria**:
+
 - ✅ 100% valid JSON output (Pydantic validation passes)
 - ✅ Error rate < 1% (down from ~5% with text parsing)
 - ✅ Execution time comparable to current approach (±10%)
@@ -749,11 +773,13 @@ async def test_structured_output_reduces_parsing_errors():
 ### 2.1 Background Execution for ComplianceLoopAgent
 
 #### Task 2.1.1: Create Background Job API
+
 **Owner**: Backend Team  
 **Duration**: 3 days  
 **Priority**: Medium
 
 **Technical Specs**:
+
 ```python
 # File: backend/api/compliance_jobs.py
 
@@ -795,30 +821,30 @@ async def start_compliance_job(
 ):
     """
     Start background compliance checking.
-    
+
     Returns immediately with job_id for polling.
     """
     if not FEATURE_FLAGS.enable_background_execution:
         raise HTTPException(400, "Background execution not enabled")
-    
+
     interactions_service = InteractionsService(gemini_client)
-    
+
     # Build compliance prompt
     prompt = f"""
     Check building code compliance for {request.project_type} renovation in {request.location}.
-    
+
     Dimensions: {request.dimensions}
-    
+
     Required checks:
     1. Electrical code requirements
     2. Plumbing code requirements
     3. Structural requirements
     4. Ventilation requirements
     5. Safety requirements
-    
+
     For each, provide code citation and compliance status.
     """
-    
+
     # Start background interaction
     interaction = interactions_service.client.interactions.create(
         model="gemini-2.5-flash",
@@ -826,7 +852,7 @@ async def start_compliance_job(
         tools=[{"type": "google_search"}],  # Enable grounding
         background=True
     )
-    
+
     # Store job metadata
     _job_store[interaction.id] = {
         "job_id": interaction.id,
@@ -835,10 +861,10 @@ async def start_compliance_job(
         "created_at": datetime.now().isoformat(),
         "estimated_duration_sec": 90
     }
-    
+
     # Schedule polling task
     background_tasks.add_task(_poll_compliance_job, interaction.id)
-    
+
     return ComplianceJobResponse(
         job_id=interaction.id,
         status="running",
@@ -851,14 +877,14 @@ async def get_compliance_job_status(job_id: str):
     """Poll job status"""
     if job_id not in _job_store:
         raise HTTPException(404, "Job not found")
-    
+
     job = _job_store[job_id]
-    
+
     # Check if completed
     if job["status"] == "running":
         interactions_service = InteractionsService(gemini_client)
         interaction = interactions_service.client.interactions.get(job_id)
-        
+
         if interaction.status == "completed":
             job["status"] = "completed"
             job["results"] = {
@@ -867,7 +893,7 @@ async def get_compliance_job_status(job_id: str):
         elif interaction.status == "failed":
             job["status"] = "failed"
             job["error"] = interaction.error
-    
+
     return ComplianceJobStatus(
         job_id=job_id,
         status=job["status"],
@@ -882,17 +908,18 @@ async def _poll_compliance_job(job_id: str):
     max_wait = 300  # 5 minutes
     poll_interval = 10  # 10 seconds
     elapsed = 0
-    
+
     while elapsed < max_wait:
         await asyncio.sleep(poll_interval)
         elapsed += poll_interval
-        
+
         job = _job_store.get(job_id)
         if job and job["status"] in ["completed", "failed"]:
             break
 ```
 
 **Frontend Integration**:
+
 ```typescript
 // File: frontend/src/hooks/useComplianceJob.ts
 
@@ -900,29 +927,29 @@ export function useComplianceJob() {
   const [jobId, setJobId] = useState<string | null>(null);
   const [status, setStatus] = useState<string>("idle");
   const [results, setResults] = useState<any>(null);
-  
+
   const startJob = async (projectData: any) => {
     const response = await fetch("/api/v1/compliance/jobs/start", {
       method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify(projectData)
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(projectData),
     });
-    
+
     const data = await response.json();
     setJobId(data.job_id);
     setStatus("running");
-    
+
     // Start polling
     pollJob(data.job_id);
   };
-  
+
   const pollJob = async (id: string) => {
     const interval = setInterval(async () => {
       const response = await fetch(`/api/v1/compliance/jobs/${id}`);
       const data = await response.json();
-      
+
       setStatus(data.status);
-      
+
       if (data.status === "completed") {
         setResults(data.results);
         clearInterval(interval);
@@ -931,12 +958,13 @@ export function useComplianceJob() {
       }
     }, 5000); // Poll every 5 seconds
   };
-  
-  return {startJob, status, results};
+
+  return { startJob, status, results };
 }
 ```
 
 **Success Criteria**:
+
 - ✅ Jobs complete without timeout (tested up to 5 minutes)
 - ✅ Frontend polling UX smooth (progress updates every 5s)
 - ✅ Results identical to synchronous approach
@@ -945,7 +973,7 @@ export function useComplianceJob() {
 
 ### 2.2 Server-Side State for Design Studio
 
-*(Similar detailed structure for Design Studio server-side state, memory features, etc.)*
+_(Similar detailed structure for Design Studio server-side state, memory features, etc.)_
 
 ---
 
@@ -953,24 +981,27 @@ export function useComplianceJob() {
 
 ### 3.1 Design Preferences Storage
 
-*(Detailed implementation for Firestore-based memory, user preferences API, etc.)*
+_(Detailed implementation for Firestore-based memory, user preferences API, etc.)_
 
 ---
 
 ## Success Metrics
 
 ### Phase 1 Targets
+
 - **Code Execution Accuracy**: 99%+ within 1% of expected value
 - **Structured Output Errors**: <1% (down from ~5%)
 - **Implementation Time**: 2 weeks actual vs. 2 weeks planned
 - **Cost Impact**: Neutral (same API calls, better results)
 
 ### Phase 2 Targets
+
 - **Timeout Reduction**: 0 timeouts on compliance jobs (down from ~10%)
 - **User Satisfaction**: >80% prefer background execution UX
 - **Performance**: Background jobs complete 20% faster (parallel work)
 
 ### Phase 3 Targets
+
 - **Memory Adoption**: 50%+ users opt-in to preference storage
 - **Return User Engagement**: 30% increase in multi-session projects
 - **Privacy Compliance**: 100% GDPR-compliant (user export/delete)
@@ -980,11 +1011,13 @@ export function useComplianceJob() {
 ## Risk Mitigation
 
 ### Technical Risks
+
 1. **Beta API instability**: Feature flags + fallback paths
 2. **Cost overruns**: Per-feature budget caps + alerts
 3. **Performance regression**: A/B testing before full rollout
 
 ### Organizational Risks
+
 1. **Scope creep**: Stick to 3-phase plan, defer MCP to Phase 4
 2. **Resource constraints**: Prioritize P1 features only if behind schedule
 
@@ -993,6 +1026,7 @@ export function useComplianceJob() {
 ## Rollback Procedures
 
 ### Emergency Rollback (All Features)
+
 ```bash
 # Set all feature flags to false
 export ENABLE_INTERACTIONS_API=false
@@ -1002,10 +1036,11 @@ export ENABLE_BACKGROUND_EXECUTION=false
 export ENABLE_MEMORY_FEATURES=false
 
 # Restart backend
-pm2 restart homeview-backend
+pm2 restart homerview-backend
 ```
 
 ### Gradual Rollback (Per Feature)
+
 ```python
 # Reduce traffic percentage
 INTERACTIONS_API_TRAFFIC_PERCENT=10  # From 50% to 10%
@@ -1036,4 +1071,4 @@ redis>=5.0.0  # For job queue (Phase 2)
 
 **Document Maintained By**: Engineering Team  
 **Next Review**: Weekly during implementation, Monthly after completion  
-**Contact**: engineering@homeview.ai
+**Contact**: engineering@homerview.ai

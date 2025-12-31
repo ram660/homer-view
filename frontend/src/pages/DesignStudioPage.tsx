@@ -66,7 +66,7 @@ function DesignStudioPageContent() {
       // Build form data
       const formData = new FormData();
       formData.append('original_image', uploadedFile);
-      
+
       // Add reference images if any
       referencePreviews.forEach((preview, index) => {
         if (preview) {
@@ -76,10 +76,10 @@ function DesignStudioPageContent() {
       });
 
       // Build prompt combining custom prompt and style
-      const fullPrompt = customPrompt 
-        ? `${customPrompt}. Style: ${selectedStyle}` 
+      const fullPrompt = customPrompt
+        ? `${customPrompt}. Style: ${selectedStyle}`
         : `Transform this room to ${selectedStyle} style`;
-      
+
       formData.append('prompt', fullPrompt);
       formData.append('creativity', '0.7');
 
@@ -116,8 +116,8 @@ function DesignStudioPageContent() {
             diy_total: costData.total_project_cost || 0,
             pro_total: (costData.total_project_cost || 0) + (costData.labor_cost || 0),
             savings: costData.labor_cost || 0,
-            savings_percent: costData.labor_cost 
-              ? Math.round((costData.labor_cost / ((costData.total_project_cost || 0) + (costData.labor_cost || 0))) * 100) 
+            savings_percent: costData.labor_cost
+              ? Math.round((costData.labor_cost / ((costData.total_project_cost || 0) + (costData.labor_cost || 0))) * 100)
               : 0
           });
         }
@@ -162,7 +162,7 @@ function DesignStudioPageContent() {
 
       setProgress(100);
       setStage('Complete!');
-      
+
       // Reset progress after a delay
       setTimeout(() => {
         setProgress(0);
@@ -196,20 +196,20 @@ function DesignStudioPageContent() {
   return (
     <AppShell>
       {/* Header */}
-      <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white py-6 px-8">
+      <div className="bg-gradient-brand text-white py-6 px-8">
         <div className="w-full flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Wand2 className="w-8 h-8" />
             <div>
               <h1 className="text-2xl font-bold">Design Studio</h1>
-              <p className="text-sm text-blue-100">AI-Powered Home Transformation</p>
+              <p className="text-sm text-white/80">AI-Powered Home Transformation</p>
             </div>
           </div>
           <div className="flex gap-2">
             <button className="px-4 py-2 bg-white/20 hover:bg-white/30 rounded-lg text-sm font-medium transition-colors">
               Save Project
             </button>
-            <button className="px-4 py-2 bg-white text-blue-600 hover:bg-blue-50 rounded-lg text-sm font-medium transition-colors">
+            <button className="px-4 py-2 bg-white text-primary-600 hover:bg-primary-50 rounded-lg text-sm font-medium transition-colors">
               Export to Guide
             </button>
           </div>
@@ -220,7 +220,7 @@ function DesignStudioPageContent() {
       {/* 3-Panel Layout - Flexible Page Scroll */}
       <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          
+
           {/* Left Panel - Canvas Control */}
           <div className="lg:col-span-4 xl:col-span-3 space-y-6">
             <CanvasControl
@@ -238,7 +238,7 @@ function DesignStudioPageContent() {
               onTransform={handleTransform}
             />
           </div>
-          
+
           {/* Center Panel - Transformation Canvas */}
           <div className="lg:col-span-8 xl:col-span-6 space-y-6">
             <div className="min-h-[600px]">
@@ -252,7 +252,7 @@ function DesignStudioPageContent() {
               />
             </div>
           </div>
-          
+
           {/* Right Panel - Insights */}
           <div className="lg:col-span-12 xl:col-span-3 space-y-6">
             <InsightsPanel

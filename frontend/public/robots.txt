@@ -1,0 +1,16 @@
+# HomeView AI - Robots.txt
+# Allow all search engines to crawl the site
+
+User-agent: *
+Allow: /
+
+# Sitemap location
+Sitemap: https://homerview.ai/sitemap.xml
+
+# Crawl-delay (optional, helps prevent server overload)
+Crawl-delay: 1
+
+# Disallow specific paths (if needed in the future)
+# Disallow: /api/
+# Disallow: /admin/
+

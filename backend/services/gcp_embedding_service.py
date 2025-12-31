@@ -194,7 +194,7 @@ async def example_usage():
     
     # Initialize service
     service = VertexEmbeddingService(
-        project_id="homeview-ai-prod",
+        project_id="homerview-ai-prod",
         location="us-central1"
     )
     

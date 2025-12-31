@@ -34,6 +34,10 @@ from services.youtube_helper import add_cost_estimator_videos
 from utils.json_parser import extract_json_from_response
 from utils.gemini_generate_config import build_generate_config
 
+# 🔥 PHASE 5: Unified Prompt Architecture Integration
+from services.prompt_engine import select_prompter
+from models.prompt_parameters import PromptParameters
+
 logger = logging.getLogger(__name__)
 
 # Feature flag for gradual rollout
@@ -54,12 +58,14 @@ class CostEstimatorService(BaseWorkflowService):
         project_scope: Optional[str] = None,
         custom_prompt: Optional[str] = None,
         include_visuals: bool = True,
-        progress_callback: Optional[callable] = None
+        progress_callback: Optional[callable] = None,
+        prompt_parameters: Optional[PromptParameters] = None  # 🔥 NEW: Unified prompt architecture
     ) -> Dict[str, Any]:
         """
         Estimate comprehensive project costs.
         
         **Enhanced with parallel execution** for 30-50% faster results.
+        **Enhanced with unified prompt architecture** for budget-aware, skill-aware cost estimation.
         
         Args:
             project_description: Description of the DIY project
@@ -68,13 +74,28 @@ class CostEstimatorService(BaseWorkflowService):
             custom_prompt: Optional custom user instructions/preferences
             include_visuals: Whether to generate AI-powered visual aids (default: True)
             progress_callback: Optional callback(message, percent) for progress updates
+            prompt_parameters: Optional PromptParameters for context-aware estimation
 
         Returns:
             Cost estimate report with comprehensive breakdowns
         """
         try:
+            # 🔥 AUTO-DETECT: Extract context if not provided
+            if prompt_parameters is None:
+                logger.info("🔍 Auto-detecting project context...")
+                context = {
+                    "has_images": bool(image_bytes_list),
+                    "image_count": len(image_bytes_list) if image_bytes_list else 0,
+                    "project_scope": project_scope
+                }
+                prompter, prompt_parameters = select_prompter(project_description, context=context)
+                logger.info(f"✅ Detected: category={prompt_parameters.detected_category}, budget={prompt_parameters.budget_tier}, skill={prompt_parameters.skill_level}")
+            
             num_images = len(image_bytes_list) if image_bytes_list else 0
             logger.info(f"💰 Estimating costs for: {project_description[:100]}... ({num_images} images)")
+            logger.info(f"   Budget tier: {prompt_parameters.budget_tier}")
+            logger.info(f"   Skill level: {prompt_parameters.skill_level}")
+            logger.info(f"   Category: {prompt_parameters.detected_category}")
             
             if custom_prompt:
                 logger.info(f"📝 Custom requirements provided: {custom_prompt[:100]}...")
@@ -100,7 +121,8 @@ class CostEstimatorService(BaseWorkflowService):
                     project_scope=project_scope,
                     image_bytes_list=image_bytes_list,
                     include_visuals=include_visuals,
-                    progress_callback=progress_callback
+                    progress_callback=progress_callback,
+                    prompt_parameters=prompt_parameters  # 🔥 Pass parameters
                 )
             else:
                 logger.info("🐌 Using SEQUENTIAL execution strategy (legacy)")
@@ -109,7 +131,8 @@ class CostEstimatorService(BaseWorkflowService):
                     images=images,
                     project_scope=project_scope,
                     image_bytes_list=image_bytes_list,
-                    include_visuals=include_visuals
+                    include_visuals=include_visuals,
+                    prompt_parameters=prompt_parameters  # 🔥 Pass parameters
                 )
 
             logger.info("✅ Cost estimation completed")
@@ -126,7 +149,8 @@ class CostEstimatorService(BaseWorkflowService):
         project_scope: Optional[str],
         image_bytes_list: Optional[List[bytes]],
         include_visuals: bool,
-        progress_callback: Optional[callable]
+        progress_callback: Optional[callable],
+        prompt_parameters: Optional[PromptParameters] = None  # 🔥 NEW
     ) -> Dict[str, Any]:
         """
         Execute cost estimation with PARALLEL execution (NEW).
@@ -206,7 +230,11 @@ class CostEstimatorService(BaseWorkflowService):
             "cost_scenarios": results.get("scenarios", {}),
             "timeline_estimate": results.get("timeline", {}),
             "project_description": project_description,
-            "execution_mode": "parallel"  # Tag for analytics
+            "execution_mode": "parallel",  # Tag for analytics
+            # 🔥 Include detected context for frontend display
+            "detected_category": prompt_parameters.detected_category if prompt_parameters else None,
+            "budget_tier": prompt_parameters.budget_tier if prompt_parameters else None,
+            "skill_level": prompt_parameters.skill_level if prompt_parameters else None
         }
         
         # Add YouTube cost estimation tutorial videos
@@ -231,7 +259,8 @@ class CostEstimatorService(BaseWorkflowService):
         images: List,
         project_scope: Optional[str],
         image_bytes_list: Optional[List[bytes]],
-        include_visuals: bool
+        include_visuals: bool,
+        prompt_parameters: Optional[PromptParameters] = None  # 🔥 NEW
     ) -> Dict[str, Any]:
         """
         Execute cost estimation with SEQUENTIAL execution (LEGACY).
@@ -300,7 +329,11 @@ class CostEstimatorService(BaseWorkflowService):
             "cost_scenarios": cost_scenarios,
             "timeline_estimate": timeline_estimate,
             "project_description": project_description,
-            "execution_mode": "sequential"  # Tag for analytics
+            "execution_mode": "sequential",  # Tag for analytics
+            # 🔥 Include detected context for frontend display
+            "detected_category": prompt_parameters.detected_category if prompt_parameters else None,
+            "budget_tier": prompt_parameters.budget_tier if prompt_parameters else None,
+            "skill_level": prompt_parameters.skill_level if prompt_parameters else None
         }
 
         # Step 8: Generate visual aids

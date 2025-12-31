@@ -3,61 +3,77 @@ Negative Prompts Library
 Quality control filters to prevent common AI hallucinations
 """
 
-from typing import List, Dict
-from models.prompt_models import PromptMode
+from typing import List
 
 
-def get_negative_prompts(mode: PromptMode, category: str = "general") -> List[str]:
+def get_negative_prompts(mode, category: str = "general") -> List[str]:
     """
     Get mode-specific negative prompts to filter unwanted artifacts.
     
     Args:
-        mode: Prompt generation mode
+        mode: Prompt generation mode (PromptMode enum or string)
         category: Specific category for additional filters
         
     Returns:
         List of negative prompt strings
     """
     
+    # Convert to string if needed
+    if isinstance(mode, str):
+        mode_str = mode
+    else:
+        mode_str = mode.value if hasattr(mode, 'value') else str(mode)
+    
     # Universal negative prompts (apply to all modes)
     universal = [
         "blurry", "low resolution", "jpeg artifacts", "poorly rendered",
-        "distorted", "warped", "deformed", "malformed"
+        "distorted", "warped", "deformed", "malformed",
+        "people in image", "human faces", "marketing logos",
+        "brand watermarks", "advertisements", "text overlays"
     ]
     
     # Mode-specific negative prompts
     mode_specific = {
-        PromptMode.DIY_ASSEMBLY: [
+        "diy_assembly": [
             "extra screws", "duplicate parts", "floating objects",
             "inconsistent tools", "morphing parts", "changing colors",
-            "biological matter", "skin texture" , "extra fingers",
+            "biological matter", "skin texture", "extra fingers",
             "depth of field blur", "bokeh", "artistic blur"
         ],
-        PromptMode.RENOVATION: [
+        "renovation": [
             "distorted walls", "warped windows", "melting furniture",
             "disappearing corners", "floating objects", "inconsistent lighting",
             "changing room dimensions", "moved furniture", "altered architecture"
         ],
-        PromptMode.TECHNICAL_REPAIR: [
+        "technical_repair": [
             "incorrect wiring colors", "missing ground wire", "ghost parts",
             "extra connections", "floating wires", "inconsistent fasteners",
             "wrong tool type", "mismatched components"
         ],
-        PromptMode.LANDSCAPING: [
+        "landscaping": [
             "impossible plants", "wrong season", "artificial colors",
             "plastic plants", "cartoon style", "non-botanical",
             "floating plants", "unrealistic growth"
         ]
     }
     
-    # Category-specific additions
+    # Category-specific additions (including NEW categories)
     category_specific = {
         "electrical": [
             "missing safety labels", "unmarked voltage", "unclear polarity",
-            "exposed connections"
+            "exposed connections", "incorrect wire colors"
         ],
         "plumbing": [
-            "incorrect pipe materials", "missing seals", "wrong fittings"
+            "incorrect pipe materials", "missing seals", "wrong fittings",
+            "cartoonish pipes", "unrealistic water flow", "missing shut-offs"
+        ],
+        "hvac": [
+            "incorrect wire colors", "unrealistic airflow", "missing components",
+            "wrong duct sizing", "cartoon-style equipment"
+        ],
+        "validation": [
+            "vague annotations", "unclear markers", "missing severity indicators",
+            "confusing labels", "overly technical jargon"
         ],
         "furniture": [
             "unstable joints", "missing hardware", "incomplete assembly"
@@ -69,7 +85,7 @@ def get_negative_prompts(mode: PromptMode, category: str = "general") -> List[st
     
     # Compile final list
     negatives = universal.copy()
-    negatives.extend(mode_specific.get(mode, []))
+    negatives.extend(mode_specific.get(mode_str, []))
     
     if category in category_specific:
         negatives.extend(category_specific[category])

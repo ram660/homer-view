@@ -1,27 +1,69 @@
 # HomeView AI
 
-> **AI-Powered Renovation Planning with Google ADK Agents**
+> **Empowering Every Person to Transform Their Home with Complete Confidence**
 
-Transform your space with intelligent design recommendations, accurate cost estimates, and actionable renovation plans.
+**AI-Powered Home Improvement** | Gemini 2.0 Flash + Nano Banana Image Generation
+
+---
+
+## 🌟 Our Mission
+
+> _"Turn **complexity into clarity**, **fear into excitement**, and **vision into reality**."_
+
+HomeView AI eliminates the four barriers that block homeowners from confidently tackling home projects:
+
+- ❌ **Knowledge Barrier**: "I don't even know what to Google"
+- ❌ **Trust Barrier**: Conflicting advice from YouTube, Reddit, forums
+- ❌ **Cost Barrier**: $100-150 contractor diagnosis fees
+- ❌ **Time Barrier**: Days waiting for forum responses
+
+**Our Solution**: Instant AI-powered diagnosis, single trusted answers, and complete project clarity—all in 5 minutes instead of 5-10 hours of research.
 
 ---
 
 ## 🎯 What is HomeView AI?
 
-HomeView AI combines computer vision, agentic workflows, and real-time data grounding to help homeowners and contractors plan renovations with confidence.
+HomeView AI is an **AI-powered platform** that helps homeowners **see, understand, and transform** their homes with complete confidence.
 
-**Core Features**:
-- 🎨 **Design Studio**: Transform room photos with AI-generated visualizations
-- 📐 **Smart Analysis**: Extract dimensions, detect materials, identify hazards
-- 📋 **Cost Estimation**: Accurate material lists with retailer pricing
-- ✅ **Code Compliance**: Real-time building code validation (Google Search grounding)
-- 🛒 **Smart Sourcing**: Multi-vendor price comparison with purchase assistance
+### The Three Pillars
+
+**1. SEE** - Visualize What's Possible
+
+- 🎨 **Nano Banana Image Generation**: Photorealistic renovation visualizations
+- See your project before spending a dime
+
+**2. UNDERSTAND** - Get Intelligent Analysis
+
+- 🧠 **Gemini 2.0 Flash**: Advanced multimodal AI for instant diagnosis
+- 📐 **Smart Analysis**: Dimensions, materials, code compliance
+- 💰 **Cost Estimation**: Real pricing, precise material lists
+
+**3. TRANSFORM** - Execute with Confidence
+
+- ✅ **8 AI Workflows**: Complete home improvement toolkit
+- 🛒 **Smart Sourcing**: Multi-vendor price comparison
+- 📊 **DIY Ratings**: Know when to DIY vs. hire a pro
+
+---
+
+## 🛠️ The 8 AI Workflows
+
+Your complete platform for home transformation:
+
+1. **Material Calculator** - Eliminate waste with precise calculations
+2. **Design Studio** - AI-generated visualizations (Nano Banana)
+3. **Cost Estimator** - Budget with confidence, real pricing
+4. **Code Checker** - Stay compliant, avoid costly mistakes
+5. **DIY Rater** - Match projects to your skill level
+6. **Smart Sourcing** - Find best prices across retailers
+7. **Buyer Report** - Evaluate properties with AI insights
+8. **Space Filler** - Transform empty spaces
 
 ---
 
 ## 🏗️ Architecture
 
-Built on **Google Agent Development Kit (ADK)** with a hub-and-spoke agent pattern:
+Built with **Google Gemini and Nano Banana** with a hub-and-spoke agent pattern:
 
 ```
 ┌─────────────────────────────────────────┐
@@ -48,7 +90,8 @@ Built on **Google Agent Development Kit (ADK)** with a hub-and-spoke agent patte
 └──────┘└────────┘└────────┘└─────────┘
 ```
 
-**ADK Features Used**:
+**AI Features**:
+
 - ✅ Multimodal Input (text + images)
 - ✅ Google Search Grounding (zero hallucinations)
 - ✅ Context Caching (97% cost reduction)
@@ -73,6 +116,7 @@ This starts both backend (port 8000) and frontend (port 3000).
 ### Manual Setup
 
 #### Prerequisites
+
 - Python 3.11+
 - Node.js 18+
 - Google Cloud account with Gemini API access
@@ -110,6 +154,7 @@ npm run dev
 ```
 
 **Access**:
+
 - Frontend: http://localhost:3000
 - API Docs: http://localhost:8000/docs
 - Design Studio: http://localhost:3000/design-studio
@@ -135,18 +180,19 @@ Upload room photos and get detailed AI analysis:
 
 ```typescript
 // 1. Use the hook
-import { useComprehensiveAnalysis } from './hooks/useComprehensiveAnalysis';
+import { useComprehensiveAnalysis } from "./hooks/useComprehensiveAnalysis";
 
 const { analyze, analysis, isLoading } = useComprehensiveAnalysis();
 
 // 2. Call API
-await analyze(images, { room_type: 'kitchen' });
+await analyze(images, { room_type: "kitchen" });
 
 // 3. Display results
-<ComprehensiveAnalysisView analysis={analysis} />
+<ComprehensiveAnalysisView analysis={analysis} />;
 ```
 
 **Features**:
+
 - Type-safe TypeScript integration
 - React hook with loading states
 - Beautiful UI components
@@ -163,27 +209,27 @@ See **[FRONTEND_INTEGRATION_COMPLETE.md](FRONTEND_INTEGRATION_COMPLETE.md)** for
 
 ### ⭐ NEW: Unified Intelligence System
 
-| Document | Description |
-|----------|-------------|
+| Document                                                 | Description                                       |
+| -------------------------------------------------------- | ------------------------------------------------- |
 | **[UNIFIED_SYSTEM_README.md](UNIFIED_SYSTEM_README.md)** | **Complete system documentation (100% complete)** |
-| **[DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md)** | **Local, Docker, Google Cloud Run deployment** |
-| **[API_EXAMPLES.md](API_EXAMPLES.md)** | **Real-world usage examples, Python client** |
+| **[DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md)**           | **Local, Docker, Google Cloud Run deployment**    |
+| **[API_EXAMPLES.md](API_EXAMPLES.md)**                   | **Real-world usage examples, Python client**      |
 
 ### Essential Guides
 
-| Document | Description |
-|----------|-------------|
-| **[QUICKSTART.md](QUICKSTART.md)** | 5-minute setup guide |
-| **[FRONTEND_INTEGRATION_COMPLETE.md](FRONTEND_INTEGRATION_COMPLETE.md)** | Frontend integration guide (500+ fields) |
-| **[FRONTEND_INTEGRATION_QUICK_REF.md](FRONTEND_INTEGRATION_QUICK_REF.md)** | Quick reference for developers |
-| **[docs/DESIGN_STUDIO.md](docs/DESIGN_STUDIO.md)** | Complete Design Studio guide (features, API, usage) |
-| **[docs/API_REFERENCE.md](docs/API_REFERENCE.md)** | All API endpoints with examples |
-| **[docs/ADK_AGENTS.md](docs/ADK_AGENTS.md)** | Agent architecture and workflows |
-| **[docs/LOCAL_DEVELOPMENT.md](docs/LOCAL_DEVELOPMENT.md)** | Local dev setup and tips |
-| **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)** | Production deployment guide |
-| **[docs/TESTING.md](docs/TESTING.md)** | Testing strategy and commands |
-| **[docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md)** | Complete database schema reference |
-| **[backend/DATABASE.md](backend/DATABASE.md)** | Database setup and migrations |
+| Document                                                                   | Description                                         |
+| -------------------------------------------------------------------------- | --------------------------------------------------- |
+| **[QUICKSTART.md](QUICKSTART.md)**                                         | 5-minute setup guide                                |
+| **[FRONTEND_INTEGRATION_COMPLETE.md](FRONTEND_INTEGRATION_COMPLETE.md)**   | Frontend integration guide (500+ fields)            |
+| **[FRONTEND_INTEGRATION_QUICK_REF.md](FRONTEND_INTEGRATION_QUICK_REF.md)** | Quick reference for developers                      |
+| **[docs/DESIGN_STUDIO.md](docs/DESIGN_STUDIO.md)**                         | Complete Design Studio guide (features, API, usage) |
+| **[docs/API_REFERENCE.md](docs/API_REFERENCE.md)**                         | All API endpoints with examples                     |
+| **[docs/ADK_AGENTS.md](docs/ADK_AGENTS.md)**                               | Agent architecture and workflows                    |
+| **[docs/LOCAL_DEVELOPMENT.md](docs/LOCAL_DEVELOPMENT.md)**                 | Local dev setup and tips                            |
+| **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**                               | Production deployment guide                         |
+| **[docs/TESTING.md](docs/TESTING.md)**                                     | Testing strategy and commands                       |
+| **[docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md)**                     | Complete database schema reference                  |
+| **[backend/DATABASE.md](backend/DATABASE.md)**                             | Database setup and migrations                       |
 
 ### Project Overview
 
@@ -247,6 +293,7 @@ See **[docs/DESIGN_STUDIO.md](docs/DESIGN_STUDIO.md)** for complete guide.
 Central orchestrator that routes tasks to specialized agents.
 
 **Workflow**:
+
 1. User submits renovation request
 2. Routes to IntakeVisionAgent → ComplianceLoopAgent → DesignStudioAgent → SourcingAgent
 3. Aggregates results into complete project plan
@@ -255,24 +302,28 @@ Central orchestrator that routes tasks to specialized agents.
 ### Spoke Agents
 
 #### 1. Intake Vision Agent
+
 - **Purpose**: Multimodal image analysis
 - **Input**: Room photos + user prompt
 - **Output**: Dimensions, hazards, room type, condition
 - **ADK Features**: Context Caching (97% cost savings)
 
 #### 2. Compliance Loop Agent
+
 - **Purpose**: Building code validation
 - **Input**: Project dimensions + location
 - **Output**: Compliance checklist with citations
 - **ADK Features**: Google Search Grounding (zero hallucinations)
 
 #### 3. Design Studio Agent
+
 - **Purpose**: Visual + material generation
 - **Sub-Agents**: Visualizer (images) + Specifier (BOM)
 - **Output**: Design artifacts + Bill of Materials
 - **ADK Features**: Parallel Execution (50% faster), Code Execution (accurate math)
 
 #### 4. Sourcing Agent
+
 - **Purpose**: Multi-vendor price comparison
 - **Input**: Bill of Materials
 - **Output**: Best prices + purchase links
@@ -314,14 +365,14 @@ See **[docs/TESTING.md](docs/TESTING.md)** for comprehensive testing guide.
 
 ```bash
 # Deploy backend
-gcloud run deploy homeview-backend \
+gcloud run deploy homerview-backend \
   --source ./backend \
   --region us-central1 \
   --allow-unauthenticated \
   --set-env-vars GEMINI_API_KEY=$GEMINI_API_KEY
 
 # Deploy frontend
-gcloud run deploy homeview-frontend \
+gcloud run deploy homerview-frontend \
   --source ./frontend \
   --region us-central1 \
   --allow-unauthenticated
@@ -336,10 +387,12 @@ See **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)** for detailed production setup.
 ### With ADK Context Caching
 
 Traditional approach (no caching):
+
 - Room analysis per session: $0.05
 - At 10,000 sessions/year: **$500**
 
 With ADK Context Caching:
+
 - First analysis: $0.05
 - Cached analyses (1 hour TTL): $0.0005
 - At 10,000 sessions/year: **~$15** (97% savings)
@@ -375,6 +428,7 @@ We welcome contributions! Please follow these guidelines:
 **Current Version**: 2.0.0 (ADK-powered)
 
 **Completed**:
+
 - ✅ Design Studio with 4 tool modes
 - ✅ Spatial analysis and cost estimation
 - ✅ ADK agent architecture (hub-and-spoke)
@@ -383,11 +437,13 @@ We welcome contributions! Please follow these guidelines:
 - ✅ Comprehensive documentation
 
 **In Progress**:
+
 - 🚧 A2A vendor integration (Home Depot, Lowe's)
 - 🚧 HITL approval workflow
 - 🚧 Multi-room project support
 
 **Planned**:
+
 - 📋 3D floor plan generation
 - 📋 AR preview (mobile app)
 - 📋 Contractor matching
@@ -404,6 +460,7 @@ MIT License - see [LICENSE](LICENSE) for details.
 ## 🙏 Acknowledgments
 
 Built with:
+
 - [Google Agent Development Kit (ADK)](https://github.com/google/agent-development-kit)
 - [Gemini API](https://ai.google.dev/)
 - [FastAPI](https://fastapi.tiangolo.com/)

@@ -18,12 +18,12 @@ interface AssemblyGuideLayoutProps {
   isStreaming?: boolean;
 }
 
-export const AssemblyGuideLayout: React.FC<AssemblyGuideLayoutProps> = ({ 
-  guide, 
+export const AssemblyGuideLayout: React.FC<AssemblyGuideLayoutProps> = ({
+  guide,
   stepImages = {},
   dimensions,
   imageContexts,
-  isStreaming = false 
+  isStreaming = false
 }) => {
   const [currentStep, setCurrentStep] = useState(0);
   const [completedSteps, setCompletedSteps] = useState<Set<number>>(new Set());
@@ -51,7 +51,7 @@ export const AssemblyGuideLayout: React.FC<AssemblyGuideLayoutProps> = ({
     setCheckedParts(newChecked);
   };
 
-  const progressPercentage = guide.steps?.length 
+  const progressPercentage = guide.steps?.length
     ? Math.round((completedSteps.size / guide.steps.length) * 100)
     : 0;
 
@@ -78,7 +78,7 @@ export const AssemblyGuideLayout: React.FC<AssemblyGuideLayoutProps> = ({
       <div className="assembly-header">
         <h1 className="assembly-title">🔧 {guide.title}</h1>
         <p className="assembly-summary">{guide.summary}</p>
-        
+
         <div className="assembly-progress-bar">
           <div className="progress-fill" style={{ width: `${progressPercentage}%` }} />
           <span className="progress-text">
@@ -92,11 +92,11 @@ export const AssemblyGuideLayout: React.FC<AssemblyGuideLayoutProps> = ({
         <div className="parts-checklist">
           <h2 className="checklist-title">📦 What's in the Box</h2>
           <p className="checklist-subtitle">Check off each part as you identify it</p>
-          
+
           <div className="parts-grid">
             {guide.things_you_need.materials.map((material: any, idx: number) => (
-              <div 
-                key={idx} 
+              <div
+                key={idx}
                 className={`part-item ${checkedParts.has(material.name) ? 'checked' : ''}`}
                 onClick={() => togglePartChecked(material.name)}
               >
@@ -106,7 +106,7 @@ export const AssemblyGuideLayout: React.FC<AssemblyGuideLayoutProps> = ({
                 <div className="part-details">
                   <div className="part-name">{material.name || material.item}</div>
                   <div className="part-quantity">{material.quantity || 'Qty: 1'}</div>
-                  
+
                   {/* Product Purchase Links */}
                   <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem', flexWrap: 'wrap' }}>
                     <a
@@ -258,7 +258,7 @@ export const AssemblyGuideLayout: React.FC<AssemblyGuideLayoutProps> = ({
                   className="step-video-link"
                 >
                   <svg className="play-icon" width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M8 5v14l11-7z"/>
+                    <path d="M8 5v14l11-7z" />
                   </svg>
                   <span>Watch how to do this step</span>
                   <svg className="external-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
@@ -383,7 +383,7 @@ const assemblyStyles = `
 
   .progress-fill {
     height: 100%;
-    background: linear-gradient(90deg, #4299e1 0%, #3182ce 100%);
+    background: linear-gradient(90deg, #F85A2E 0%, #E04418 100%);
     transition: width 0.3s ease;
   }
 
@@ -402,7 +402,7 @@ const assemblyStyles = `
     border-radius: 12px;
     padding: 1.5rem;
     margin-bottom: 2rem;
-    border: 2px solid #4299e1;
+    border: 2px solid #F85A2E;
   }
 
   .checklist-title {
@@ -436,8 +436,8 @@ const assemblyStyles = `
   }
 
   .part-item:hover {
-    border-color: #4299e1;
-    background: #ebf8ff;
+    border-color: #F85A2E;
+    background: #FFF4F0;
   }
 
   .part-item.checked {
@@ -555,8 +555,8 @@ const assemblyStyles = `
   }
 
   .assembly-step.active {
-    border-color: #4299e1;
-    box-shadow: 0 4px 12px rgba(66, 153, 225, 0.2);
+    border-color: #F85A2E;
+    box-shadow: 0 4px 12px rgba(248, 90, 46, 0.2);
   }
 
   .assembly-step.completed {
@@ -574,7 +574,7 @@ const assemblyStyles = `
   .step-number-badge {
     width: 40px;
     height: 40px;
-    background: #4299e1;
+    background: #F85A2E;
     color: white;
     border-radius: 50%;
     display: flex;
@@ -611,8 +611,8 @@ const assemblyStyles = `
   }
 
   .step-checkbox-btn:hover {
-    border-color: #4299e1;
-    background: #ebf8ff;
+    border-color: #F85A2E;
+    background: #FFF4F0;
   }
 
   .assembly-step.completed .step-checkbox-btn {

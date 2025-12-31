@@ -1,6 +1,20 @@
 import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { DIYGuideDisplay } from '../diy/DIYGuideDisplay';
+
+// import { DIYGuideDisplay } from '../diy/DIYGuideDisplay'; // Unused for now
+import { streamWorkflow } from '../../services/workflowStreamClient';
+
+const STEP_TO_REPORT_KEY: Record<string, string> = {
+  diagnosis: 'problem_diagnosis',
+  safety: 'safety_considerations',
+  instructions: 'repair_instructions',
+  parts_tools: 'parts_and_tools',
+  costs: 'cost_analysis',
+  pro_triggers: 'when_to_call_pro',
+  videos: 'youtube_videos',
+  visuals: 'visual_aids',
+  validation: 'report' // For validation mode, the whole result comes in one step or final
+};
 
 interface ValidationResult {
   mode: 'validate';
@@ -111,6 +125,12 @@ interface FixReport {
     url: string;
     thumbnail: string;
     channel: string;
+    // Enhanced fields from trusted channel filtering
+    is_trusted?: boolean;
+    channel_trust_score?: number;
+    quality_score?: number;
+    channel_specialty?: string[];
+    description?: string;
   }>;
 }
 
@@ -120,9 +140,15 @@ export default function FixRepairWorkflow() {
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [report, setReport] = useState<FixReport | ValidationResult | null>(null);  // UPDATED: Can be validation result
+  const [progress, setProgress] = useState({ percent: 0, message: '' }); // NEW: Progress state
+  const [report, setReport] = useState<FixReport | ValidationResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  // NEW: Step image generation state
+  const [stepImages, setStepImages] = useState<Record<number, string>>({});
+  const [generatingImages, setGeneratingImages] = useState(false);
+  const [imageGenProgress, setImageGenProgress] = useState({ current: 0, total: 0 });
 
   const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -144,7 +170,8 @@ export default function FixRepairWorkflow() {
 
     setLoading(true);
     setError(null);
-    setReport(null);
+    setReport({ mode } as any); // Initialize to show progressive loading (skeleton or partial)
+    setProgress({ percent: 5, message: 'Starting analysis...' });
 
     try {
       let base64Image = null;
@@ -159,27 +186,59 @@ export default function FixRepairWorkflow() {
         });
       }
 
-      const API_URL = (import.meta as any).env?.VITE_API_URL || '';
-      const response = await fetch(`${API_URL}/api/v1/workflows/fix-repair`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          problem_description: problemDescription,
-          images: base64Image ? [base64Image] : undefined,
-          mode: mode,  // NEW: Pass mode parameter
-        }),
-      });
+      // Use streaming client
+      const payload = {
+        problem_description: problemDescription,
+        images: base64Image ? [base64Image] : undefined,
+        mode: mode,
+        include_visuals: true
+      };
 
-      const data = await response.json();
+      for await (const event of streamWorkflow('/api/v1/workflows/fix-repair/stream', payload)) {
+        if (event.type === 'step_start') {
+          setProgress({ 
+            percent: event.percent || 0, 
+            message: event.message || 'Processing...' 
+          });
+        }
+        
+        if (event.type === 'step_complete') {
+          // Update progress
+          setProgress({ 
+            percent: event.percent || 0, 
+            message: event.message || '' 
+          });
 
-      if (data.success && data.report) {
-        setReport(data.report);
-      } else {
-        setError(data.error || 'Failed to generate fix report');
+          // Update partial report
+          if (event.step && event.data) {
+            const reportKey = STEP_TO_REPORT_KEY[event.step];
+            if (reportKey) {
+              setReport(prev => {
+                const newReport = { ...prev, [reportKey]: event.data } as any;
+                // If it's validation mode, the data might be the whole report or part of it
+                if (mode === 'validate' && event.step === 'validation') {
+                  return { ...event.data, mode: 'validate' };
+                }
+                return newReport;
+              });
+            }
+          }
+        }
+        
+        if (event.type === 'complete') {
+          setReport(event.report);
+          setLoading(false);
+          setProgress({ percent: 100, message: 'Complete!' });
+        }
+        
+        if (event.type === 'error') {
+          throw new Error(event.error || 'Streaming failed');
+        }
       }
+
     } catch (err) {
+      console.error(err);
       setError(`Error: ${err instanceof Error ? err.message : 'Unknown error'}`);
-    } finally {
       setLoading(false);
     }
   };
@@ -202,6 +261,46 @@ export default function FixRepairWorkflow() {
       default: return 'bg-gray-600 text-white';
     }
   };
+
+  // Generate step images on demand
+  const handleGenerateStepImages = async () => {
+    if (!fixReport || !fixReport.repair_instructions?.steps) return;
+    
+    setGeneratingImages(true);
+    setImageGenProgress({ current: 0, total: fixReport.repair_instructions.steps.length });
+    
+    try {
+      const response = await fetch('/api/v1/workflows/fix-repair/generate-step-images', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          problem_description: problemDescription,
+          likely_cause: fixReport.problem_diagnosis?.likely_cause || '',
+          problem_type: fixReport.problem_diagnosis?.problem_type || '',
+          steps: fixReport.repair_instructions.steps
+        })
+      });
+      
+      const data = await response.json();
+      
+      if (data.success && data.images) {
+        // Map images by step number
+        const imageMap: Record<number, string> = {};
+        data.images.forEach((img: any) => {
+          imageMap[img.step_number] = img.image_url;
+        });
+        setStepImages(imageMap);
+      }
+    } catch (err) {
+      console.error('Failed to generate step images:', err);
+      setError('Failed to generate step images');
+    } finally {
+      setGeneratingImages(false);
+    }
+  };
+  
+  // Helper to cast report for Fix mode
+  const fixReport = report && (!report.mode || report.mode === 'diagnose') ? report as FixReport : null;
 
   return (
     <div className="max-w-6xl mx-auto p-6">
@@ -299,18 +398,28 @@ export default function FixRepairWorkflow() {
           <button
             onClick={handleAnalyze}
             disabled={loading || !problemDescription.trim()}
-            className="w-full px-6 py-3 bg-gradient-to-r from-blue-600 to-green-600 text-white font-medium rounded-lg hover:from-blue-700 hover:to-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+            className="w-full bg-gradient-to-r from-blue-600 to-green-600 text-white font-medium rounded-lg hover:from-blue-700 hover:to-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all overflow-hidden relative"
           >
             {loading ? (
-              <span className="flex items-center justify-center gap-2">
-                <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                </svg>
-                Analyzing...
-              </span>
+              <div className="relative px-6 py-3">
+                {/* Progress Bar Background */}
+                <div 
+                  className="absolute left-0 top-0 bottom-0 bg-white/20 transition-all duration-300 ease-out"
+                  style={{ width: `${progress.percent}%` }}
+                />
+                
+                <span className="relative flex items-center justify-center gap-2 z-10">
+                  <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                  </svg>
+                  {progress.message || 'Processing...'} ({Math.round(progress.percent)}%)
+                </span>
+              </div>
             ) : (
-              '🔍 Analyze & Fix'
+              <div className="px-6 py-3">
+                🔍 Analyze & Fix
+              </div>
             )}
           </button>
         </div>
@@ -339,6 +448,129 @@ export default function FixRepairWorkflow() {
             exit={{ opacity: 0, y: 20 }}
             className="space-y-6"
           >
+            {/* Results for Fix Mode */}
+          {mode === 'diagnose' && fixReport && (
+            <div className="space-y-6">
+              {/* Report Header with PDF Download */}
+              <div className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-6 rounded-lg shadow-lg flex items-center justify-between">
+                <div>
+                  <h2 className="text-3xl font-bold mb-2">🔧 Fix & Repair Report</h2>
+                  <p className="text-blue-100">Complete analysis and repair guide for your home issue</p>
+                </div>
+                <button
+                  onClick={async () => {
+                    try {
+                      const response = await fetch('/api/v1/workflows/fix-repair/export-pdf', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                          report_data: fixReport
+                        })
+                      });
+                      
+                      if (!response.ok) throw new Error('PDF generation failed');
+                      
+                      // Download the PDF
+                      const blob = await response.blob();
+                      const url = window.URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = `${fixReport.problem_diagnosis?.problem_type || 'Repair'}_Guide.pdf`;
+                      a.click();
+                      window.URL.revokeObjectURL(url);
+                    } catch (err) {
+                      console.error('PDF download failed:', err);
+                      alert('Failed to download PDF. Please try again.');
+                    }
+                  }}
+                  className="px-6 py-3 bg-white text-blue-700 hover:bg-blue-50 rounded-lg font-bold flex items-center gap-2 transition-colors shadow-lg"
+                >
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                  <span>Download PDF Guide</span>
+                </button>
+              </div>
+              
+            {/* Problem Diagnosis */}
+            {fixReport && fixReport.problem_diagnosis && (
+              <div className="bg-white rounded-lg shadow-md p-6">
+                <h2 className="text-2xl font-bold text-slate-900 mb-4">🔍 Diagnosis</h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                  <div className={`p-4 rounded-lg border-2 ${getSeverityColor(fixReport.problem_diagnosis.severity)}`}>
+                    <div className="text-sm font-semibold">Severity</div>
+                    <div className="text-xl font-bold capitalize">{fixReport.problem_diagnosis.severity}</div>
+                  </div>
+                  <div className={`p-4 rounded-lg ${getSafetyLevelColor(fixReport.problem_diagnosis.safety_level)}`}>
+                    <div className="text-sm font-semibold">Safety Level</div>
+                    <div className="text-lg font-bold capitalize">{fixReport.problem_diagnosis.safety_level.replace('_', ' ')}</div>
+                  </div>
+                </div>
+                <div className="bg-slate-50 p-4 rounded-lg">
+                  <div className="text-sm text-slate-600 mb-1">Likely Cause</div>
+                  <div className="text-lg font-semibold text-slate-900">{fixReport.problem_diagnosis.likely_cause}</div>
+                </div>
+                {fixReport.problem_diagnosis.urgency_assessment && (
+                  <div className="mt-4 text-slate-700">
+                    <strong>Urgency:</strong> {fixReport.problem_diagnosis.urgency_assessment}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Safety Considerations */}
+            {fixReport && fixReport.safety_considerations && (
+              <div className="bg-red-50 border-2 border-red-300 rounded-lg p-6">
+                <h2 className="text-2xl font-bold text-red-900 mb-4">⚠️ Safety First!</h2>
+                
+                {/* Critical Warnings */}
+                {fixReport.safety_considerations.critical_warnings && fixReport.safety_considerations.critical_warnings.length > 0 && (
+                  <div className="mb-4 bg-red-100 border-2 border-red-500 rounded-lg p-4">
+                    <div className="text-lg font-bold text-red-900 mb-2">🛑 STOP - DO NOT PROCEED IF:</div>
+                    <ul className="space-y-2">
+                      {fixReport.safety_considerations.critical_warnings.map((warning, idx) => (
+                        <li key={idx} className="flex items-start gap-2">
+                          <span className="text-red-600 font-bold">🛑</span>
+                          <span className="text-red-900 font-medium">{warning}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* Safety Equipment */}
+                {fixReport.safety_considerations.safety_equipment_required && fixReport.safety_considerations.safety_equipment_required.length > 0 && (
+                  <div className="mb-4">
+                    <div className="font-bold text-red-900 mb-2">Required Safety Equipment:</div>
+                    <div className="flex flex-wrap gap-2">
+                      {fixReport.safety_considerations.safety_equipment_required.map((item, idx) => (
+                        <span key={idx} className="px-3 py-1 bg-yellow-100 text-yellow-900 rounded-full text-sm font-medium">
+                          {item}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Preparation Steps */}
+                {fixReport.safety_considerations.preparation_steps && fixReport.safety_considerations.preparation_steps.length > 0 && (
+                  <div>
+                    <div className="font-bold text-red-900 mb-2">Preparation Steps:</div>
+                    <ul className="space-y-1">
+                      {fixReport.safety_considerations.preparation_steps.map((step, idx) => (
+                        <li key={idx} className="flex items-start gap-2 text-red-900">
+                          <span>✓</span>
+                          <span>{step}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+            </div>
+          )}
+
             {/* VALIDATION RESULTS (NEW) */}
             {report.mode === 'validate' && 'status' in report && (
               <div className="space-y-6">
@@ -470,42 +702,42 @@ export default function FixRepairWorkflow() {
             )}
 
             {/* Problem Diagnosis */}
-            {(!report.mode || report.mode === 'diagnose') && report.problem_diagnosis && (
+            {fixReport && fixReport.problem_diagnosis && (
               <div className="bg-white rounded-lg shadow-md p-6">
                 <h2 className="text-2xl font-bold text-slate-900 mb-4">🔍 Diagnosis</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                  <div className={`p-4 rounded-lg border-2 ${getSeverityColor(report.problem_diagnosis.severity)}`}>
+                  <div className={`p-4 rounded-lg border-2 ${getSeverityColor(fixReport.problem_diagnosis.severity)}`}>
                     <div className="text-sm font-semibold">Severity</div>
-                    <div className="text-xl font-bold capitalize">{report.problem_diagnosis.severity}</div>
+                    <div className="text-xl font-bold capitalize">{fixReport.problem_diagnosis.severity}</div>
                   </div>
-                  <div className={`p-4 rounded-lg ${getSafetyLevelColor(report.problem_diagnosis.safety_level)}`}>
+                  <div className={`p-4 rounded-lg ${getSafetyLevelColor(fixReport.problem_diagnosis.safety_level)}`}>
                     <div className="text-sm font-semibold">Safety Level</div>
-                    <div className="text-lg font-bold capitalize">{report.problem_diagnosis.safety_level.replace('_', ' ')}</div>
+                    <div className="text-lg font-bold capitalize">{fixReport.problem_diagnosis.safety_level.replace('_', ' ')}</div>
                   </div>
                 </div>
                 <div className="bg-slate-50 p-4 rounded-lg">
                   <div className="text-sm text-slate-600 mb-1">Likely Cause</div>
-                  <div className="text-lg font-semibold text-slate-900">{report.problem_diagnosis.likely_cause}</div>
+                  <div className="text-lg font-semibold text-slate-900">{fixReport.problem_diagnosis.likely_cause}</div>
                 </div>
-                {report.problem_diagnosis.urgency_assessment && (
+                {fixReport.problem_diagnosis.urgency_assessment && (
                   <div className="mt-4 text-slate-700">
-                    <strong>Urgency:</strong> {report.problem_diagnosis.urgency_assessment}
+                    <strong>Urgency:</strong> {fixReport.problem_diagnosis.urgency_assessment}
                   </div>
                 )}
               </div>
             )}
 
             {/* Safety Considerations */}
-            {report.safety_considerations && (
+            {fixReport && fixReport.safety_considerations && (
               <div className="bg-red-50 border-2 border-red-300 rounded-lg p-6">
                 <h2 className="text-2xl font-bold text-red-900 mb-4">⚠️ Safety First!</h2>
                 
                 {/* Critical Warnings */}
-                {report.safety_considerations.critical_warnings && report.safety_considerations.critical_warnings.length > 0 && (
+                {fixReport.safety_considerations.critical_warnings && fixReport.safety_considerations.critical_warnings.length > 0 && (
                   <div className="mb-4 bg-red-100 border-2 border-red-500 rounded-lg p-4">
                     <div className="text-lg font-bold text-red-900 mb-2">🛑 STOP - DO NOT PROCEED IF:</div>
                     <ul className="space-y-2">
-                      {report.safety_considerations.critical_warnings.map((warning, idx) => (
+                      {fixReport.safety_considerations.critical_warnings.map((warning, idx) => (
                         <li key={idx} className="flex items-start gap-2">
                           <span className="text-red-600 font-bold">🛑</span>
                           <span className="text-red-900 font-medium">{warning}</span>
@@ -516,11 +748,11 @@ export default function FixRepairWorkflow() {
                 )}
 
                 {/* Safety Equipment */}
-                {report.safety_considerations.safety_equipment_required && report.safety_considerations.safety_equipment_required.length > 0 && (
+                {fixReport.safety_considerations.safety_equipment_required && fixReport.safety_considerations.safety_equipment_required.length > 0 && (
                   <div className="mb-4">
                     <div className="font-bold text-red-900 mb-2">Required Safety Equipment:</div>
                     <div className="flex flex-wrap gap-2">
-                      {report.safety_considerations.safety_equipment_required.map((item, idx) => (
+                      {fixReport.safety_considerations.safety_equipment_required.map((item, idx) => (
                         <span key={idx} className="px-3 py-1 bg-yellow-100 text-yellow-900 rounded-full text-sm font-medium">
                           {item}
                         </span>
@@ -530,11 +762,11 @@ export default function FixRepairWorkflow() {
                 )}
 
                 {/* Preparation Steps */}
-                {report.safety_considerations.preparation_steps && report.safety_considerations.preparation_steps.length > 0 && (
+                {fixReport.safety_considerations.preparation_steps && fixReport.safety_considerations.preparation_steps.length > 0 && (
                   <div>
                     <div className="font-bold text-red-900 mb-2">Preparation Steps:</div>
                     <ul className="space-y-1">
-                      {report.safety_considerations.preparation_steps.map((step, idx) => (
+                      {fixReport.safety_considerations.preparation_steps.map((step, idx) => (
                         <li key={idx} className="flex items-start gap-2 text-red-900">
                           <span>✓</span>
                           <span>{step}</span>
@@ -546,59 +778,171 @@ export default function FixRepairWorkflow() {
               </div>
             )}
 
-            {/* Repair Instructions */}
-            {report.repair_instructions && (
+            {/* Repair Instructions - ENHANCED */}
+            {fixReport && fixReport.repair_instructions && (
               <div className="bg-white rounded-lg shadow-md p-6">
-                <h2 className="text-2xl font-bold text-slate-900 mb-4">📝 Repair Instructions</h2>
-                <div className="grid grid-cols-2 gap-4 mb-6">
-                  <div className="bg-blue-50 p-3 rounded-lg">
-                    <div className="text-sm text-blue-600">Difficulty</div>
-                    <div className="text-lg font-bold text-blue-900 capitalize">{report.repair_instructions.difficulty_level}</div>
-                  </div>
-                  <div className="bg-green-50 p-3 rounded-lg">
-                    <div className="text-sm text-green-600">Estimated Time</div>
-                    <div className="text-lg font-bold text-green-900">{report.repair_instructions.estimated_time}</div>
+                <div className="flex items-center justify-between mb-6">
+                  <h2 className="text-2xl font-bold text-slate-900">📝 Step-by-Step Instructions</h2>
+                  <div className="flex items-center gap-3">
+                    {/* Generate Step Images Button */}
+                    {!generatingImages && Object.keys(stepImages).length === 0 && (
+                      <button
+                        onClick={handleGenerateStepImages}
+                        className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium transition-colors flex items-center gap-2"
+                      >
+                        <span>🎨</span>
+                        <span>Generate Step Images</span>
+                        <span className="text-xs bg-purple-500 px-2 py-0.5 rounded">
+                          {fixReport.repair_instructions.steps?.length || 0} images
+                        </span>
+                      </button>
+                    )}
+                    
+                    {/* Generating Progress */}
+                    {generatingImages && (
+                      <div className="px-4 py-2 bg-purple-100 text-purple-900 rounded-lg font-medium flex items-center gap-2">
+                        <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                        </svg>
+                        <span>Generating images...</span>
+                      </div>
+                    )}
+                    
+                    {/* Success Indicator */}
+                    {!generatingImages && Object.keys(stepImages).length > 0 && (
+                      <div className="px-4 py-2 bg-green-100 text-green-900 rounded-lg font-medium flex items-center gap-2">
+                        <span>✓</span>
+                        <span>{Object.keys(stepImages).length} images generated</span>
+                      </div>
+                    )}
+                    
+                    <div className="bg-blue-50 px-4 py-2 rounded-lg border border-blue-200">
+                      <div className="text-xs text-blue-600 font-medium">Difficulty</div>
+                      <div className="text-lg font-bold text-blue-900 capitalize">{fixReport.repair_instructions.difficulty_level}</div>
+                    </div>
+                    <div className="bg-green-50 px-4 py-2 rounded-lg border border-green-200">
+                      <div className="text-xs text-green-600 font-medium">Total Time</div>
+                      <div className="text-lg font-bold text-green-900">{fixReport.repair_instructions.estimated_time}</div>
+                    </div>
                   </div>
                 </div>
 
-                {/* Steps */}
-                {report.repair_instructions.steps && report.repair_instructions.steps.length > 0 && (
-                  <div className="space-y-4 mb-6">
-                    {report.repair_instructions.steps.map((step, idx) => (
-                      <div key={idx} className="border-l-4 border-blue-500 pl-4 py-2">
-                        <div className="font-bold text-slate-900">Step {step.step_number}: {step.instruction}</div>
-                        {step.safety_note && (
-                          <div className="mt-2 text-sm text-orange-700 bg-orange-50 p-2 rounded border-l-4 border-orange-400">
-                            ⚠️ <strong>Safety:</strong> {step.safety_note}
+                {/* Steps as Enhanced Cards */}
+                {fixReport.repair_instructions.steps && fixReport.repair_instructions.steps.length > 0 && (
+                  <div className="space-y-6">
+                    {fixReport.repair_instructions.steps.map((step, idx) => (
+                      <div key={idx} className="group relative">
+                        {/* Progress Line */}
+                        {idx < (fixReport.repair_instructions.steps?.length || 0) - 1 && (
+                          <div className="absolute left-6 top-14 bottom-0 w-0.5 bg-gradient-to-b from-blue-300 to-transparent"></div>
+                        )}
+                        
+                        <div className="relative bg-gradient-to-br from-white to-slate-50 border-2 border-slate-200 rounded-xl p-6 hover:border-blue-300 hover:shadow-lg transition-all duration-200">
+                          <div className="flex gap-4">
+                            {/* Step Number Circle */}
+                            <div className="flex-shrink-0">
+                              <div className="w-12 h-12 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-full flex items-center justify-center shadow-lg">
+                                <span className="text-white text-xl font-bold">{step.step_number}</span>
+                              </div>
+                            </div>
+
+                            <div className="flex-1 min-w-0">
+                              {/* Step Header */}
+                              <div className="mb-3">
+                                <h3 className="text-lg font-bold text-slate-900 mb-2">{step.instruction}</h3>
+                                
+                                {/* Generated Step Image */}
+                                {stepImages[step.step_number] && (
+                                  <div className="my-4 relative group/image">
+                                    <img 
+                                      src={stepImages[step.step_number]} 
+                                      alt={`Step ${step.step_number} visual guide`}
+                                      className="w-full rounded-lg border-2 border-blue-200 shadow-md"
+                                    />
+                                    {/* Download Button */}
+                                    <button
+                                      onClick={() => {
+                                        const link = document.createElement('a');
+                                        link.href = stepImages[step.step_number];
+                                        link.download = `repair-step-${step.step_number}.png`;
+                                        link.click();
+                                      }}
+                                      className="absolute top-2 right-2 opacity-0 group-hover/image:opacity-100 transition-opacity bg-white hover:bg-blue-50 text-blue-700 px-3 py-2 rounded-lg shadow-lg border border-blue-200 flex items-center gap-2 text-sm font-medium"
+                                    >
+                                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                      </svg>
+                                      <span>Download</span>
+                                    </button>
+                                  </div>
+                                )}
+                                
+                                {/* Safety Warning Banner */}
+                                {step.safety_note && (
+                                  <div className="mb-3 p-3 bg-gradient-to-r from-orange-50 to-red-50 border-l-4 border-orange-500 rounded-r-lg">
+                                    <div className="flex items-start gap-2">
+                                      <span className="text-orange-600 text-lg flex-shrink-0">⚠️</span>
+                                      <div>
+                                        <div className="text-sm font-bold text-orange-900 mb-1">Safety Alert</div>
+                                        <div className="text-sm text-orange-800">{step.safety_note}</div>
+                                      </div>
+                                    </div>
+                                  </div>
+                                )}
+
+                                {/* Image Description / Visual Checkpoint */}
+                                {step.image_description && (
+                                  <div className="p-3 bg-green-50 border border-green-200 rounded-lg">
+                                    <div className="flex items-start gap-2">
+                                      <span className="text-green-600 text-lg flex-shrink-0">✓</span>
+                                      <div>
+                                        <div className="text-xs font-bold text-green-900 mb-1">VISUAL CHECKPOINT</div>
+                                        <div className="text-sm text-green-800 italic">{step.image_description}</div>
+                                      </div>
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
                           </div>
-                        )}
-                        {step.image_description && (
-                          <div className="mt-1 text-sm text-slate-600 italic">{step.image_description}</div>
-                        )}
+                        </div>
                       </div>
                     ))}
                   </div>
                 )}
 
                 {/* Common Mistakes */}
-                {report.repair_instructions.common_mistakes && report.repair_instructions.common_mistakes.length > 0 && (
-                  <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
-                    <div className="font-bold text-yellow-900 mb-2">⚠️ Common Mistakes to Avoid:</div>
-                    <ul className="space-y-1">
-                      {report.repair_instructions.common_mistakes.map((mistake, idx) => (
-                        <li key={idx} className="text-yellow-900">• {mistake}</li>
+                {fixReport.repair_instructions.common_mistakes && fixReport.repair_instructions.common_mistakes.length > 0 && (
+                  <div className="mt-6 bg-gradient-to-br from-yellow-50 to-orange-50 border-2 border-yellow-300 rounded-xl p-5">
+                    <div className="flex items-start gap-3 mb-3">
+                      <span className="text-2xl">⚠️</span>
+                      <h3 className="text-lg font-bold text-yellow-900">Common Mistakes to Avoid</h3>
+                    </div>
+                    <ul className="space-y-2 ml-9">
+                      {fixReport.repair_instructions.common_mistakes.map((mistake, idx) => (
+                        <li key={idx} className="flex items-start gap-2">
+                          <span className="text-yellow-700 font-bold">•</span>
+                          <span className="text-yellow-900">{mistake}</span>
+                        </li>
                       ))}
                     </ul>
                   </div>
                 )}
 
                 {/* Pro Tips */}
-                {report.repair_instructions.pro_tips && report.repair_instructions.pro_tips.length > 0 && (
-                  <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-                    <div className="font-bold text-green-900 mb-2">💡 Pro Tips:</div>
-                    <ul className="space-y-1">
-                      {report.repair_instructions.pro_tips.map((tip, idx) => (
-                        <li key={idx} className="text-green-900">• {tip}</li>
+                {fixReport.repair_instructions.pro_tips && fixReport.repair_instructions.pro_tips.length > 0 && (
+                  <div className="mt-4 bg-gradient-to-br from-green-50 to-emerald-50 border-2 border-green-300 rounded-xl p-5">
+                    <div className="flex items-start gap-3 mb-3">
+                      <span className="text-2xl">💡</span>
+                      <h3 className="text-lg font-bold text-green-900">Pro Tips</h3>
+                    </div>
+                    <ul className="space-y-2 ml-9">
+                      {fixReport.repair_instructions.pro_tips.map((tip, idx) => (
+                        <li key={idx} className="flex items-start gap-2">
+                          <span className="text-green-700 font-bold">✓</span>
+                          <span className="text-green-900">{tip}</span>
+                        </li>
                       ))}
                     </ul>
                   </div>
@@ -607,16 +951,16 @@ export default function FixRepairWorkflow() {
             )}
 
             {/* Parts & Tools */}
-            {report.parts_and_tools && (
+            {fixReport && fixReport.parts_and_tools && (
               <div className="bg-white rounded-lg shadow-md p-6">
                 <h2 className="text-2xl font-bold text-slate-900 mb-4">🛠️ Parts & Tools Needed</h2>
                 
                 {/* Required Parts */}
-                {report.parts_and_tools.required_parts && report.parts_and_tools.required_parts.length > 0 && (
+                {fixReport.parts_and_tools.required_parts && fixReport.parts_and_tools.required_parts.length > 0 && (
                   <div className="mb-6">
                     <h3 className="text-lg font-bold mb-3">Required Parts:</h3>
                     <div className="space-y-4">
-                      {report.parts_and_tools.required_parts.map((part, idx) => (
+                      {fixReport.parts_and_tools.required_parts.map((part, idx) => (
                         <div key={idx} className="border border-slate-200 rounded-lg p-4">
                           <div className="font-bold text-slate-900">{part.part_name}</div>
                           <div className="text-sm text-slate-600 mt-1">
@@ -624,25 +968,62 @@ export default function FixRepairWorkflow() {
                           </div>
                           {part.notes && <div className="text-sm text-slate-500 mt-1">{part.notes}</div>}
                           
-                          {/* Product Recommendations */}
+                          {/* Product Recommendations - ENHANCED */}
                           {part.product_recommendations?.purchase_options && part.product_recommendations.purchase_options.length > 0 && (
-                            <div className="mt-3 space-y-2">
-                              <div className="text-sm font-medium text-slate-700">Shop at:</div>
-                              {part.product_recommendations.purchase_options.map((product, pidx) => (
-                                <a
-                                  key={pidx}
-                                  href={product.url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="flex items-center justify-between p-2 bg-slate-50 hover:bg-slate-100 rounded border border-slate-200 transition-colors"
-                                >
-                                  <div className="flex-1">
-                                    <div className="text-sm font-medium text-slate-900">{product.retailer}</div>
-                                    <div className="text-xs text-slate-600 truncate">{product.product_name}</div>
-                                  </div>
-                                  <div className="text-sm font-bold text-green-700">${(Number(product.price) || 0).toFixed(2)}</div>
-                                </a>
-                              ))}
+                            <div className="mt-4">
+                              <div className="text-sm font-semibold text-slate-700 mb-3 flex items-center gap-2">
+                                <span>🛒</span>
+                                <span>Where to Buy:</span>
+                              </div>
+                              <div className="space-y-3">
+                                {part.product_recommendations.purchase_options.map((product, pidx) => (
+                                  <a
+                                    key={pidx}
+                                    href={product.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="group block p-4 bg-gradient-to-br from-white to-slate-50 hover:from-blue-50 hover:to-indigo-50 rounded-lg border-2 border-slate-200 hover:border-blue-400 transition-all duration-200 shadow-sm hover:shadow-md"
+                                  >
+                                    <div className="flex items-start justify-between gap-3">
+                                      <div className="flex-1 min-w-0">
+                                        {/* Retailer Badge */}
+                                        <div className="flex items-center gap-2 mb-2">
+                                          <div className={`px-3 py-1 rounded-full text-xs font-bold ${
+                                            product.retailer.toLowerCase().includes('home depot') ? 'bg-orange-500 text-white' :
+                                            product.retailer.toLowerCase().includes('lowe') ? 'bg-blue-600 text-white' :
+                                            product.retailer.toLowerCase().includes('amazon') ? 'bg-yellow-400 text-slate-900' :
+                                            'bg-slate-600 text-white'
+                                          }`}>
+                                            {product.retailer}
+                                          </div>
+                                          {product.in_stock && (
+                                            <div className="flex items-center gap-1 text-xs text-green-700">
+                                              <span className="w-2 h-2 bg-green-500 rounded-full"></span>
+                                              <span className="font-medium">In Stock</span>
+                                            </div>
+                                          )}
+                                        </div>
+                                        
+                                        {/* Product Name */}
+                                        <div className="text-sm font-medium text-slate-900 group-hover:text-blue-700 transition-colors line-clamp-2 mb-2">
+                                          {product.product_name}
+                                        </div>
+                                      </div>
+                                      
+                                      {/* Price */}
+                                      <div className="flex flex-col items-end gap-1">
+                                        <div className="text-2xl font-bold text-green-700">
+                                          ${(Number(product.price) || 0).toFixed(2)}
+                                        </div>
+                                        <div className="flex items-center gap-1 text-xs text-blue-600 group-hover:text-blue-700 font-medium">
+                                          <span>View Deal</span>
+                                          <span>→</span>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </a>
+                                ))}
+                              </div>
                             </div>
                           )}
                         </div>
@@ -652,11 +1033,11 @@ export default function FixRepairWorkflow() {
                 )}
 
                 {/* Required Tools */}
-                {report.parts_and_tools.required_tools && report.parts_and_tools.required_tools.length > 0 && (
+                {fixReport.parts_and_tools.required_tools && fixReport.parts_and_tools.required_tools.length > 0 && (
                   <div>
                     <h3 className="text-lg font-bold mb-3">Required Tools:</h3>
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                      {report.parts_and_tools.required_tools.map((tool, idx) => (
+                      {fixReport.parts_and_tools.required_tools.map((tool, idx) => (
                         <div key={idx} className={`p-3 rounded-lg border ${tool.owned_commonly ? 'bg-green-50 border-green-200' : 'bg-blue-50 border-blue-200'}`}>
                           <div className="font-medium">{tool.tool_name}</div>
                           <div className="text-xs text-slate-600 mt-1">{tool.owned_commonly ? 'Commonly owned' : 'May need to buy/rent'}</div>
@@ -669,7 +1050,7 @@ export default function FixRepairWorkflow() {
             )}
 
             {/* Cost Analysis */}
-            {report.cost_analysis && (
+            {fixReport && fixReport.cost_analysis && (
               <div className="bg-white rounded-lg shadow-md p-6">
                 <h2 className="text-2xl font-bold text-slate-900 mb-4">💰 Cost Analysis</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
@@ -679,16 +1060,16 @@ export default function FixRepairWorkflow() {
                     <div className="space-y-2">
                       <div className="flex justify-between">
                         <span>Parts:</span>
-                        <span className="font-bold">${report.cost_analysis.diy_cost.parts.toFixed(2)}</span>
+                        <span className="font-bold">${fixReport.cost_analysis.diy_cost.parts.toFixed(2)}</span>
                       </div>
                       <div className="flex justify-between">
                         <span>Tools (if needed):</span>
-                        <span className="font-bold">${report.cost_analysis.diy_cost.tools_if_needed.toFixed(2)}</span>
+                        <span className="font-bold">${fixReport.cost_analysis.diy_cost.tools_if_needed.toFixed(2)}</span>
                       </div>
                       <div className="border-t border-green-300 pt-2 flex justify-between">
                         <span className="font-bold">Total:</span>
                         <span className="font-bold text-green-700">
-                          ${report.cost_analysis.diy_cost.total_low.toFixed(0)} - ${report.cost_analysis.diy_cost.total_high.toFixed(0)}
+                          ${fixReport.cost_analysis.diy_cost.total_low.toFixed(0)} - ${fixReport.cost_analysis.diy_cost.total_high.toFixed(0)}
                         </span>
                       </div>
                     </div>
@@ -700,12 +1081,12 @@ export default function FixRepairWorkflow() {
                     <div className="space-y-2">
                       <div className="flex justify-between">
                         <span>Service Call:</span>
-                        <span className="font-bold">${report.cost_analysis.professional_cost.typical_service_call.toFixed(0)}</span>
+                        <span className="font-bold">${fixReport.cost_analysis.professional_cost.typical_service_call.toFixed(0)}</span>
                       </div>
                       <div className="border-t border-blue-300 pt-2 flex justify-between">
                         <span className="font-bold">Total Estimate:</span>
                         <span className="font-bold text-blue-700">
-                          ${report.cost_analysis.professional_cost.estimated_low.toFixed(0)} - ${report.cost_analysis.professional_cost.estimated_high.toFixed(0)}
+                          ${fixReport.cost_analysis.professional_cost.estimated_low.toFixed(0)} - ${fixReport.cost_analysis.professional_cost.estimated_high.toFixed(0)}
                         </span>
                       </div>
                     </div>
@@ -715,24 +1096,24 @@ export default function FixRepairWorkflow() {
                 {/* Recommendation */}
                 <div className="bg-gradient-to-r from-yellow-50 to-orange-50 border-2 border-yellow-300 rounded-lg p-4">
                   <div className="font-bold text-lg text-slate-900 mb-2">💡 Recommendation</div>
-                  <div className="text-slate-800 mb-2">{report.cost_analysis.recommendation.reasoning}</div>
-                  {report.cost_analysis.recommendation.break_even_analysis && (
-                    <div className="text-sm text-slate-600 italic">{report.cost_analysis.recommendation.break_even_analysis}</div>
+                  <div className="text-slate-800 mb-2">{fixReport.cost_analysis.recommendation.reasoning}</div>
+                  {fixReport.cost_analysis.recommendation.break_even_analysis && (
+                    <div className="text-sm text-slate-600 italic">{fixReport.cost_analysis.recommendation.break_even_analysis}</div>
                   )}
                 </div>
               </div>
             )}
 
             {/* When to Call Professional */}
-            {report.when_to_call_pro && (
+            {fixReport && fixReport.when_to_call_pro && (
               <div className="bg-orange-50 border-2 border-orange-300 rounded-lg p-6">
                 <h2 className="text-2xl font-bold text-orange-900 mb-4">📞 When to Call a Professional</h2>
                 
-                {report.when_to_call_pro.call_professional_if && report.when_to_call_pro.call_professional_if.length > 0 && (
+                {fixReport.when_to_call_pro.call_professional_if && fixReport.when_to_call_pro.call_professional_if.length > 0 && (
                   <div className="mb-4">
                     <div className="font-bold text-orange-900 mb-2">Call a professional if:</div>
                     <ul className="space-y-2">
-                      {report.when_to_call_pro.call_professional_if.map((condition, idx) => (
+                      {fixReport.when_to_call_pro.call_professional_if.map((condition, idx) => (
                         <li key={idx} className="flex items-start gap-2">
                           <span className="text-orange-600">⚠️</span>
                           <span className="text-orange-900">{condition}</span>
@@ -742,11 +1123,11 @@ export default function FixRepairWorkflow() {
                   </div>
                 )}
 
-                {report.when_to_call_pro.emergency_contacts && report.when_to_call_pro.emergency_contacts.length > 0 && (
+                {fixReport.when_to_call_pro.emergency_contacts && fixReport.when_to_call_pro.emergency_contacts.length > 0 && (
                   <div>
                     <div className="font-bold text-orange-900 mb-2">Emergency Contacts:</div>
                     <div className="space-y-2">
-                      {report.when_to_call_pro.emergency_contacts.map((contact, idx) => (
+                      {fixReport.when_to_call_pro.emergency_contacts.map((contact, idx) => (
                         <div key={idx} className="bg-white rounded p-3 border border-orange-200">
                           <div className="font-bold text-slate-900">{contact.service_type}: {contact.typical_number}</div>
                           <div className="text-sm text-slate-600">{contact.when_to_call}</div>
@@ -758,19 +1139,48 @@ export default function FixRepairWorkflow() {
               </div>
             )}
 
-            {/* Recommended Videos */}
-            {report.youtube_videos && report.youtube_videos.length > 0 && (
+            {/* Recommended Videos - ENHANCED with Trust Badges */}
+            {fixReport && fixReport.youtube_videos && fixReport.youtube_videos.length > 0 && (
               <div className="bg-white rounded-lg shadow-md p-6">
-                <h2 className="text-2xl font-bold text-slate-900 mb-4">📺 Recommended Videos</h2>
-                <div className="grid md:grid-cols-3 gap-4">
-                  {report.youtube_videos.map((video) => (
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-2xl font-bold text-slate-900">📺 Recommended Video Tutorials</h2>
+                  <div className="flex items-center gap-2 text-sm text-slate-600">
+                    <div className="flex items-center gap-1">
+                      <span className="w-3 h-3 bg-green-500 rounded-full"></span>
+                      <span>Trusted Channels</span>
+                    </div>
+                  </div>
+                </div>
+                <p className="text-sm text-slate-600 mb-6">
+                  Expert tutorials from verified home improvement professionals
+                </p>
+                <div className="grid md:grid-cols-3  gap-4">
+                  {fixReport.youtube_videos.map((video) => (
                     <a 
                       key={video.id} 
                       href={video.url} 
                       target="_blank" 
                       rel="noopener noreferrer"
-                      className="group block"
+                      className="group block relative"
                     >
+                      {/* Trust Badge Overlay */}
+                      {video.is_trusted && (
+                        <div className="absolute top-2 left-2 z-10 flex gap-2">
+                          <div className="bg-green-500 text-white text-xs font-bold px-2 py-1 rounded-full shadow-lg flex items-center gap-1">
+                            ✓ TRUSTED
+                          </div>
+                        </div>
+                      )}
+                      
+                      {/* Quality Score Badge */}
+                      {video.quality_score && video.quality_score >= 80 && (
+                        <div className="absolute top-2 right-2 z-10">
+                          <div className="bg-blue-600 text-white text-xs font-bold px-2 py-1 rounded-full shadow-lg">
+                            ⭐ {Math.round(video.quality_score)}
+                          </div>
+                        </div>
+                      )}
+
                       <div className="relative aspect-video bg-slate-100 rounded-lg overflow-hidden mb-2">
                         <img 
                           src={video.thumbnail} 
@@ -783,12 +1193,41 @@ export default function FixRepairWorkflow() {
                           </div>
                         </div>
                       </div>
+                      
                       <h3 className="font-bold text-slate-900 group-hover:text-blue-600 leading-tight mb-1 line-clamp-2">
                         {video.title}
                       </h3>
-                      <div className="text-sm text-slate-600">
-                        {video.channel}
+                      
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="text-sm text-slate-600 flex items-center gap-1">
+                          {video.is_trusted && <span className="text-green-600">✓</span>}
+                          {video.channel}
+                        </div>
+                        {video.channel_trust_score && (
+                          <div className="text-xs text-slate-500">
+                            Trust: {video.channel_trust_score}/100
+                          </div>
+                        )}
                       </div>
+
+                      {/* Channel Specialty Tags */}
+                      {video.channel_specialty && video.channel_specialty.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-2">
+                          {video.channel_specialty.slice(0, 2).map((spec, idx) => (
+                            <span key={idx} className="text-xs bg-blue-50 text-blue-700 px-2 py-0.5 rounded">
+                              {spec.replace('_', ' ')}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Unverified Warning */}
+                      {video.is_trusted === false && (
+                        <div className="mt-2 text-xs text-orange-600 flex items-center gap-1">
+                          <span>⚠️</span>
+                          <span>Unverified channel</span>
+                        </div>
+                      )}
                     </a>
                   ))}
                 </div>
@@ -796,25 +1235,25 @@ export default function FixRepairWorkflow() {
             )}
 
             {/* Visual Aids */}
-            {report.visual_aids && Object.keys(report.visual_aids).length > 0 && (
+            {fixReport && fixReport.visual_aids && Object.keys(fixReport.visual_aids).length > 0 && (
               <div className="bg-white rounded-lg shadow-md p-6">
                 <h2 className="text-2xl font-bold text-slate-900 mb-4">🎨 Visual Aids</h2>
                 
                 {/* Before/After Transformation */}
-                {report.visual_aids.before_after_transformation && typeof report.visual_aids.before_after_transformation === 'object' && (
+                {fixReport.visual_aids.before_after_transformation && typeof fixReport.visual_aids.before_after_transformation === 'object' && (
                   <div className="mb-6">
                     <h3 className="text-xl font-semibold mb-3">📸 Before/After Repair</h3>
-                    <p className="text-sm text-slate-600 mb-4">{report.visual_aids.before_after_transformation.transformation_description}</p>
+                    <p className="text-sm text-slate-600 mb-4">{fixReport.visual_aids.before_after_transformation.transformation_description}</p>
                     <div className="grid md:grid-cols-2 gap-4">
                       <div className="space-y-2">
                         <h4 className="font-medium text-slate-700">Before (Broken)</h4>
-                        <img src={report.visual_aids.before_after_transformation.before_image} alt="Before" className="w-full rounded-lg border-2 border-red-200" />
-                        <button onClick={() => { const link = document.createElement('a'); link.href = report.visual_aids!.before_after_transformation!.before_image; link.download = 'before-broken.jpg'; link.click(); }} className="w-full px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-medium transition-colors">⬇️ Download Before</button>
+                        <img src={fixReport.visual_aids.before_after_transformation.before_image} alt="Before" className="w-full rounded-lg border-2 border-red-200" />
+                        <button onClick={() => { const link = document.createElement('a'); link.href = fixReport.visual_aids!.before_after_transformation!.before_image; link.download = 'before-broken.jpg'; link.click(); }} className="w-full px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-medium transition-colors">⬇️ Download Before</button>
                       </div>
                       <div className="space-y-2">
                         <h4 className="font-medium text-slate-700">After (Fixed)</h4>
-                        <img src={report.visual_aids.before_after_transformation.after_image} alt="After" className="w-full rounded-lg border-2 border-green-200" />
-                        <button onClick={() => { const link = document.createElement('a'); link.href = report.visual_aids!.before_after_transformation!.after_image; link.download = 'after-fixed.png'; link.click(); }} className="w-full px-4 py-2 bg-gradient-to-r from-green-600 to-blue-600 hover:from-green-700 hover:to-blue-700 text-white rounded-lg text-sm font-medium transition-colors">⬇️ Download After</button>
+                        <img src={fixReport.visual_aids.before_after_transformation.after_image} alt="After" className="w-full rounded-lg border-2 border-green-200" />
+                        <button onClick={() => { const link = document.createElement('a'); link.href = fixReport.visual_aids!.before_after_transformation!.after_image; link.download = 'after-fixed.png'; link.click(); }} className="w-full px-4 py-2 bg-gradient-to-r from-green-600 to-blue-600 hover:from-green-700 hover:to-blue-700 text-white rounded-lg text-sm font-medium transition-colors">⬇️ Download After</button>
                       </div>
                     </div>
                   </div>
@@ -822,9 +1261,9 @@ export default function FixRepairWorkflow() {
                 
                 {/* Other Visual Aids */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {report.visual_aids.safety_infographic && (
+                  {fixReport.visual_aids.safety_infographic && (
                     <div>
-                      <img src={report.visual_aids.safety_infographic} alt="Safety Guide" className="w-full rounded-lg" />
+                      <img src={fixReport.visual_aids.safety_infographic} alt="Safety Guide" className="w-full rounded-lg" />
                       <p className="text-sm text-slate-600 mt-2">Safety Infographic</p>
                     </div>
                   )}

@@ -2,7 +2,7 @@
 
 Complete API documentation for HomeView AI backend services.
 
-**Base URL**: `http://localhost:8000` (development) | `https://api.homeview.ai` (production)
+**Base URL**: `http://localhost:8000` (development) | `https://api.homerview.ai` (production)
 
 ---
 
@@ -118,12 +118,12 @@ Transform a room image with predefined styles.
 
 ```javascript
 const formData = new FormData();
-formData.append('image', fileInput.files[0]);
-formData.append('style', 'modern');
-formData.append('user_prompt', 'Add indoor plants');
+formData.append("image", fileInput.files[0]);
+formData.append("style", "modern");
+formData.append("user_prompt", "Add indoor plants");
 
-const response = await fetch('/api/v1/design/transform', {
-  method: 'POST',
+const response = await fetch("/api/v1/design/transform", {
+  method: "POST",
   body: formData,
 });
 
@@ -133,15 +133,15 @@ const decoder = new TextDecoder();
 while (true) {
   const { done, value } = await reader.read();
   if (done) break;
-  
+
   const chunk = decoder.decode(value);
-  const lines = chunk.split('\n');
-  
+  const lines = chunk.split("\n");
+
   for (const line of lines) {
-    if (line.startsWith('data: ')) {
+    if (line.startsWith("data: ")) {
       const event = JSON.parse(line.slice(6));
-      
-      if (event.type === 'transformation_complete') {
+
+      if (event.type === "transformation_complete") {
         setImage(event.transformed_image);
         setCostEstimate(event.cost_estimate);
       }
@@ -151,6 +151,7 @@ while (true) {
 ```
 
 **Status Codes**:
+
 - `200 OK` - Stream started successfully
 - `400 Bad Request` - Invalid parameters or file format
 - `413 Payload Too Large` - File exceeds 10MB
@@ -212,6 +213,7 @@ curl -X POST http://localhost:8000/api/v1/design/studio \
 ```
 
 **Status Codes**:
+
 - `200 OK` - Image generated successfully
 - `400 Bad Request` - Invalid parameters
 - `500 Internal Server Error` - Generation failed
@@ -229,6 +231,7 @@ Initiate a complete renovation planning workflow with AI agents.
 **Content-Type**: `application/json`
 
 **Request Body**:
+
 ```typescript
 {
   user_id: string,                    // User identifier
@@ -271,26 +274,27 @@ Initiate a complete renovation planning workflow with AI agents.
 **Example Usage**:
 
 ```javascript
-const response = await fetch('/api/v1/adk/guide/start', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
+const response = await fetch("/api/v1/adk/guide/start", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
   body: JSON.stringify({
-    user_id: 'user_123',
-    user_prompt: 'Renovate my kitchen with modern appliances',
-    project_type: 'kitchen',
+    user_id: "user_123",
+    user_prompt: "Renovate my kitchen with modern appliances",
+    project_type: "kitchen",
     budget_cad: 15000,
-    compliance_required: true
-  })
+    compliance_required: true,
+  }),
 });
 
 for await (const event of readSSEStream(response)) {
-  if (event.agent === 'DesignStudioAgent') {
-    console.log('Design generated:', event.data);
+  if (event.agent === "DesignStudioAgent") {
+    console.log("Design generated:", event.data);
   }
 }
 ```
 
 **Status Codes**:
+
 - `200 OK` - Workflow started
 - `400 Bad Request` - Invalid parameters
 - `500 Internal Server Error` - Workflow failed
@@ -304,6 +308,7 @@ Retrieve current state of a renovation project.
 **Endpoint**: `GET /api/v1/adk/sessions/{session_id}`
 
 **Response**:
+
 ```typescript
 {
   session_id: string,
@@ -325,6 +330,7 @@ Approve or reject a human-in-the-loop confirmation request.
 **Endpoint**: `POST /api/v1/adk/sessions/{session_id}/confirm`
 
 **Request Body**:
+
 ```typescript
 {
   action: "approve" | "reject",
@@ -333,6 +339,7 @@ Approve or reject a human-in-the-loop confirmation request.
 ```
 
 **Response**:
+
 ```typescript
 {
   status: "confirmed",
@@ -349,11 +356,13 @@ Get all renovation projects for a user.
 **Endpoint**: `GET /api/v1/adk/sessions/user/{user_id}`
 
 **Query Parameters**:
+
 - `status` (optional): Filter by status
 - `limit` (optional): Max results (default 20)
 - `offset` (optional): Pagination offset
 
 **Response**:
+
 ```typescript
 {
   sessions: Array<SessionSummary>,
@@ -372,6 +381,7 @@ Get all renovation projects for a user.
 **Endpoint**: `GET /health`
 
 **Response**:
+
 ```json
 {
   "status": "healthy",
@@ -401,11 +411,13 @@ Currently, the API uses simple user_id-based identification. Production deployme
 ### JWT Token Authentication (Planned)
 
 **Headers**:
+
 ```
 Authorization: Bearer <jwt_token>
 ```
 
 **Token Payload**:
+
 ```json
 {
   "user_id": "user_123",
@@ -431,14 +443,14 @@ Authorization: Bearer <jwt_token>
 
 ### Common Error Codes
 
-| Code | HTTP Status | Description |
-|------|-------------|-------------|
-| `INVALID_IMAGE_FORMAT` | 400 | Image must be PNG or JPG |
-| `FILE_TOO_LARGE` | 413 | File exceeds 10MB limit |
-| `INVALID_STYLE` | 400 | Style must be one of 6 predefined |
-| `GENERATION_FAILED` | 500 | AI model returned error |
-| `SESSION_NOT_FOUND` | 404 | Session ID doesn't exist |
-| `RATE_LIMIT_EXCEEDED` | 429 | Too many requests |
+| Code                   | HTTP Status | Description                       |
+| ---------------------- | ----------- | --------------------------------- |
+| `INVALID_IMAGE_FORMAT` | 400         | Image must be PNG or JPG          |
+| `FILE_TOO_LARGE`       | 413         | File exceeds 10MB limit           |
+| `INVALID_STYLE`        | 400         | Style must be one of 6 predefined |
+| `GENERATION_FAILED`    | 500         | AI model returned error           |
+| `SESSION_NOT_FOUND`    | 404         | Session ID doesn't exist          |
+| `RATE_LIMIT_EXCEEDED`  | 429         | Too many requests                 |
 
 ---
 
@@ -450,14 +462,15 @@ Authorization: Bearer <jwt_token>
 
 ### Production (Planned)
 
-| Endpoint | Limit | Window |
-|----------|-------|--------|
-| `/api/v1/design/transform` | 10 requests | 1 minute |
-| `/api/v1/design/studio` | 20 requests | 1 minute |
-| `/api/v1/adk/guide/start` | 5 requests | 1 minute |
-| Other endpoints | 100 requests | 1 minute |
+| Endpoint                   | Limit        | Window   |
+| -------------------------- | ------------ | -------- |
+| `/api/v1/design/transform` | 10 requests  | 1 minute |
+| `/api/v1/design/studio`    | 20 requests  | 1 minute |
+| `/api/v1/adk/guide/start`  | 5 requests   | 1 minute |
+| Other endpoints            | 100 requests | 1 minute |
 
 **Rate Limit Headers**:
+
 ```
 X-RateLimit-Limit: 10
 X-RateLimit-Remaining: 7
@@ -465,6 +478,7 @@ X-RateLimit-Reset: 1670940000
 ```
 
 **Rate Limit Exceeded Response** (429):
+
 ```json
 {
   "detail": "Rate limit exceeded. Try again in 45 seconds.",
@@ -481,6 +495,7 @@ Real-time updates for long-running workflows.
 **Endpoint**: `ws://localhost:8000/ws/sessions/{session_id}`
 
 **Message Format**:
+
 ```json
 {
   "type": "agent_update",
@@ -495,6 +510,7 @@ Real-time updates for long-running workflows.
 ## Versioning
 
 API version is specified in the URL path:
+
 - Current: `/api/v1/`
 - Legacy: `/api/v0/` (deprecated)
 
@@ -506,7 +522,7 @@ Breaking changes will increment the major version (v2, v3, etc.).
 
 - **API Issues**: Open GitHub issue with request/response logs
 - **Authentication**: See [DEPLOYMENT.md](DEPLOYMENT.md) for production setup
-- **Rate Limits**: Contact support@homeview.ai for higher limits
+- **Rate Limits**: Contact support@homerview.ai for higher limits
 
 ---
 

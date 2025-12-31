@@ -287,7 +287,7 @@ npm run dev
 
 ```bash
 # Deploy to Cloud Run
-gcloud run deploy homeview-adk \
+gcloud run deploy homerview-adk \
   --source . \
   --region us-central1 \
   --allow-unauthenticated
@@ -296,7 +296,7 @@ gcloud run deploy homeview-adk \
 gcloud firestore databases create --region=us-central1
 
 # Set environment variables
-gcloud run services update homeview-adk \
+gcloud run services update homerview-adk \
   --set-env-vars GCP_PROJECT_ID=your-project
 ```
 

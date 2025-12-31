@@ -102,9 +102,9 @@ export default function WorkflowsPage() {
   const selectedWorkflowData = workflows.find(w => w.id === selectedWorkflow);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
+    <div className="min-h-screen bg-cream-200">
       {/* Header */}
-      <div className="bg-white border-b border-slate-200 shadow-sm">
+      <div className="bg-cream-100 border-b border-cream-400 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex items-center justify-between">
             <div>
@@ -137,7 +137,7 @@ export default function WorkflowsPage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.1 }}
                 className={`bg-white rounded-xl shadow-sm border border-slate-200 p-6 ${workflow.status === 'active'
-                  ? 'hover:shadow-md hover:border-blue-300 cursor-pointer transition-all'
+                  ? 'hover:shadow-md hover:border-primary-300 cursor-pointer transition-all'
                   : 'opacity-60'
                   }`}
                 onClick={() => workflow.status === 'active' && setSelectedWorkflow(workflow.id)}

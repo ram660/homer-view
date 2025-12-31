@@ -17,9 +17,9 @@ logger = logging.getLogger(__name__)
 DATABASE_TYPE = os.getenv("DATABASE_TYPE", "sqlite")  # sqlite or postgresql
 
 # PostgreSQL Configuration
-POSTGRES_USER = os.getenv("POSTGRES_USER", "homeview")
+POSTGRES_USER = os.getenv("POSTGRES_USER", "homerview")
 POSTGRES_PASSWORD = os.getenv("POSTGRES_PASSWORD", "")
-POSTGRES_DB = os.getenv("POSTGRES_DB", "homeview_ai")
+POSTGRES_DB = os.getenv("POSTGRES_DB", "homerview_ai")
 POSTGRES_HOST = os.getenv("POSTGRES_HOST", "localhost")
 POSTGRES_PORT = os.getenv("POSTGRES_PORT", "5432")
 
@@ -28,7 +28,7 @@ CLOUD_SQL_CONNECTION_NAME = os.getenv("CLOUD_SQL_CONNECTION_NAME", "")  # projec
 USE_CLOUD_SQL_PROXY = os.getenv("USE_CLOUD_SQL_PROXY", "false").lower() == "true"
 
 # SQLite Configuration (fallback for local development)
-SQLITE_DB_PATH = os.getenv("SQLITE_DB_PATH", "homeview_ai.db")
+SQLITE_DB_PATH = os.getenv("SQLITE_DB_PATH", "homerview_ai.db")
 
 
 def get_database_url() -> str:

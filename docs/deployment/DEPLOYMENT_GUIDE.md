@@ -63,6 +63,7 @@ python -m uvicorn api.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
 **Verify Backend**:
+
 - Health check: http://localhost:8000/health
 - API docs: http://localhost:8000/docs
 - Test endpoint: http://localhost:8000/api/v1/unified/smart-project-plan
@@ -83,6 +84,7 @@ npm run dev
 ```
 
 **Verify Frontend**:
+
 - App: http://localhost:3000
 - Unified Planner: http://localhost:3000/unified-plan
 
@@ -113,46 +115,49 @@ docker-compose -f docker-compose.unified.yml down
 ```
 
 **Services**:
+
 - Backend: http://localhost:8000
 - Frontend: http://localhost:3000
 
 ### Manual Docker Build
 
 **Backend**:
+
 ```bash
 cd backend
 
 # Build image
-docker build -f Dockerfile.unified -t homeview-unified-backend:latest .
+docker build -f Dockerfile.unified -t homerview-unified-backend:latest .
 
 # Run container
 docker run -d \
-  --name homeview-backend \
+  --name homerview-backend \
   -p 8000:8000 \
   -e GEMINI_API_KEY=$GEMINI_API_KEY \
   -e GCP_PROJECT_ID=$GCP_PROJECT_ID \
-  homeview-unified-backend:latest
+  homerview-unified-backend:latest
 
 # Check logs
-docker logs -f homeview-backend
+docker logs -f homerview-backend
 ```
 
 **Frontend**:
+
 ```bash
 cd frontend
 
 # Build image
-docker build -t homeview-unified-frontend:latest .
+docker build -t homerview-unified-frontend:latest .
 
 # Run container
 docker run -d \
-  --name homeview-frontend \
+  --name homerview-frontend \
   -p 3000:3000 \
   -e VITE_API_URL=http://localhost:8000 \
-  homeview-unified-frontend:latest
+  homerview-unified-frontend:latest
 
 # Check logs
-docker logs -f homeview-frontend
+docker logs -f homerview-frontend
 ```
 
 ---
@@ -179,7 +184,7 @@ gcloud services enable cloudbuild.googleapis.com
 cd backend
 
 # Deploy to Cloud Run
-gcloud run deploy homeview-unified-backend \
+gcloud run deploy homerview-unified-backend \
   --source . \
   --platform managed \
   --region us-central1 \
@@ -193,7 +198,7 @@ gcloud run deploy homeview-unified-backend \
   --set-env-vars "REGION=Toronto, ON"
 
 # Get backend URL
-BACKEND_URL=$(gcloud run services describe homeview-unified-backend \
+BACKEND_URL=$(gcloud run services describe homerview-unified-backend \
   --region us-central1 \
   --format 'value(status.url)')
 
@@ -212,7 +217,7 @@ echo "VITE_API_URL=$BACKEND_URL" > .env.production
 npm run build
 
 # Deploy to Cloud Run
-gcloud run deploy homeview-unified-frontend \
+gcloud run deploy homerview-unified-frontend \
   --source . \
   --platform managed \
   --region us-central1 \
@@ -221,7 +226,7 @@ gcloud run deploy homeview-unified-frontend \
   --cpu 1
 
 # Get frontend URL
-FRONTEND_URL=$(gcloud run services describe homeview-unified-frontend \
+FRONTEND_URL=$(gcloud run services describe homerview-unified-frontend \
   --region us-central1 \
   --format 'value(status.url)')
 
@@ -233,13 +238,13 @@ echo "Frontend deployed to: $FRONTEND_URL"
 ```bash
 # Map domain to backend
 gcloud run domain-mappings create \
-  --service homeview-unified-backend \
+  --service homerview-unified-backend \
   --domain api.yourdomain.com \
   --region us-central1
 
 # Map domain to frontend
 gcloud run domain-mappings create \
-  --service homeview-unified-frontend \
+  --service homerview-unified-frontend \
   --domain yourdomain.com \
   --region us-central1
 ```
@@ -270,6 +275,7 @@ YOUTUBE_API_KEY=AIza...
 ### Development vs Production
 
 **Development** (`.env`):
+
 ```bash
 GEMINI_API_KEY=your_dev_key
 GCP_PROJECT_ID=dev-project-id
@@ -278,6 +284,7 @@ LOG_LEVEL=DEBUG
 ```
 
 **Production** (Cloud Run environment variables):
+
 ```bash
 GEMINI_API_KEY=your_prod_key
 GCP_PROJECT_ID=prod-project-id
@@ -295,7 +302,7 @@ gcloud secrets create gemini-api-key \
   --data-file=- <<< "$GEMINI_API_KEY"
 
 # Deploy with secret
-gcloud run deploy homeview-unified-backend \
+gcloud run deploy homerview-unified-backend \
   --set-secrets "GEMINI_API_KEY=gemini-api-key:latest"
 ```
 
@@ -306,6 +313,7 @@ gcloud run deploy homeview-unified-backend \
 ### Backend Optimization
 
 **Uvicorn Configuration**:
+
 ```bash
 # Production settings
 uvicorn api.main:app \
@@ -317,6 +325,7 @@ uvicorn api.main:app \
 ```
 
 **Cloud Run Settings**:
+
 - **Memory**: 2Gi (recommended for AI workloads)
 - **CPU**: 2 vCPU (handles parallel video analysis)
 - **Max Instances**: 10 (prevents runaway costs)
@@ -380,18 +389,19 @@ curl http://localhost:8000/health
 ```bash
 # View backend logs
 gcloud logging read \
-  "resource.type=cloud_run_revision AND resource.labels.service_name=homeview-unified-backend" \
+  "resource.type=cloud_run_revision AND resource.labels.service_name=homerview-unified-backend" \
   --limit 50 \
   --format json
 
 # Stream logs
 gcloud logging tail \
-  "resource.type=cloud_run_revision AND resource.labels.service_name=homeview-unified-backend"
+  "resource.type=cloud_run_revision AND resource.labels.service_name=homerview-unified-backend"
 ```
 
 ### Metrics
 
 **Key Metrics to Monitor**:
+
 - Request latency (p50, p95, p99)
 - Error rate (4xx, 5xx)
 - API cost (Gemini API usage)
@@ -399,6 +409,7 @@ gcloud logging tail \
 - Memory usage
 
 **Cloud Monitoring Dashboard**:
+
 ```bash
 # Create dashboard
 gcloud monitoring dashboards create --config-from-file=dashboard.json
@@ -426,11 +437,13 @@ sentry_sdk.init(
 ### Issue: "GEMINI_API_KEY not set"
 
 **Symptoms**:
+
 ```
 ValueError: GEMINI_API_KEY environment variable not set
 ```
 
 **Solution**:
+
 1. Check `.env` file contains `GEMINI_API_KEY=...`
 2. Verify environment variable is loaded: `echo $GEMINI_API_KEY`
 3. For Cloud Run, check environment variables: `gcloud run services describe ...`
@@ -440,12 +453,14 @@ ValueError: GEMINI_API_KEY environment variable not set
 ### Issue: Frontend can't connect to backend
 
 **Symptoms**:
+
 ```
 Failed to fetch: NetworkError
 CORS policy blocked
 ```
 
 **Solution**:
+
 1. Check backend is running: `curl http://localhost:8000/health`
 2. Verify CORS configuration in `api/main.py`:
    ```python
@@ -464,11 +479,13 @@ CORS policy blocked
 ### Issue: Timeout on video analysis
 
 **Symptoms**:
+
 ```
 TimeoutError: Request timed out after 60s
 ```
 
 **Solution**:
+
 1. Increase timeout in Cloud Run: `--timeout 300`
 2. Reduce number of videos analyzed in parallel (default: 5)
 3. Enable video analysis caching (future enhancement)
@@ -478,11 +495,13 @@ TimeoutError: Request timed out after 60s
 ### Issue: High memory usage
 
 **Symptoms**:
+
 ```
 Cloud Run instance out of memory
 ```
 
 **Solution**:
+
 1. Increase memory allocation: `--memory 4Gi`
 2. Reduce concurrency: `--max-instances 5`
 3. Implement video analysis caching
@@ -492,12 +511,14 @@ Cloud Run instance out of memory
 ### Issue: Integration tests fail
 
 **Symptoms**:
+
 ```
 AttributeError: 'IntelligentTutorialMatcher' object has no attribute 'find_best_match'
 ```
 
 **Solution**:
 Use simplified integration tests that don't require API key:
+
 ```bash
 python backend/tests/test_integration_simple.py
 ```
@@ -526,6 +547,7 @@ Method signature should be `find_best_tutorials`, not `find_best_match`.
 ### Gemini API Costs
 
 **Current Usage** (per request):
+
 - Video analysis (1 video): ~$0.02
 - Video analysis (5 videos, parallel): ~$0.10
 - Material intelligence: ~$0.01
@@ -533,6 +555,7 @@ Method signature should be `find_best_tutorials`, not `find_best_match`.
 - **Total per request**: ~$0.12
 
 **Optimization Strategies**:
+
 1. **Context Caching** (future): 97% cost reduction on repeated queries
 2. **Video Analysis Caching**: Cache results for 1 hour (Redis)
 3. **Batch Requests**: Analyze multiple rooms in single API call
@@ -541,11 +564,13 @@ Method signature should be `find_best_tutorials`, not `find_best_match`.
 ### Cloud Run Costs
 
 **Estimated Monthly Cost** (1,000 requests):
+
 - Compute (2 vCPU, 2Gi): ~$25/month
 - Request charges: ~$0.40
 - **Total**: ~$25.40/month
 
 **Optimization**:
+
 - Set `--max-instances 10` to prevent runaway costs
 - Use `--concurrency 80` to maximize instance utilization
 - Enable request-based autoscaling
@@ -558,11 +583,11 @@ Method signature should be `find_best_tutorials`, not `find_best_match`.
 
 ```bash
 # Backup PostgreSQL
-pg_dump -U homeview_user -F c -b -v \
-  -f backup_$(date +%Y%m%d).dump homeview_ai
+pg_dump -U homerview_user -F c -b -v \
+  -f backup_$(date +%Y%m%d).dump homerview_ai
 
 # Restore
-pg_restore -U homeview_user -d homeview_ai -v backup.dump
+pg_restore -U homerview_user -d homerview_ai -v backup.dump
 ```
 
 ### Code Backup
@@ -571,7 +596,7 @@ All code is version controlled in git. To backup:
 
 ```bash
 # Clone repository
-git clone https://github.com/yourusername/homeview-ai.git
+git clone https://github.com/yourusername/homerview-ai.git
 
 # Create release tag
 git tag -a v1.0.0 -m "Production release"
@@ -586,14 +611,14 @@ If deployment fails, rollback to previous version:
 
 ```bash
 # Cloud Run rollback
-gcloud run services update-traffic homeview-unified-backend \
+gcloud run services update-traffic homerview-unified-backend \
   --to-revisions PREVIOUS_REVISION=100 \
   --region us-central1
 
 # Docker rollback
-docker pull homeview-unified-backend:previous
-docker stop homeview-backend
-docker run -d --name homeview-backend homeview-unified-backend:previous
+docker pull homerview-unified-backend:previous
+docker stop homerview-backend
+docker run -d --name homerview-backend homerview-unified-backend:previous
 ```
 
 ---
@@ -624,7 +649,7 @@ Before deploying to production:
 - **Documentation**: `UNIFIED_SYSTEM_README.md`
 - **API Reference**: http://localhost:8000/docs
 - **Issues**: GitHub Issues
-- **Email**: support@homeview.ai
+- **Email**: support@homerview.ai
 
 ---
 

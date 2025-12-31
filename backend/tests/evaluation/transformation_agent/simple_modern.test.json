@@ -56,7 +56,7 @@
                 }
             ],
             "session_input": {
-                "app_name": "homeview_ai",
+                "app_name": "homerview_ai",
                 "user_id": "test_user_001",
                 "state": {}
             }
@@ -115,7 +115,7 @@
                 }
             ],
             "session_input": {
-                "app_name": "homeview_ai",
+                "app_name": "homerview_ai",
                 "user_id": "test_user_002",
                 "state": {}
             }

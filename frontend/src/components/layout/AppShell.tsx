@@ -37,8 +37,8 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-    { id: 'chat', label: 'AI Chat', icon: MessageSquare, path: '/dashboard/chat' },
-    { id: 'studio', label: 'Transform Studio', icon: Wand2, path: '/dashboard/studio' },
+    { id: 'chat', label: 'Chat', icon: MessageSquare, path: '/dashboard/chat' },
+    { id: 'studio', label: 'Design Studio', icon: Wand2, path: '/dashboard/studio' },
     { id: 'plan', label: 'Project Plan', icon: FolderKanban, path: '/dashboard/unified-plan' },
     { id: 'workflows', label: 'Workflows', icon: Workflow, path: '/dashboard/workflows' },
     { id: 'gallery', label: 'Gallery', icon: Images, path: '/dashboard/gallery' },
@@ -69,16 +69,16 @@ export const AppShell: React.FC<AppShellProps> = ({ children, rightPanel }) => {
     const isActive = (path: string) => location.pathname === path;
 
     return (
-        <div className="flex h-screen bg-gray-50 dark:bg-gray-900">
+        <div className="flex h-screen bg-cream-200 dark:bg-gray-900">
             {/* Sidebar */}
             <motion.aside
                 animate={{ width: sidebarCollapsed ? '80px' : '256px' }}
                 transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
-                className="flex-shrink-0 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 
+                className="flex-shrink-0 bg-cream-100 dark:bg-gray-900 border-r border-cream-400 dark:border-gray-800
                    flex flex-col relative"
             >
                 {/* Logo & Collapse Button */}
-                <div className="h-16 flex items-center justify-between px-4 border-b border-gray-200 dark:border-gray-800">
+                <div className="h-16 flex items-center justify-between px-4 border-b border-cream-400 dark:border-gray-800">
                     {!sidebarCollapsed && (
                         <motion.div
                             initial={{ opacity: 0 }}
@@ -167,7 +167,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children, rightPanel }) => {
                                     {user?.name || 'Demo User'}
                                 </p>
                                 <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
-                                    {user?.email || 'demo@homeview.ai'}
+                                    {user?.email || 'demo@homerview.ai'}
                                 </p>
                             </div>
                             <button className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg">

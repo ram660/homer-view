@@ -50,6 +50,7 @@ app.add_middleware(
 # Include Routers
 # ============================================================================
 
+from api.auth_router import router as auth_router  # Authentication
 from api.adk_router import router as adk_router
 from api.upload_router import router as upload_router
 from api.guide_router import router as guide_router
@@ -64,6 +65,7 @@ from api.studio_router import router as studio_router  # NEW: Studio workflows (
 from api.sourcing_router import router as sourcing_router  # NEW: Smart Sourcing (Gemini URL context)
 from api.workflows_router import router as workflows_router  # NEW: Specialized workflow mini-apps
 
+app.include_router(auth_router)  # Authentication (already has /api/auth prefix)
 app.include_router(adk_router, prefix="/api/v1")
 app.include_router(upload_router, prefix="/api/v1")
 app.include_router(guide_router, prefix="/api/v1", tags=["guide"])  # DIY Guide generation
@@ -78,6 +80,7 @@ app.include_router(studio_router)  # NEW: Studio workflows (already has /api/v1 
 app.include_router(sourcing_router)  # NEW: Smart Sourcing (already has /api/v1 prefix)
 app.include_router(workflows_router)  # NEW: Workflows (already has /api/v1 prefix)
 
+logger.info("✅ Auth router registered at /api/auth")
 logger.info("✅ ADK router registered at /api/v1/adk")
 logger.info("✅ Upload router registered at /api/v1/upload")
 logger.info("✅ Compatibility router registered at /api/v1")

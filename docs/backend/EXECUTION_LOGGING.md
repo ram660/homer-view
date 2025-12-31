@@ -11,6 +11,7 @@ HomeView AI includes comprehensive execution logging to capture all customer wor
 ### Design Studio Transformations
 
 Every transformation request captures:
+
 - **Request Details**: Style, user prompt, project type, image metadata
 - **Timing Metrics**: Total duration, image generation time, LLM processing time
 - **Image Data**: Input/output sizes, formats
@@ -21,6 +22,7 @@ Every transformation request captures:
 ### ADK Workflows
 
 Complete agent execution traces:
+
 - **Intake Vision Agent**: Dimension extraction, hazard detection
 - **Compliance Loop Agent**: Building code searches, validation results
 - **Design Studio Agent**: Parallel sub-agent execution, BOM generation
@@ -28,15 +30,15 @@ Complete agent execution traces:
 
 ### Logged Events
 
-| Event Type | Description | Data Captured |
-|------------|-------------|---------------|
-| `session_start` | Workflow initiated | Session ID, timestamp |
-| `llm_prompt` | Prompt sent to LLM | Model, prompt text, temperature |
-| `llm_response` | LLM response received | Response text, tokens used, duration |
-| `image_generation` | Image generation request | Model, prompt, resolution |
-| `step` | Workflow step completed | Step name, details, timing |
-| `error` | Error occurred | Error type, message, traceback, context |
-| `session_end` | Workflow completed | Summary, total events, duration |
+| Event Type         | Description              | Data Captured                           |
+| ------------------ | ------------------------ | --------------------------------------- |
+| `session_start`    | Workflow initiated       | Session ID, timestamp                   |
+| `llm_prompt`       | Prompt sent to LLM       | Model, prompt text, temperature         |
+| `llm_response`     | LLM response received    | Response text, tokens used, duration    |
+| `image_generation` | Image generation request | Model, prompt, resolution               |
+| `step`             | Workflow step completed  | Step name, details, timing              |
+| `error`            | Error occurred           | Error type, message, traceback, context |
+| `session_end`      | Workflow completed       | Summary, total events, duration         |
 
 ---
 
@@ -54,6 +56,7 @@ backend/execution_logs/
 **File Naming**: `{session_id}_{timestamp}.jsonl`
 
 **Example Event**:
+
 ```json
 {
   "event_type": "step",
@@ -83,6 +86,7 @@ python view_execution_log.py --latest
 ```
 
 **Output**:
+
 ```
 🔍 Execution Log: transform_a1b2c3d4e5f6_20251213_143022.jsonl
 
@@ -139,6 +143,7 @@ python analyze_workflows.py
 ```
 
 **Sample Output**:
+
 ```
 ============================================================
 🏠 HOMEVIEW AI - WORKFLOW ANALYTICS REPORT
@@ -268,19 +273,19 @@ import json
 
 def test_transformation_workflow_complete():
     """Verify transformation workflows complete successfully."""
-    
+
     log_dir = Path("execution_logs")
     recent_logs = sorted(log_dir.glob("transform_*.jsonl"))[-5:]
-    
+
     for log_file in recent_logs:
         events = []
         with open(log_file, 'r') as f:
             for line in f:
                 events.append(json.loads(line))
-        
+
         # Check for completion event
         assert any(
-            e.get("event_type") == "step" and 
+            e.get("event_type") == "step" and
             "transformation_complete" in e.get("data", {}).get("step_name", "")
             for e in events
         ), f"Transformation did not complete: {log_file.name}"
@@ -291,12 +296,12 @@ def test_transformation_workflow_complete():
 ```python
 def test_transformation_performance():
     """Verify transformations meet performance targets."""
-    
+
     from services.execution_metrics_service import get_metrics_service
-    
+
     service = get_metrics_service()
     stats = service.get_transformation_stats()
-    
+
     # Performance targets
     assert stats['average_duration_seconds'] < 15.0, \
         "Average transformation time exceeds 15s"
@@ -309,31 +314,31 @@ def test_transformation_performance():
 ```python
 def test_error_rate_acceptable():
     """Verify error rate is within acceptable limits."""
-    
+
     from services.execution_metrics_service import get_metrics_service
     from sqlalchemy import func
-    
+
     service = get_metrics_service()
     db_session = service.Session()
-    
+
     try:
         # Count errors in last 24 hours
         from datetime import datetime, timedelta
         yesterday = datetime.utcnow() - timedelta(days=1)
-        
+
         total_workflows = db_session.query(WorkflowMetric).filter(
             WorkflowMetric.started_at >= yesterday
         ).count()
-        
+
         failed_workflows = db_session.query(WorkflowMetric).filter(
             WorkflowMetric.started_at >= yesterday,
             WorkflowMetric.error_occurred == True
         ).count()
-        
+
         error_rate = (failed_workflows / total_workflows) * 100 if total_workflows > 0 else 0
-        
+
         assert error_rate < 10.0, f"Error rate too high: {error_rate:.1f}%"
-        
+
     finally:
         db_session.close()
 ```
@@ -351,9 +356,9 @@ import json
 
 def analyze_user_journeys():
     """Identify common user journey patterns."""
-    
+
     journeys = []
-    
+
     for log_file in Path("execution_logs").glob("*.jsonl"):
         path = []
         with open(log_file, 'r') as f:
@@ -361,13 +366,13 @@ def analyze_user_journeys():
                 event = json.loads(line)
                 if event.get("event_type") == "step":
                     path.append(event["data"].get("step_name"))
-        
+
         if path:
             journeys.append(" → ".join(path[:5]))  # First 5 steps
-    
+
     # Find most common paths
     common_paths = Counter(journeys).most_common(10)
-    
+
     print("Most Common User Journeys:")
     for path, count in common_paths:
         print(f"{count:3d}x  {path}")
@@ -378,19 +383,19 @@ def analyze_user_journeys():
 ```python
 def analyze_conversion_funnel():
     """Calculate conversion rates through the workflow."""
-    
+
     from services.execution_metrics_service import get_metrics_service
-    
+
     service = get_metrics_service()
     db_session = service.Session()
-    
+
     try:
         total_started = db_session.query(WorkflowMetric).count()
-        
+
         completed_transformations = db_session.query(WorkflowMetric).filter(
             WorkflowMetric.completed == True
         ).count()
-        
+
         # Calculate funnel
         funnel = {
             "Started Transformation": (total_started, 100.0),
@@ -399,11 +404,11 @@ def analyze_conversion_funnel():
                 (completed_transformations / total_started * 100) if total_started > 0 else 0
             )
         }
-        
+
         print("Conversion Funnel:")
         for step, (count, percentage) in funnel.items():
             print(f"  {step:30s} {count:4d} ({percentage:5.1f}%)")
-        
+
     finally:
         db_session.close()
 ```
@@ -415,6 +420,7 @@ def analyze_conversion_funnel():
 ### Overview
 
 HomeView AI uses **Google ADK's evaluation framework** to validate agent behavior with:
+
 - **Trajectory Evaluation**: Verify agents call correct tools in proper order
 - **Response Quality**: Measure semantic similarity to expected outputs
 - **Rubric-Based Validation**: Custom criteria for tool usage patterns
@@ -422,12 +428,12 @@ HomeView AI uses **Google ADK's evaluation framework** to validate agent behavio
 
 ### Evaluation Metrics
 
-| Metric | Threshold | Purpose |
-|--------|-----------|---------|
-| `tool_trajectory_avg_score` | 1.0 (100%) | Exact tool call sequence match |
-| `response_match_score` | 0.8 (80%) | ROUGE-1 similarity to reference |
-| `final_response_match_v2` | 0.85 | LLM-judged semantic equivalence |
-| `rubric_based_tool_use_quality_v1` | Custom | Validates tool usage patterns |
+| Metric                             | Threshold  | Purpose                         |
+| ---------------------------------- | ---------- | ------------------------------- |
+| `tool_trajectory_avg_score`        | 1.0 (100%) | Exact tool call sequence match  |
+| `response_match_score`             | 0.8 (80%)  | ROUGE-1 similarity to reference |
+| `final_response_match_v2`          | 0.85       | LLM-judged semantic equivalence |
+| `rubric_based_tool_use_quality_v1` | Custom     | Validates tool usage patterns   |
 
 ### Running Evaluations
 
@@ -439,6 +445,7 @@ adk web adk_agents/
 ```
 
 Navigate to **Eval tab** to:
+
 1. Capture live sessions as test cases
 2. Run evaluations with custom metrics
 3. Analyze failures with side-by-side comparison
@@ -452,6 +459,7 @@ pytest tests/evaluation/ -v
 ```
 
 **Example Output**:
+
 ```
 tests/evaluation/test_agent_evaluation.py::test_simple_modern_transformation PASSED
 tests/evaluation/test_agent_evaluation.py::test_dimension_extraction PASSED
@@ -475,12 +483,12 @@ import json
 
 def convert_execution_log_to_test_case(log_file: Path) -> dict:
     """Convert execution log to ADK test case format."""
-    
+
     events = []
     with open(log_file, 'r') as f:
         for line in f:
             events.append(json.loads(line))
-    
+
     # Extract user prompt
     user_prompt = None
     for e in events:
@@ -489,7 +497,7 @@ def convert_execution_log_to_test_case(log_file: Path) -> dict:
             if "user_prompt" in details:
                 user_prompt = details["user_prompt"]
                 break
-    
+
     # Extract tool calls
     tool_uses = []
     for e in events:
@@ -500,7 +508,7 @@ def convert_execution_log_to_test_case(log_file: Path) -> dict:
                     "name": prompt_name.lower().replace(" ", "_"),
                     "args": {}
                 })
-    
+
     # Create test case
     test_case = {
         "eval_set_id": f"from_log_{log_file.stem}",
@@ -527,21 +535,21 @@ def convert_execution_log_to_test_case(log_file: Path) -> dict:
                     }
                 ],
                 "session_input": {
-                    "app_name": "homeview_ai",
+                    "app_name": "homerview_ai",
                     "user_id": "test_user",
                     "state": {}
                 }
             }
         ]
     }
-    
+
     # Save test case
     output_file = Path(f"tests/evaluation/generated/{log_file.stem}.test.json")
     output_file.parent.mkdir(parents=True, exist_ok=True)
-    
+
     with open(output_file, 'w') as f:
         json.dump(test_case, f, indent=2)
-    
+
     print(f"✅ Created test case: {output_file}")
     return test_case
 
@@ -569,24 +577,27 @@ ADK test cases follow this schema:
         {
           "invocation_id": "test-001",
           "user_content": {
-            "parts": [{"text": "Transform my kitchen to modern style"}],
+            "parts": [{ "text": "Transform my kitchen to modern style" }],
             "role": "user"
           },
           "final_response": {
-            "parts": [{"text": "I've transformed your kitchen..."}],
+            "parts": [{ "text": "I've transformed your kitchen..." }],
             "role": "model"
           },
           "intermediate_data": {
             "tool_uses": [
-              {"name": "extract_dimensions", "args": {}},
-              {"name": "generate_transformation", "args": {"style": "modern"}}
+              { "name": "extract_dimensions", "args": {} },
+              {
+                "name": "generate_transformation",
+                "args": { "style": "modern" }
+              }
             ],
             "intermediate_responses": []
           }
         }
       ],
       "session_input": {
-        "app_name": "homeview_ai",
+        "app_name": "homerview_ai",
         "user_id": "test_user",
         "state": {}
       }
@@ -661,6 +672,7 @@ Add to GitHub Actions workflow:
 ```
 
 **Best Practices**:
+
 - Run on every PR to main branch
 - Fail pipeline if evaluation score drops below threshold
 - Archive evaluation results as artifacts
@@ -685,6 +697,7 @@ Add to GitHub Actions workflow:
 Every execution log can be validated for **accuracy, relevance, and quality** using the Result Validation Framework.
 
 **Validates:**
+
 - ✅ **Dimension Extraction**: Are room measurements realistic and mathematically consistent?
 - ✅ **Prompt Quality**: Are AI-generated prompts specific, clear, and constrained?
 - ✅ **Pricing Accuracy**: Do material costs match market ranges? Is math correct?
@@ -694,12 +707,14 @@ Every execution log can be validated for **accuracy, relevance, and quality** us
 ### Quick Validation
 
 **Validate Latest Session:**
+
 ```powershell
 cd backend
 python validate_results.py --latest
 ```
 
 **Output:**
+
 ```
 ================================================================================
 ACCURACY REPORT - Session transform_abc123
@@ -723,11 +738,13 @@ ACCURACY REPORT - Session transform_abc123
 ### Accuracy Dashboard
 
 **Text Dashboard:**
+
 ```powershell
 python accuracy_dashboard.py
 ```
 
 Shows:
+
 - Overall accuracy: 82.5%
 - Component score breakdown
 - Score distribution (Excellent/Good/Fair/Poor)
@@ -736,12 +753,14 @@ Shows:
 - Trend analysis
 
 **HTML Dashboard:**
+
 ```powershell
 python accuracy_dashboard.py --export-html dashboard.html
 Start-Process dashboard.html
 ```
 
 Interactive web dashboard with:
+
 - Color-coded score badges
 - Sortable tables
 - Visual progress bars
@@ -750,11 +769,13 @@ Interactive web dashboard with:
 ### Batch Validation
 
 **Validate All Sessions:**
+
 ```powershell
 python validate_results.py --all
 ```
 
 **Output:**
+
 ```
 ✅ Successfully validated: 37/37 sessions
 
@@ -779,11 +800,13 @@ python validate_results.py --all
 ### Ground Truth Testing
 
 **Test Against Known Correct Values:**
+
 ```powershell
 python validate_results.py --file execution_logs/session.jsonl --ground-truth tests/ground_truth.json
 ```
 
 **Ground Truth File (`tests/ground_truth.json`):**
+
 ```json
 {
   "dimensions": {
@@ -796,6 +819,7 @@ python validate_results.py --file execution_logs/session.jsonl --ground-truth te
 ```
 
 **Output:**
+
 ```
 📏 Ground Truth Comparison:
    width_m              Error:   3.2%  Accuracy:  96.8%
@@ -809,23 +833,23 @@ python validate_results.py --file execution_logs/session.jsonl --ground-truth te
 Validation runs automatically during transformations:
 
 **SSE Response:**
+
 ```json
 {
   "type": "transformation_complete",
   "transformed_image": "data:image/png;base64,...",
   "validation": {
     "overall_score": 0.87,
-    "warnings": [
-      "Prompt doesn't include specific measurements"
-    ]
+    "warnings": ["Prompt doesn't include specific measurements"]
   }
 }
 ```
 
 **Frontend Integration:**
+
 ```typescript
-for await (const event of api.transformRoom(file, 'modern', 'Add plants')) {
-  if (event.type === 'transformation_complete') {
+for await (const event of api.transformRoom(file, "modern", "Add plants")) {
+  if (event.type === "transformation_complete") {
     if (event.validation.overall_score < 0.7) {
       showWarning(`Quality score: ${event.validation.overall_score * 100}%`);
     }
@@ -836,6 +860,7 @@ for await (const event of api.transformRoom(file, 'modern', 'Add plants')) {
 ### Validation Scores Explained
 
 **Overall Score** (weighted average):
+
 - Dimension Accuracy: 25%
 - Pricing Accuracy: 25%
 - Prompt Quality: 20%
@@ -855,6 +880,7 @@ for await (const event of api.transformRoom(file, 'modern', 'Add plants')) {
 **Issue: "Prompt doesn't include specific measurements"**
 
 **Fix:** Update transformation prompt template:
+
 ```python
 # backend/services/transformation_service.py
 PROMPT = f"Preserve EXACT dimensions: {width}m × {length}m × {ceiling_height}m"
@@ -863,6 +889,7 @@ PROMPT = f"Preserve EXACT dimensions: {width}m × {length}m × {ceiling_height}m
 **Issue: "Flooring quantity doesn't match floor area"**
 
 **Fix:** Verify material calculations:
+
 ```python
 floor_area_m2 = width_m * length_m
 floor_tiles_sqft = floor_area_m2 * 10.764  # Convert to sq ft
@@ -872,6 +899,7 @@ floor_tiles_needed = math.ceil(floor_tiles_sqft * 1.1)  # 10% waste
 **Issue: "Material price seems too low/high"**
 
 **Fix:** Update price ranges in `result_validator.py`:
+
 ```python
 MATERIAL_PRICE_RANGES = {
     'ceramic_tile_sqft': (2.5, 8.0),  # Updated CAD pricing
@@ -890,10 +918,10 @@ from services.result_validator import ResultValidator
 async def test_transformation_accuracy():
     # ADK evaluation: tests agent trajectories
     eval_results = await AgentEvaluator.evaluate(agent_module, eval_dataset_file_path)
-    
+
     # Result validation: tests output quality
     report = ResultValidator.validate_session(session_data, execution_log)
-    
+
     # Combined quality gates
     assert eval_results.score >= 0.8  # Agent behavior correct
     assert report.overall_score >= 0.75  # Output quality high
@@ -911,6 +939,7 @@ async def test_transformation_accuracy():
 ### Documentation
 
 For complete validation documentation, see:
+
 - **[docs/RESULT_VALIDATION.md](RESULT_VALIDATION.md)** - Complete validation guide
 - **[RESULT_VALIDATION_IMPLEMENTATION.md](../RESULT_VALIDATION_IMPLEMENTATION.md)** - Implementation summary
 
@@ -921,6 +950,7 @@ For complete validation documentation, see:
 ### Missing Logs
 
 If execution logs are not being created:
+
 1. Check `config.py`: `enable_execution_logging = True`
 2. Verify `execution_logs/` directory exists
 3. Check file permissions
@@ -928,20 +958,22 @@ If execution logs are not being created:
 ### Large Log Files
 
 To clean up old logs:
+
 ```powershell
 # Delete logs older than 30 days
 $cutoff = (Get-Date).AddDays(-30)
-Get-ChildItem execution_logs -Filter *.jsonl | 
-  Where-Object {$_.LastWriteTime -lt $cutoff} | 
+Get-ChildItem execution_logs -Filter *.jsonl |
+  Where-Object {$_.LastWriteTime -lt $cutoff} |
   Remove-Item
 ```
 
 ### Database Growth
 
 Monitor database size and archive old metrics:
+
 ```sql
 -- Archive metrics older than 90 days
-DELETE FROM workflow_metrics 
+DELETE FROM workflow_metrics
 WHERE created_at < NOW() - INTERVAL '90 days';
 ```
 

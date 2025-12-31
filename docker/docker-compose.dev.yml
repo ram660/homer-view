@@ -4,9 +4,9 @@ services:
   # PostgreSQL with pgvector extension
   postgres:
     image: pgvector/pgvector:pg16
-    container_name: homeview_postgres_dev
+    container_name: homerview_postgres_dev
     environment:
-      POSTGRES_DB: homeview_memory
+      POSTGRES_DB: homerview_memory
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: dev_password
       POSTGRES_INITDB_ARGS: "-E UTF8"
@@ -32,17 +32,17 @@ services:
       -c random_page_cost=1.1
       -c effective_io_concurrency=200
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d homeview_memory"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d homerview_memory"]
       interval: 10s
       timeout: 5s
       retries: 5
     networks:
-      - homeview_network
+      - homerview_network
 
   # Redis for caching embeddings and session data
   redis:
     image: redis:7-alpine
-    container_name: homeview_redis_dev
+    container_name: homerview_redis_dev
     ports:
       - "6379:6379"
     volumes:
@@ -54,34 +54,34 @@ services:
       timeout: 3s
       retries: 5
     networks:
-      - homeview_network
+      - homerview_network
 
   # Firestore Emulator for session state
   firestore:
     image: google/cloud-sdk:latest
-    container_name: homeview_firestore_dev
+    container_name: homerview_firestore_dev
     command: >
       sh -c "gcloud emulators firestore start
       --host-port=0.0.0.0:8080
-      --project=homeview-dev"
+      --project=homerview-dev"
     ports:
       - "8080:8080"
     environment:
-      - FIRESTORE_PROJECT_ID=homeview-dev
+      - FIRESTORE_PROJECT_ID=homerview-dev
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080"]
       interval: 10s
       timeout: 5s
       retries: 5
     networks:
-      - homeview_network
+      - homerview_network
 
   # pgAdmin for database management (optional)
   pgadmin:
     image: dpage/pgadmin4:latest
-    container_name: homeview_pgadmin_dev
+    container_name: homerview_pgadmin_dev
     environment:
-      PGADMIN_DEFAULT_EMAIL: admin@homeview.local
+      PGADMIN_DEFAULT_EMAIL: admin@homerview.local
       PGADMIN_DEFAULT_PASSWORD: admin
       PGADMIN_CONFIG_SERVER_MODE: 'False'
     ports:
@@ -91,12 +91,12 @@ services:
     depends_on:
       - postgres
     networks:
-      - homeview_network
+      - homerview_network
 
   # Redis Commander for Redis management (optional)
   redis-commander:
     image: rediscommander/redis-commander:latest
-    container_name: homeview_redis_commander_dev
+    container_name: homerview_redis_commander_dev
     environment:
       - REDIS_HOSTS=local:redis:6379
     ports:
@@ -104,7 +104,7 @@ services:
     depends_on:
       - redis
     networks:
-      - homeview_network
+      - homerview_network
 
 volumes:
   postgres_data:
@@ -115,7 +115,7 @@ volumes:
     driver: local
 
 networks:
-  homeview_network:
+  homerview_network:
     driver: bridge
 
 # Usage:
@@ -139,8 +139,8 @@ networks:
 #    - Redis Commander: http://localhost:8081
 #
 # 6. Connect to PostgreSQL:
-#    psql -h localhost -U postgres -d homeview_memory
+#    psql -h localhost -U postgres -d homerview_memory
 #
 # 7. Test pgvector:
-#    psql -h localhost -U postgres -d homeview_memory -c "SELECT * FROM pg_extension WHERE extname = 'vector';"
+#    psql -h localhost -U postgres -d homerview_memory -c "SELECT * FROM pg_extension WHERE extname = 'vector';"
 

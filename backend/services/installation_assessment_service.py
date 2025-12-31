@@ -1,6 +1,18 @@
 """
-Installation Assessment Service
-Assesses installation difficulty and provides step-by-step guidance for DIY projects
+Installation Assessment Service - Analyze DIY feasibility
+
+Helps users:
+- Assess installation difficulty
+- Identify required tools and skills
+- Get safety warnings
+- Estimate time and cost
+- Know when to hire a professional
+
+MODERNIZATION: Integrated with unified prompt architecture
+- Auto-detects category (plumbing/HVAC/electrical/etc)
+- Skill-aware difficulty assessment (beginner vs advanced)
+- Budget-aware tool recommendations (rent vs buy)
+- Safety emphasis for high-risk categories
 """
 
 import logging
@@ -8,11 +20,17 @@ import asyncio
 from typing import Dict, Any, Optional, List
 from google import genai as genai_sdk
 from google.genai import types
-from config import settings
+import google.generativeai as genai
 from adk_config import get_gemini_client
+from config import settings
 from services.image_generation_service import image_generation_service
-from utils.gemini_generate_config import build_generate_config
 from utils.json_parser import extract_json_from_response
+from utils.gemini_generate_config import build_generate_config
+from services.youtube_service import youtube_service
+
+# Import unified prompt architecture
+from services.prompt_engine import select_prompter
+from models.prompt_parameters import PromptParameters
 
 logger = logging.getLogger(__name__)
 
@@ -29,19 +47,23 @@ class InstallationAssessmentService:
     async def assess_installation(
         self,
         product_description: str,
-        image_bytes_list: Optional[List[bytes]] = None,
+        product_url: Optional[str] = None,
+        image_bytes: Optional[bytes] = None,
         user_skill_level: Optional[str] = None,
-        include_visuals: bool = True
+        prompt_parameters: Optional[PromptParameters] = None  # NEW
     ) -> Dict[str, Any]:
         """
-        Assess installation difficulty and provide comprehensive guidance.
-
+        Assess installation difficulty and provide guidance.
+        
+        MODERNIZED: Skill-aware difficulty assessment with category routing
+        
         Args:
-            product_description: Description of the product to install
+            product_description: Description of product to install
+            product_url: Optional product URL
             image_bytes: Optional product image
-            user_skill_level: User's skill level (beginner/intermediate/advanced)
-            include_visuals: Whether to generate AI-powered visual aids
-
+            user_skill_level: Optional explicit skill level
+            prompt_parameters: PromptParameters from workflow router (NEW)
+            
         Returns:
             Installation assessment report with:
             - difficulty_assessment: Overall difficulty rating and analysis

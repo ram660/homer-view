@@ -6,7 +6,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile.unified
-    container_name: homeview-unified-backend
+    container_name: homerview-unified-backend
     ports:
       - "8000:8000"
     environment:
@@ -32,7 +32,7 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    container_name: homeview-unified-frontend
+    container_name: homerview-unified-frontend
     ports:
       - "3000:3000"
     environment:
@@ -48,4 +48,4 @@ volumes:
 
 networks:
   default:
-    name: homeview-unified-network
+    name: homerview-unified-network

@@ -121,7 +121,7 @@ class FirestoreSessionService:
     
     def __init__(
         self,
-        collection_name: str = "homeview_sessions",
+        collection_name: str = "homerview_sessions",
         project_id: Optional[str] = None
     ):
         """
