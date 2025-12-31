@@ -199,49 +199,62 @@ await analyze(images, { room_type: "kitchen" });
 - Context caching (97% cost reduction)
 - Database persistence (89+ rows per analysis)
 
-See **[FRONTEND_INTEGRATION_COMPLETE.md](FRONTEND_INTEGRATION_COMPLETE.md)** for full guide.
-
 ---
 
 ## 📖 Documentation
 
-**📚 [Complete Documentation Hub](docs/README.md)** - Master index of all documentation (~600 pages)
+**📚 [Complete Documentation Hub](docs/README.md)** - Master index of all documentation
 
-### ⭐ NEW: Unified Intelligence System
+### Quick Start
 
-| Document                                                 | Description                                       |
-| -------------------------------------------------------- | ------------------------------------------------- |
-| **[UNIFIED_SYSTEM_README.md](UNIFIED_SYSTEM_README.md)** | **Complete system documentation (100% complete)** |
-| **[DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md)**           | **Local, Docker, Google Cloud Run deployment**    |
-| **[API_EXAMPLES.md](API_EXAMPLES.md)**                   | **Real-world usage examples, Python client**      |
+| Document                                                                 | Description                          |
+| ------------------------------------------------------------------------ | ------------------------------------ |
+| **[START_HERE.md](START_HERE.md)**                                       | **Start here - your entry point**    |
+| **[docs/gemini/QUICK_START_GUIDE.md](docs/gemini/QUICK_START_GUIDE.md)** | 5-minute setup guide                 |
 
-### Essential Guides
+### Product & Vision
 
-| Document                                                                   | Description                                         |
-| -------------------------------------------------------------------------- | --------------------------------------------------- |
-| **[QUICKSTART.md](QUICKSTART.md)**                                         | 5-minute setup guide                                |
-| **[FRONTEND_INTEGRATION_COMPLETE.md](FRONTEND_INTEGRATION_COMPLETE.md)**   | Frontend integration guide (500+ fields)            |
-| **[FRONTEND_INTEGRATION_QUICK_REF.md](FRONTEND_INTEGRATION_QUICK_REF.md)** | Quick reference for developers                      |
-| **[docs/DESIGN_STUDIO.md](docs/DESIGN_STUDIO.md)**                         | Complete Design Studio guide (features, API, usage) |
-| **[docs/API_REFERENCE.md](docs/API_REFERENCE.md)**                         | All API endpoints with examples                     |
-| **[docs/ADK_AGENTS.md](docs/ADK_AGENTS.md)**                               | Agent architecture and workflows                    |
-| **[docs/LOCAL_DEVELOPMENT.md](docs/LOCAL_DEVELOPMENT.md)**                 | Local dev setup and tips                            |
-| **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**                               | Production deployment guide                         |
-| **[docs/TESTING.md](docs/TESTING.md)**                                     | Testing strategy and commands                       |
-| **[docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md)**                     | Complete database schema reference                  |
-| **[backend/DATABASE.md](backend/DATABASE.md)**                             | Database setup and migrations                       |
+| Document                                                                       | Description                                  |
+| ------------------------------------------------------------------------------ | -------------------------------------------- |
+| **[PRODUCT_VISION_REALITY.md](PRODUCT_VISION_REALITY.md)**                     | Product vision, current state, and roadmap   |
+| **[TECHNICAL_ARCHITECTURE_REALITY.md](TECHNICAL_ARCHITECTURE_REALITY.md)**     | Technical architecture and migration path    |
+| **[MESSAGING_QUICK_REFERENCE.md](MESSAGING_QUICK_REFERENCE.md)**               | Approved messaging and brand voice           |
+| **[docs/development/PRODUCT.md](docs/development/PRODUCT.md)**                 | Product principles and strategy              |
 
-### Project Overview
+### Architecture & Development
 
-- **[PRODUCT.md](PRODUCT.md)** - Product vision and principles
-- **[ARCHITECTURE.md](ARCHITECTURE.md)** - System architecture
-- **[CONTRIBUTING.md](CONTRIBUTING.md)** - Developer guidelines
-- **[CHANGELOG.md](CHANGELOG.md)** - Version history
+| Document                                                                       | Description                                  |
+| ------------------------------------------------------------------------------ | -------------------------------------------- |
+| **[docs/architecture/UNIFIED_SYSTEM_README.md](docs/architecture/UNIFIED_SYSTEM_README.md)** | Complete unified system documentation |
+| **[docs/architecture/ADK_AGENTS.md](docs/architecture/ADK_AGENTS.md)**         | Agent architecture and workflows             |
+| **[docs/architecture/DESIGN_STUDIO.md](docs/architecture/DESIGN_STUDIO.md)**   | Complete Design Studio guide                 |
+| **[docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md)**     | System architecture overview                 |
+| **[docs/development/LOCAL_DEVELOPMENT_GUIDE.md](docs/development/LOCAL_DEVELOPMENT_GUIDE.md)** | Local dev setup and tips      |
+| **[docs/development/CONTRIBUTING.md](docs/development/CONTRIBUTING.md)**       | Developer guidelines                         |
+| **[docs/development/CHANGELOG.md](docs/development/CHANGELOG.md)**             | Version history                              |
 
-### AI & Prompts
+### API & Backend
 
-- **[docs/PROMPT_MANAGEMENT.md](docs/PROMPT_MANAGEMENT.md)** - Centralized prompt system
-- **[docs/ALL_AI_PROMPTS_REFERENCE.md](docs/ALL_AI_PROMPTS_REFERENCE.md)** - Complete prompt catalog
+| Document                                                                 | Description                          |
+| ------------------------------------------------------------------------ | ------------------------------------ |
+| **[docs/backend/API_REFERENCE.md](docs/backend/API_REFERENCE.md)**       | All API endpoints with examples      |
+| **[docs/backend/API_EXAMPLES.md](docs/backend/API_EXAMPLES.md)**         | Real-world usage examples            |
+| **[docs/backend/DATABASE_SCHEMA.md](docs/backend/DATABASE_SCHEMA.md)**   | Complete database schema reference   |
+| **[docs/backend/DATABASE.md](docs/backend/DATABASE.md)**                 | Database setup and migrations        |
+| **[docs/backend/PROMPT_MANAGEMENT.md](docs/backend/PROMPT_MANAGEMENT.md)** | Centralized prompt system          |
+
+### Deployment
+
+| Document                                                                 | Description                          |
+| ------------------------------------------------------------------------ | ------------------------------------ |
+| **[docs/deployment/DEPLOYMENT_GUIDE.md](docs/deployment/DEPLOYMENT_GUIDE.md)** | Local, Docker, Google Cloud Run deployment |
+| **[docs/deployment/DEPLOYMENT.md](docs/deployment/DEPLOYMENT.md)**       | Production deployment guide          |
+
+### Testing
+
+| Document                                                                 | Description                          |
+| ------------------------------------------------------------------------ | ------------------------------------ |
+| **[docs/development/TESTING.md](docs/development/TESTING.md)**           | Testing strategy and commands        |
 
 ---
 
@@ -477,5 +490,5 @@ Built with:
 
 ---
 
-**Last Updated**: December 13, 2025  
+**Last Updated**: December 31, 2024
 **Version**: 2.0.0
